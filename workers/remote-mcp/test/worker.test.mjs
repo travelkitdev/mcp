@@ -26,6 +26,10 @@ test("GET / returns discovery index for JSON clients and HTML landing page for b
   const json = await res.json();
   assert.equal(json.status, "ok");
   assert.equal(json.transport, "streamable-http");
+  assert.equal(json.unifiedEndpoint.path, "/mcp");
+  assert.equal(json.unifiedEndpoint.url, `${BASE}/mcp`);
+  assert.equal(json.unifiedEndpoint.name, "travelkit-mcp");
+  assert.equal(json.unifiedEndpoint.tools.length, 18);
   assert.deepEqual(
     json.endpoints.map((e) => e.path),
     ["/catalog", "/airports", "/codes", "/passenger-rights", "/itinerary", "/skills"],
@@ -41,6 +45,7 @@ test("GET / returns discovery index for JSON clients and HTML landing page for b
   assert.ok(htmlRes.headers.get("Content-Type")?.includes("text/html"));
   const html = await htmlRes.text();
   assert.ok(html.includes("TravelKit Remote MCP Host"));
+  assert.ok(html.includes("POST /mcp"));
   assert.ok(html.includes("POST /airports"));
   assert.ok(html.includes("POST /passenger-rights"));
   assert.ok(html.includes("POST /skills"));
@@ -101,6 +106,11 @@ test("HEAD supports /, /health, static text routes, discovery endpoints, and 404
   assert.equal(headSkills.status, 200);
   assert.ok(headSkills.headers.get("Content-Type")?.includes("application/json"));
   assert.equal(await headSkills.text(), "");
+
+  const headUnified = await worker.fetch(new Request(`${BASE}/mcp`, { method: "HEAD" }));
+  assert.equal(headUnified.status, 200);
+  assert.ok(headUnified.headers.get("Content-Type")?.includes("application/json"));
+  assert.equal(await headUnified.text(), "");
 
   const headNotFound = await worker.fetch(new Request(`${BASE}/unknown`, { method: "HEAD" }));
   assert.equal(headNotFound.status, 404);
@@ -472,9 +482,13 @@ test("MCP protocol conformance: MCP-Protocol-Version header, server/discover, ba
   // 7. Well-known server-card.json & llms.txt & robots.txt
   const cardRes = await worker.fetch(new Request(`${BASE}/.well-known/mcp/server-card.json`));
   assert.equal(cardRes.status, 200);
-  assert.equal((await cardRes.json()).servers.length, 6);
+  const cardJson = await cardRes.json();
+  assert.equal(cardJson.endpoint, `${BASE}/mcp`);
+  assert.equal(cardJson.unified.tools.length, 18);
+  assert.equal(cardJson.servers.length, 6);
   const llmsRes = await worker.fetch(new Request(`${BASE}/llms.txt`));
   assert.equal(llmsRes.status, 200);
+  assert.ok((await llmsRes.text()).includes(`${BASE}/mcp`));
   const robotsRes = await worker.fetch(new Request(`${BASE}/robots.txt`));
   assert.equal(robotsRes.status, 200);
 });
@@ -505,4 +519,247 @@ test("Legacy MCP protocol version 2024-11-05 succeeds on initialize and subseque
   const listJson = await listRes.json();
   assert.ok(Array.isArray(listJson.result.tools));
   assert.ok(listJson.result.tools.length >= 3);
+});
+
+test("Unified GET/POST /mcp exposes all 18 tools, 50 skill resources & prompts across 2026-07-28 and legacy MCP", async () => {
+  // 1. GET /mcp discovery metadata
+  const getRes = await worker.fetch(new Request(`${BASE}/mcp`, { method: "GET" }));
+  assert.equal(getRes.status, 200);
+  const getJson = await getRes.json();
+  assert.equal(getJson.name, "travelkit-mcp");
+  assert.equal(getJson.path, "/mcp");
+  assert.equal(getJson.unified, true);
+  assert.equal(getJson.tools.length, 18);
+  assert.deepEqual(getJson.includedServers, [
+    "/catalog",
+    "/airports",
+    "/codes",
+    "/passenger-rights",
+    "/itinerary",
+    "/skills",
+  ]);
+  assert.deepEqual(getJson.capabilities, ["tools", "resources", "prompts"]);
+
+  // 2. GET /mcp with Accept: text/event-stream returns 405
+  const sseRes = await worker.fetch(
+    new Request(`${BASE}/mcp`, { method: "GET", headers: { Accept: "text/event-stream" } }),
+  );
+  assert.equal(sseRes.status, 405);
+  assert.equal(sseRes.headers.get("Allow"), "POST, OPTIONS");
+
+  // 3. Modern 2026-07-28 server/discover
+  const discRes = await postRpc("/mcp", {
+    jsonrpc: "2.0",
+    id: "u-disc",
+    method: "server/discover",
+    params: { _meta: META },
+  });
+  assert.equal(discRes.status, 200);
+  assert.equal(discRes.headers.get("MCP-Protocol-Version"), "2026-07-28");
+  const discJson = await discRes.json();
+  assert.equal(discJson.result.resultType, "complete");
+  assert.deepEqual(discJson.result._meta["io.modelcontextprotocol/serverInfo"], {
+    name: "travelkit-mcp",
+    version: "0.1.0",
+  });
+  assert.ok(discJson.result.capabilities.tools);
+  assert.ok(discJson.result.capabilities.resources);
+  assert.ok(discJson.result.capabilities.prompts);
+
+  // 4. Modern 2026-07-28 tools/list returns all 18 tools with read-only annotations
+  const listRes = await postRpc("/mcp", {
+    jsonrpc: "2.0",
+    id: "u-list",
+    method: "tools/list",
+    params: { _meta: META },
+  });
+  assert.equal(listRes.status, 200);
+  const listJson = await listRes.json();
+  assert.equal(listJson.result.resultType, "complete");
+  assert.equal(listJson.result.tools.length, 18);
+  assert.ok(
+    listJson.result.tools.every(
+      (t) =>
+        t.annotations?.readOnlyHint === true &&
+        t.annotations?.destructiveHint === false &&
+        t.annotations?.openWorldHint === false,
+    ),
+  );
+
+  // 5. Modern tools/call routes cleanly to all 6 underlying servers and normalizes serverInfo
+  const calls = [
+    { name: "catalog_info", args: {}, check: (sc) => sc.counts.total > 0 },
+    { name: "airport_distance", args: { from: "IST", to: "LHR" }, check: (sc) => sc.eu261Band === "1500-3500km" },
+    { name: "decode_acriss", args: { code: "ECMR" }, check: (sc) => sc.valid === true },
+    {
+      name: "evaluate_eu261",
+      args: {
+        originCountry: "DE",
+        destinationCountry: "US",
+        operatingCarrierRegion: "eu",
+        distanceKm: 6200,
+        arrivalDelayMinutes: 260,
+        disruptionType: "delay",
+      },
+      check: (sc) => sc.amount === 600,
+    },
+    {
+      name: "itinerary_to_ics",
+      args: {
+        calendarName: "Unified Trip",
+        events: [
+          {
+            type: "flight",
+            summary: "TK1 IST-JFK",
+            startTime: "2026-08-01T10:00:00Z",
+            endTime: "2026-08-01T21:00:00Z",
+          },
+        ],
+      },
+      check: (sc) => sc.ics.includes("BEGIN:VCALENDAR\r\n"),
+    },
+    {
+      name: "skills_get",
+      args: { slug: "gtfs-realtime-reconciler" },
+      check: (sc) => sc.slug === "gtfs-realtime-reconciler",
+    },
+  ];
+  for (const c of calls) {
+    const res = await postRpc("/mcp", {
+      jsonrpc: "2.0",
+      id: `call-${c.name}`,
+      method: "tools/call",
+      params: { _meta: META, name: c.name, arguments: c.args },
+    });
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.result.isError, false, `${c.name} returned error`);
+    assert.ok(c.check(json.result.structuredContent), `${c.name} structuredContent check failed`);
+    assert.deepEqual(json.result._meta["io.modelcontextprotocol/serverInfo"], {
+      name: "travelkit-mcp",
+      version: "0.1.0",
+    });
+  }
+
+  // 6. Unknown tool returns -32602; unknown method returns -32601; notification returns 202
+  const unknownTool = await postRpc("/mcp", {
+    jsonrpc: "2.0",
+    id: "u-bad-tool",
+    method: "tools/call",
+    params: { _meta: META, name: "does_not_exist", arguments: {} },
+  });
+  assert.equal((await unknownTool.json()).error.code, -32602);
+
+  const unknownMethod = await postRpc("/mcp", {
+    jsonrpc: "2.0",
+    id: "u-bad-method",
+    method: "unknown/method",
+    params: { _meta: META },
+  });
+  assert.equal((await unknownMethod.json()).error.code, -32601);
+
+  const notif = await postRpc("/mcp", { jsonrpc: "2.0", method: "notifications/initialized" });
+  assert.equal(notif.status, 202);
+
+  // 7. Resources & prompts delegate seamlessly through /mcp
+  const resList = await postRpc("/mcp", {
+    jsonrpc: "2.0",
+    id: "u-res-list",
+    method: "resources/list",
+    params: { _meta: META },
+  });
+  const resListJson = await resList.json();
+  assert.equal(resListJson.result.resources.length, 50);
+  assert.equal(resListJson.result._meta["io.modelcontextprotocol/serverInfo"].name, "travelkit-mcp");
+
+  const resRead = await postRpc("/mcp", {
+    jsonrpc: "2.0",
+    id: "u-res-read",
+    method: "resources/read",
+    params: { _meta: META, uri: "travelkit://skills/gtfs-realtime-reconciler" },
+  });
+  const resReadJson = await resRead.json();
+  assert.equal(resReadJson.result.contents[0].mimeType, "text/markdown");
+  assert.match(resReadJson.result.contents[0].text, /post-24:00/);
+
+  const promptsGet = await postRpc("/mcp", {
+    jsonrpc: "2.0",
+    id: "u-prompt-get",
+    method: "prompts/get",
+    params: { _meta: META, name: "trip-planner", arguments: { task: "3 days in Kyoto" } },
+  });
+  const promptsGetJson = await promptsGet.json();
+  assert.match(promptsGetJson.result.messages[0].content.text, /3 days in Kyoto/);
+
+  // 8. Legacy initialize + stateless legacy tools/list & tools/call (2025-11-25)
+  const initRes = await postRpc("/mcp", {
+    jsonrpc: "2.0",
+    id: "u-init",
+    method: "initialize",
+    params: {
+      protocolVersion: "2025-11-25",
+      capabilities: {},
+      clientInfo: { name: "chatgpt-connector", version: "1.0" },
+    },
+  });
+  assert.equal(initRes.status, 200);
+  assert.equal(initRes.headers.get("MCP-Protocol-Version"), "2025-11-25");
+  const initJson = await initRes.json();
+  assert.equal(initJson.result.serverInfo.name, "travelkit-mcp");
+  assert.ok(initJson.result.capabilities.tools);
+  assert.ok(initJson.result.capabilities.resources);
+  assert.ok(initJson.result.capabilities.prompts);
+
+  const legacyList = await postRpc(
+    "/mcp",
+    { jsonrpc: "2.0", id: "u-leg-list", method: "tools/list", params: {} },
+    { "MCP-Protocol-Version": "2025-11-25" },
+  );
+  const legacyListJson = await legacyList.json();
+  assert.equal(legacyListJson.result.tools.length, 18);
+  assert.ok(!("resultType" in legacyListJson.result));
+
+  const legacyCall = await postRpc(
+    "/mcp",
+    {
+      jsonrpc: "2.0",
+      id: "u-leg-call",
+      method: "tools/call",
+      params: { name: "airport_distance", arguments: { from: "IST", to: "LHR" } },
+    },
+    { "MCP-Protocol-Version": "2025-11-25" },
+  );
+  const legacyCallJson = await legacyCall.json();
+  assert.equal(legacyCallJson.result.isError, false);
+  assert.equal(legacyCallJson.result.structuredContent.eu261Band, "1500-3500km");
+  assert.ok(!("resultType" in legacyCallJson.result));
+});
+
+test("GET/HEAD /.well-known/openai-apps-challenge serves OPENAI_APPS_CHALLENGE secret when set and 404 otherwise", async () => {
+  const unsetRes = await worker.fetch(new Request(`${BASE}/.well-known/openai-apps-challenge`, { method: "GET" }));
+  assert.equal(unsetRes.status, 404);
+  assert.equal(unsetRes.headers.get("Cache-Control"), "no-store");
+
+  const whitespaceRes = await worker.fetch(
+    new Request(`${BASE}/.well-known/openai-apps-challenge`, { method: "GET" }),
+    { OPENAI_APPS_CHALLENGE: "   \n  " },
+  );
+  assert.equal(whitespaceRes.status, 404);
+
+  const setRes = await worker.fetch(
+    new Request(`${BASE}/.well-known/openai-apps-challenge`, { method: "GET" }),
+    { OPENAI_APPS_CHALLENGE: "  openai-verify-token-12345  \n" },
+  );
+  assert.equal(setRes.status, 200);
+  assert.equal(setRes.headers.get("Content-Type"), "text/plain; charset=utf-8");
+  assert.equal(setRes.headers.get("Cache-Control"), "no-store");
+  assert.equal(setRes.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(await setRes.text(), "openai-verify-token-12345");
+
+  const headSetRes = await worker.fetch(
+    new Request(`${BASE}/.well-known/openai-apps-challenge`, { method: "HEAD" }),
+    { OPENAI_APPS_CHALLENGE: "openai-verify-token-12345" },
+  );
+  assert.equal(headSetRes.status, 200);
+  assert.equal(await headSetRes.text(), "");
 });

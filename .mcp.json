@@ -1,28 +1,8 @@
 {
   "mcpServers": {
-    "travelkit-catalog": {
+    "travelkit": {
       "type": "http",
-      "url": "https://mcp.travelkit.dev/catalog"
-    },
-    "travelkit-airports": {
-      "type": "http",
-      "url": "https://mcp.travelkit.dev/airports"
-    },
-    "travelkit-codes": {
-      "type": "http",
-      "url": "https://mcp.travelkit.dev/codes"
-    },
-    "travelkit-passenger-rights": {
-      "type": "http",
-      "url": "https://mcp.travelkit.dev/passenger-rights"
-    },
-    "travelkit-itinerary": {
-      "type": "http",
-      "url": "https://mcp.travelkit.dev/itinerary"
-    },
-    "travelkit-skills": {
-      "type": "http",
-      "url": "https://mcp.travelkit.dev/skills"
+      "url": "https://mcp.travelkit.dev/mcp"
     }
   }
 }

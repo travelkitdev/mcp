@@ -12,7 +12,7 @@
     {
       "name": "travelkit-mcp",
       "source": "./",
-      "description": "All 6 first-party read-only travel MCP servers from TravelKit.dev (catalog, airports, codes, passenger-rights, itinerary, skills).",
+      "description": "Unified TravelKit MCP server exposing all 6 first-party read-only travel modules (18 tools + 50 agent skills) over a single Streamable HTTP endpoint.",
       "version": "0.1.0",
       "license": "MIT AND CC-BY-4.0"
     }

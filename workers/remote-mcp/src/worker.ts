@@ -1,19 +1,23 @@
 /**
  * Cloudflare Worker hosting TravelKit's 6 first-party read-only MCP servers
- * over Streamable HTTP (JSON-RPC 2.0 POST + CORS + GET / HTML landing or JSON discovery).
+ * over Streamable HTTP (JSON-RPC 2.0 POST + CORS + GET / HTML landing or JSON discovery),
+ * both as a single unified endpoint (`POST /mcp`) and as 6 modular per-server endpoints.
  *
  * Routes:
- *   GET/HEAD /                 -> HTML landing page (Accept: text/html) or JSON discovery index
- *   GET/HEAD /health           -> Always JSON discovery & health index
- *   GET/HEAD /index.json       -> Always JSON discovery & health index
- *   GET/HEAD /llms.txt         -> Machine-readable LLM discovery guide
- *   GET/HEAD /robots.txt       -> Crawler rules
- *   POST     /catalog          -> @travelkit/catalog
- *   POST     /airports         -> @travelkit/airports-mcp
- *   POST     /codes            -> @travelkit/codes-mcp
- *   POST     /passenger-rights -> @travelkit/passenger-rights-mcp
- *   POST     /itinerary        -> @travelkit/itinerary-mcp
- *   POST     /skills           -> @travelkit/skills-mcp
+ *   GET/HEAD /                                 -> HTML landing page (Accept: text/html) or JSON discovery index
+ *   GET/HEAD /health                           -> Always JSON discovery & health index
+ *   GET/HEAD /index.json                       -> Always JSON discovery & health index
+ *   GET/HEAD /.well-known/mcp/server-card.json -> Well-known MCP Server Card
+ *   GET/HEAD /.well-known/openai-apps-challenge -> Optional OpenAI ChatGPT Apps domain verification token (env.OPENAI_APPS_CHALLENGE)
+ *   GET/HEAD /llms.txt                         -> Machine-readable LLM discovery guide
+ *   GET/HEAD /robots.txt                       -> Crawler rules
+ *   POST     /mcp                              -> Unified TravelKit MCP (all 6 servers: 18 tools + 50 skill resources & prompts)
+ *   POST     /catalog                          -> @travelkit/catalog
+ *   POST     /airports                         -> @travelkit/airports-mcp
+ *   POST     /codes                            -> @travelkit/codes-mcp
+ *   POST     /passenger-rights                 -> @travelkit/passenger-rights-mcp
+ *   POST     /itinerary                        -> @travelkit/itinerary-mcp
+ *   POST     /skills                           -> @travelkit/skills-mcp
  */
 import { createCatalog, type CatalogSnapshot } from "@travelkit/catalog/core";
 import catalogSnapshot from "@travelkit/catalog/data/catalog.json" with { type: "json" };
@@ -55,12 +59,23 @@ export interface RateLimitBinding {
 
 export interface McpWorkerEnv {
   MCP_IP_LIMITER?: RateLimitBinding;
+  OPENAI_APPS_CHALLENGE?: string;
 }
 
 const MODERN_VERSION = "2026-07-28";
 const LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"] as const;
 const SUPPORTED_VERSIONS = [MODERN_VERSION, ...LEGACY_VERSIONS] as const;
 const META_VERSION = "io.modelcontextprotocol/protocolVersion";
+const META_SERVER_INFO = "io.modelcontextprotocol/serverInfo";
+
+const UNIFIED_SERVER_INFO = { name: "travelkit-mcp", version: "0.1.0" } as const;
+const UNIFIED_CAPABILITIES = {
+  tools: { listChanged: false },
+  resources: { subscribe: false, listChanged: false },
+  prompts: { listChanged: false },
+} as const;
+const UNIFIED_INSTRUCTIONS =
+  "Unified read-only, keyless TravelKit MCP server combining all 6 TravelKit modules (catalog search, airport lookup/distances, ACRISS & IATA travel codes, EU261/UK261/SHY-YOLCU passenger rights, itinerary validation/.ics export, and 50 travel agent skills via tools, travelkit://skills/{slug} resources, and prompts). Zero API keys, zero external network calls.";
 
 type JsonRpcHandler = (message: unknown) => unknown | null;
 
@@ -68,13 +83,15 @@ interface RouteDef {
   readonly path: string;
   readonly packageName: string;
   readonly description: string;
+  readonly unified?: boolean;
+  readonly capabilities?: readonly string[];
   readonly tools: readonly { readonly name: string; readonly title?: string }[];
   readonly createHandler: () => JsonRpcHandler;
 }
 
 const catalogInstance = createCatalog(catalogSnapshot as unknown as CatalogSnapshot);
 
-const ROUTES: readonly RouteDef[] = [
+const SERVER_ROUTES: readonly RouteDef[] = [
   {
     path: "/catalog",
     packageName: catalogPkg.name,
@@ -122,13 +139,196 @@ const ROUTES: readonly RouteDef[] = [
     packageName: skillsPkg.name,
     description:
       "50 first-party TravelKit travel agent skills (SKILL.md) and 8 curated packs via MCP tools, resources, and prompts.",
+    capabilities: ["tools", "resources", "prompts"],
     tools: SKILLS_TOOLS,
     createHandler: () =>
       createSkillsMcpHandler({ name: skillsPkg.name, version: skillsPkg.version }),
   },
 ];
 
-const ROUTE_MAP = new Map<string, RouteDef>(ROUTES.map((r) => [r.path, r]));
+const UNIFIED_TOOLS = [
+  ...CATALOG_TOOLS,
+  ...AIRPORTS_TOOLS,
+  ...CODES_TOOLS,
+  ...PASSENGER_RIGHTS_TOOLS,
+  ...ITINERARY_TOOLS,
+  ...SKILLS_TOOLS,
+] as const;
+
+const UNIFIED_TOOL_HANDLERS = new Map<string, () => JsonRpcHandler>();
+for (const route of SERVER_ROUTES) {
+  for (const tool of route.tools) {
+    if (UNIFIED_TOOL_HANDLERS.has(tool.name)) {
+      throw new Error(`Duplicate MCP tool name across TravelKit servers: ${tool.name}`);
+    }
+    UNIFIED_TOOL_HANDLERS.set(tool.name, route.createHandler);
+  }
+}
+
+const SKILLS_ROUTE = SERVER_ROUTES.find((r) => r.path === "/skills")!;
+
+function normalizeDelegatedServerInfo(response: unknown, modern: boolean): unknown {
+  if (!modern || !isObject(response) || !isObject(response.result)) {
+    return response;
+  }
+  const existingMeta = isObject(response.result._meta) ? response.result._meta : {};
+  return {
+    ...response,
+    result: {
+      ...response.result,
+      _meta: {
+        ...existingMeta,
+        [META_SERVER_INFO]: UNIFIED_SERVER_INFO,
+      },
+    },
+  };
+}
+
+function delegateToServer(
+  createHandler: () => JsonRpcHandler,
+  rawMessage: unknown,
+  modern: boolean,
+  legacyVersion: string | null,
+): unknown | null {
+  const child = createHandler();
+  if (!modern && legacyVersion) {
+    child({
+      jsonrpc: "2.0",
+      id: "__unified_prime__",
+      method: "initialize",
+      params: {
+        protocolVersion: legacyVersion,
+        capabilities: {},
+        clientInfo: { name: "unified", version: "0" },
+      },
+    });
+  }
+  return normalizeDelegatedServerInfo(child(rawMessage), modern);
+}
+
+function createUnifiedMcpHandler(): JsonRpcHandler {
+  const state = { legacy: null as string | null };
+
+  const ok = (id: unknown, result: Record<string, unknown>) => ({
+    jsonrpc: "2.0",
+    id,
+    result,
+  });
+  const fail = (id: unknown, code: number, message: string, data?: unknown) => ({
+    jsonrpc: "2.0",
+    id,
+    error: data === undefined ? { code, message } : { code, message, data },
+  });
+
+  return function handle(message: unknown): unknown | null {
+    if (!isObject(message) || message.jsonrpc !== "2.0" || typeof message.method !== "string") {
+      const id =
+        isObject(message) && (typeof message.id === "string" || typeof message.id === "number")
+          ? message.id
+          : null;
+      return fail(id, -32600, "Invalid Request");
+    }
+    if (!("id" in message)) return null;
+
+    const id = message.id;
+    const params = isObject(message.params) ? message.params : {};
+    const meta = isObject(params._meta) ? params._meta : {};
+    const requested = typeof meta[META_VERSION] === "string" ? (meta[META_VERSION] as string) : null;
+    const method = message.method;
+
+    if (method === "initialize") {
+      const asked = typeof params.protocolVersion === "string" ? params.protocolVersion : null;
+      const version = (LEGACY_VERSIONS as readonly string[]).includes(asked ?? "")
+        ? asked!
+        : LEGACY_VERSIONS[0];
+      state.legacy = version;
+      return ok(id, {
+        protocolVersion: version,
+        capabilities: UNIFIED_CAPABILITIES,
+        serverInfo: UNIFIED_SERVER_INFO,
+        instructions: UNIFIED_INSTRUCTIONS,
+      });
+    }
+    if (method === "ping") return ok(id, {});
+
+    let modern: boolean;
+    if (requested !== null) {
+      if (requested !== MODERN_VERSION) {
+        return fail(id, -32022, "Unsupported protocol version", {
+          supported: [...SUPPORTED_VERSIONS],
+          requested,
+        });
+      }
+      modern = true;
+    } else if (state.legacy) {
+      modern = false;
+    } else {
+      return fail(
+        id,
+        -32602,
+        `Missing _meta["${META_VERSION}"]; send it or call initialize first`,
+        { supported: [...SUPPORTED_VERSIONS] },
+      );
+    }
+
+    const complete = (result: Record<string, unknown>): Record<string, unknown> =>
+      modern
+        ? { resultType: "complete", ...result, _meta: { [META_SERVER_INFO]: UNIFIED_SERVER_INFO } }
+        : result;
+
+    switch (method) {
+      case "server/discover":
+        return ok(
+          id,
+          complete({
+            supportedVersions: [...SUPPORTED_VERSIONS],
+            capabilities: UNIFIED_CAPABILITIES,
+            instructions: UNIFIED_INSTRUCTIONS,
+            ttlMs: 3_600_000,
+            cacheScope: "public",
+          }),
+        );
+      case "tools/list":
+        return ok(
+          id,
+          complete({
+            tools: UNIFIED_TOOLS,
+            ...(modern ? { ttlMs: 3_600_000, cacheScope: "public" } : {}),
+          }),
+        );
+      case "tools/call": {
+        const name = params.name;
+        const target = typeof name === "string" ? UNIFIED_TOOL_HANDLERS.get(name) : undefined;
+        if (!target) {
+          return fail(id, -32602, `Unknown tool: ${String(name)}`);
+        }
+        return delegateToServer(target, message, modern, state.legacy);
+      }
+      case "resources/list":
+      case "resources/templates/list":
+      case "resources/read":
+      case "prompts/list":
+      case "prompts/get":
+        return delegateToServer(SKILLS_ROUTE.createHandler, message, modern, state.legacy);
+      default:
+        return fail(id, -32601, `Method not found: ${method}`);
+    }
+  };
+}
+
+const UNIFIED_ROUTE: RouteDef = {
+  path: "/mcp",
+  packageName: UNIFIED_SERVER_INFO.name,
+  description:
+    "Unified Streamable HTTP endpoint combining all 6 TravelKit MCP servers (18 tools + 50 skill resources & prompts) behind a single URL — recommended for Claude Connectors, ChatGPT Connectors, Claude Code, Cursor, and Codex.",
+  unified: true,
+  capabilities: ["tools", "resources", "prompts"],
+  tools: UNIFIED_TOOLS,
+  createHandler: createUnifiedMcpHandler,
+};
+
+const ALL_ROUTES: readonly RouteDef[] = [UNIFIED_ROUTE, ...SERVER_ROUTES];
+const ROUTE_MAP = new Map<string, RouteDef>(ALL_ROUTES.map((r) => [r.path, r]));
 
 const CORS_HEADERS: Readonly<Record<string, string>> = {
   "Access-Control-Allow-Origin": "*",
@@ -268,7 +468,15 @@ function discoveryIndex(origin: string) {
     auth: "none",
     readOnly: true,
     baseUrl: origin,
-    endpoints: ROUTES.map((r) => ({
+    unifiedEndpoint: {
+      path: UNIFIED_ROUTE.path,
+      url: `${origin}${UNIFIED_ROUTE.path}`,
+      name: UNIFIED_ROUTE.packageName,
+      description: UNIFIED_ROUTE.description,
+      capabilities: UNIFIED_ROUTE.capabilities,
+      tools: UNIFIED_ROUTE.tools.map((t) => t.name),
+    },
+    endpoints: SERVER_ROUTES.map((r) => ({
       path: r.path,
       url: `${origin}${r.path}`,
       package: r.packageName,
@@ -294,11 +502,15 @@ function renderLlmsTxt(origin: string): string {
   const lines = [
     "# TravelKit Remote MCP (mcp.travelkit.dev)",
     "",
-    `> Six free, read-only, deterministic travel MCP servers hosted over Streamable HTTP at ${origin} by TravelKit (https://travelkit.dev). Zero API keys, zero signup, zero external network calls.`,
+    `> Six free, read-only, deterministic travel MCP servers hosted over Streamable HTTP at ${origin} by TravelKit (https://travelkit.dev) — available as a single unified endpoint (\`${origin}/mcp\`) or 6 modular per-server endpoints. Zero API keys, zero signup, zero external network calls.`,
     "",
-    "## Endpoints (POST JSON-RPC 2.0, Streamable HTTP)",
+    "## Unified Endpoint (Recommended — All 6 Servers, 18 Tools + 50 Skills)",
     "",
-    ...ROUTES.map(
+    `- [travelkit-mcp](${origin}${UNIFIED_ROUTE.path}): ${UNIFIED_ROUTE.description} Tools (${UNIFIED_TOOLS.length}): ${UNIFIED_TOOLS.map((t) => `\`${t.name}\``).join(", ")}.`,
+    "",
+    "## Modular Per-Server Endpoints (POST JSON-RPC 2.0, Streamable HTTP)",
+    "",
+    ...SERVER_ROUTES.map(
       (r) =>
         `- [${r.packageName}](${origin}${r.path}): ${r.description} Tools: ${r.tools.map((t) => `\`${t.name}\``).join(", ")}.`,
     ),
@@ -325,7 +537,17 @@ function serverCard(origin: string) {
     authentication: { type: "none" },
     protocolVersions: [...SUPPORTED_VERSIONS],
     llmsTxt: `${origin}/llms.txt`,
-    servers: ROUTES.map((r) => ({
+    endpoint: `${origin}${UNIFIED_ROUTE.path}`,
+    unified: {
+      id: "travelkit",
+      name: UNIFIED_ROUTE.packageName,
+      endpoint: `${origin}${UNIFIED_ROUTE.path}`,
+      description: UNIFIED_ROUTE.description,
+      readOnly: true,
+      capabilities: UNIFIED_ROUTE.capabilities,
+      tools: UNIFIED_ROUTE.tools.map((t) => ({ name: t.name, title: t.title ?? t.name })),
+    },
+    servers: SERVER_ROUTES.map((r) => ({
       id: `travelkit-${r.path.slice(1)}`,
       package: r.packageName,
       endpoint: `${origin}${r.path}`,
@@ -340,7 +562,7 @@ function renderLandingHtml(origin: string): string {
   const canonicalOrigin = "https://mcp.travelkit.dev";
   const pageTitle = "TravelKit Remote MCP — Free Keyless Travel MCP Servers";
   const pageDesc =
-    "6 read-only, deterministic travel MCP servers over Streamable HTTP — zero API keys, zero external network calls.";
+    "Unified TravelKit MCP endpoint (/mcp, 18 tools + 50 skills) and 6 modular read-only, deterministic travel MCP servers over Streamable HTTP — zero API keys, zero external network calls.";
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "WebAPI",
@@ -356,20 +578,36 @@ function renderLandingHtml(origin: string): string {
       sameAs: ["https://github.com/travelkitdev"],
     },
   }).replace(/</g, "\\u003c");
-  const mcpJson = JSON.stringify(
+  const unifiedMcpJson = JSON.stringify(
     {
-      mcpServers: Object.fromEntries(
-        ROUTES.map((r) => [`travelkit-${r.path.slice(1)}`, { type: "http", url: `${origin}${r.path}` }]),
-      ),
+      mcpServers: {
+        travelkit: { type: "http", url: `${origin}${UNIFIED_ROUTE.path}` },
+      },
     },
     null,
     2,
   );
-  const claudeCmds = ROUTES.map(
-    (r) => `claude mcp add --transport http travelkit-${r.path.slice(1)} ${origin}${r.path}`,
-  ).join("\n");
+  const claudeCmds = [
+    `# Single unified endpoint (all ${UNIFIED_TOOLS.length} tools + 50 skills):`,
+    `claude mcp add --transport http travelkit ${origin}${UNIFIED_ROUTE.path}`,
+    "",
+    "# Or connect individual modular servers:",
+    ...SERVER_ROUTES.map(
+      (r) => `claude mcp add --transport http travelkit-${r.path.slice(1)} ${origin}${r.path}`,
+    ),
+  ].join("\n");
 
-  const cards = ROUTES.map(
+  const unifiedCard = `<article class="card card-featured">
+      <div class="card-head">
+        <h2><code>POST ${escapeHtml(UNIFIED_ROUTE.path)}</code> — Unified Endpoint (Recommended)</h2>
+        <span class="pkg">${escapeHtml(UNIFIED_ROUTE.packageName)} · ${UNIFIED_TOOLS.length} tools + 50 skills</span>
+      </div>
+      <p>${escapeHtml(UNIFIED_ROUTE.description)}</p>
+      <div class="tools">${UNIFIED_TOOLS.map((t) => `<span class="chip">${escapeHtml(t.name)}</span>`).join("")}</div>
+      <div class="url-line">Endpoint: <code>${escapeHtml(origin + UNIFIED_ROUTE.path)}</code></div>
+    </article>`;
+
+  const cards = SERVER_ROUTES.map(
     (r) => `<article class="card">
       <div class="card-head">
         <h2><code>POST ${escapeHtml(r.path)}</code></h2>
@@ -415,6 +653,7 @@ function renderLandingHtml(origin: string): string {
     .links a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
     .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin: 1.5rem 0 2.5rem; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem; display: flex; flex-direction: column; gap: .6rem; }
+    .card-featured { border-color: var(--accent); margin: 1.25rem 0 2rem; }
     .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
     .card h2 { margin: 0; font-size: 1rem; }
     .pkg { font-family: ui-monospace, SFMono-Regular, monospace; font-size: .75rem; color: var(--muted); }
@@ -446,14 +685,19 @@ function renderLandingHtml(origin: string): string {
       </div>
     </header>
 
-    <section aria-label="Hosted MCP Endpoints">
-      <h2>Hosted Endpoints (${ROUTES.length})</h2>
+    <section aria-label="Unified TravelKit MCP Endpoint">
+      <h2>Unified Endpoint (Single URL — All ${UNIFIED_TOOLS.length} Tools + 50 Skills)</h2>
+      ${unifiedCard}
+    </section>
+
+    <section aria-label="Modular MCP Endpoints">
+      <h2>Modular Per-Server Endpoints (${SERVER_ROUTES.length})</h2>
       <div class="grid">${cards}</div>
     </section>
 
     <section>
-      <h2>Quick Start — Cursor / VS Code / Claude Desktop (<code>mcp.json</code>)</h2>
-      <pre><code>${escapeHtml(mcpJson)}</code></pre>
+      <h2>Quick Start — Cursor / VS Code / Claude Desktop / Codex (<code>mcp.json</code>)</h2>
+      <pre><code>${escapeHtml(unifiedMcpJson)}</code></pre>
     </section>
 
     <section>
@@ -692,6 +936,33 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
     if (pathname === "/.well-known/mcp/server-card.json" || pathname === "/.well-known/mcp.json") {
       return finalize(jsonResponse(serverCard(url.origin)));
     }
+    if (pathname === "/.well-known/openai-apps-challenge") {
+      const challenge = env.OPENAI_APPS_CHALLENGE?.trim();
+      if (!challenge) {
+        return finalize(
+          new Response("OpenAI apps verification challenge not configured", {
+            status: 404,
+            headers: {
+              "Content-Type": "text/plain; charset=utf-8",
+              "Cache-Control": "no-store",
+              "X-Content-Type-Options": "nosniff",
+              ...CORS_HEADERS,
+            },
+          }),
+        );
+      }
+      return finalize(
+        new Response(challenge, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            ...CORS_HEADERS,
+          },
+        }),
+      );
+    }
     if (pathname === "/health" || pathname === "/index.json") {
       return finalize(jsonResponse(discoveryIndex(url.origin)));
     }
@@ -732,10 +1003,17 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
         jsonResponse({
           name: route.packageName,
           path: route.path,
+          ...(route.unified
+            ? {
+                unified: true,
+                includedServers: SERVER_ROUTES.map((r) => r.path),
+              }
+            : {}),
           description: route.description,
           transport: "streamable-http",
           method: "POST JSON-RPC 2.0 to this endpoint",
           protocolVersions: [...SUPPORTED_VERSIONS],
+          ...(route.capabilities ? { capabilities: route.capabilities } : {}),
           tools: route.tools.map((t) => ({ name: t.name, title: t.title ?? t.name })),
         }),
       );
@@ -744,7 +1022,7 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
       jsonResponse(
         {
           error: "Not Found",
-          availableEndpoints: ROUTES.map((r) => r.path),
+          availableEndpoints: ALL_ROUTES.map((r) => r.path),
         },
         404,
       ),
@@ -792,7 +1070,7 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
     return jsonResponse(
       {
         error: "Unknown MCP endpoint",
-        availableEndpoints: ROUTES.map((r) => r.path),
+        availableEndpoints: ALL_ROUTES.map((r) => r.path),
       },
       404,
     );

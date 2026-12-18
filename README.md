@@ -19,18 +19,21 @@ All **6 first-party servers** require **zero API keys**, make **zero outbound ne
 
 ## Remote Streamable HTTP Worker
 
-[`workers/remote-mcp`](./workers/remote-mcp/) (`@travelkit/remote-mcp-worker`) hosts all 6 servers on Cloudflare Workers at `https://mcp.travelkit.dev`:
+[`workers/remote-mcp`](./workers/remote-mcp/) (`@travelkit/remote-mcp-worker`) hosts all 6 servers on Cloudflare Workers at `https://mcp.travelkit.dev`, both as a **single unified endpoint** (`POST /mcp`) and as **6 modular per-server endpoints**:
 
+- `POST https://mcp.travelkit.dev/mcp` — **Unified endpoint (Recommended for Claude Connectors, ChatGPT Connectors, Cursor, Claude Code & Codex):** all 18 tools + 50 skill `resources/*` & `prompts/*` behind one keyless URL
 - `GET https://mcp.travelkit.dev/` — HTML landing page (browser) or JSON discovery & health manifest
-- `GET https://mcp.travelkit.dev/health` / `GET https://mcp.travelkit.dev/index.json` — JSON health & endpoint index
+- `GET https://mcp.travelkit.dev/health` / `GET https://mcp.travelkit.dev/index.json` — JSON health & endpoint index (`unifiedEndpoint` + 6 modular `endpoints`)
 - `GET https://mcp.travelkit.dev/.well-known/mcp/server-card.json` — Well-known MCP Server Card
+- `GET https://mcp.travelkit.dev/.well-known/openai-apps-challenge` — Optional OpenAI ChatGPT Apps domain verification token (served when `OPENAI_APPS_CHALLENGE` Worker secret is configured; `404` otherwise)
 - `GET https://mcp.travelkit.dev/llms.txt` — LLM discovery guide
-- `POST https://mcp.travelkit.dev/catalog`
-- `POST https://mcp.travelkit.dev/airports`
-- `POST https://mcp.travelkit.dev/codes`
-- `POST https://mcp.travelkit.dev/passenger-rights`
-- `POST https://mcp.travelkit.dev/itinerary`
-- `POST https://mcp.travelkit.dev/skills`
+- **Modular per-server endpoints (connect only the tools you need):**
+  - `POST https://mcp.travelkit.dev/catalog`
+  - `POST https://mcp.travelkit.dev/airports`
+  - `POST https://mcp.travelkit.dev/codes`
+  - `POST https://mcp.travelkit.dev/passenger-rights`
+  - `POST https://mcp.travelkit.dev/itinerary`
+  - `POST https://mcp.travelkit.dev/skills`
 
 ---
 
@@ -38,16 +41,20 @@ All **6 first-party servers** require **zero API keys**, make **zero outbound ne
 
 ### Claude Code
 
-**Option A — Install all 6 servers as a single Claude Code plugin (`.claude-plugin/` + `.mcp.json`):**
+**Option A — Install as a single unified Claude Code plugin (`.claude-plugin/` + `.mcp.json` → `https://mcp.travelkit.dev/mcp`):**
 
 ```text
 /plugin marketplace add travelkitdev/mcp
 /plugin install travelkit-mcp@travelkitdev-mcp
 ```
 
-**Option B — Add individual Streamable HTTP servers via the Claude Code CLI:**
+**Option B — Add the unified endpoint (or individual modular servers) via the Claude Code CLI:**
 
 ```bash
+# Single unified server (all 18 tools + 50 skills):
+claude mcp add --transport http travelkit https://mcp.travelkit.dev/mcp
+
+# Or pick individual modular endpoints for minimal tool context:
 claude mcp add --transport http travelkit-catalog https://mcp.travelkit.dev/catalog
 claude mcp add --transport http travelkit-airports https://mcp.travelkit.dev/airports
 claude mcp add --transport http travelkit-codes https://mcp.travelkit.dev/codes
@@ -60,14 +67,10 @@ claude mcp add --transport http travelkit-skills https://mcp.travelkit.dev/skill
 
 **Remote Streamable HTTP (Claude Connectors — zero install, no auth required):**
 
-Open **Settings → Connectors → Add custom connector** and add any endpoint URL below with authentication set to **None**:
+Open **Settings → Connectors → Add custom connector** with authentication set to **None**:
 
-- `https://mcp.travelkit.dev/catalog`
-- `https://mcp.travelkit.dev/airports`
-- `https://mcp.travelkit.dev/codes`
-- `https://mcp.travelkit.dev/passenger-rights`
-- `https://mcp.travelkit.dev/itinerary`
-- `https://mcp.travelkit.dev/skills`
+- **All-in-one (recommended):** `https://mcp.travelkit.dev/mcp` (18 tools + 50 skill resources & prompts)
+- **Or individual modular endpoints:** `/catalog`, `/airports`, `/codes`, `/passenger-rights`, `/itinerary`, `/skills`
 
 **Local stdio via `npx` (`claude_desktop_config.json`, Cursor, VS Code):**
 
@@ -111,18 +114,14 @@ OpenAI retired legacy `ai-plugin.json` ChatGPT plugins in favor of standard MCP 
 **ChatGPT Connectors (Web & Desktop):**
 
 1. Open **Settings → Connectors** (enable Developer Mode / Custom Connectors if required by your workspace).
-2. Add a custom MCP connector pointing directly to any keyless Streamable HTTP endpoint:
-   - `https://mcp.travelkit.dev/catalog`
-   - `https://mcp.travelkit.dev/airports`
-   - `https://mcp.travelkit.dev/codes`
-   - `https://mcp.travelkit.dev/passenger-rights`
-   - `https://mcp.travelkit.dev/itinerary`
-   - `https://mcp.travelkit.dev/skills`
+2. Add a custom MCP connector pointing to the unified endpoint (or any modular endpoint):
+   - **Unified (recommended):** `https://mcp.travelkit.dev/mcp`
+   - **Modular:** `https://mcp.travelkit.dev/{catalog,airports,codes,passenger-rights,itinerary,skills}`
 3. Set authentication to **No authentication** (all TravelKit endpoints are read-only and keyless).
 
 **OpenAI Codex / Portable Agent Plugins:**
 
-This repository ships [`.codex-plugin/plugin.json`](./.codex-plugin/plugin.json) and [`mcp.json`](./mcp.json) listing all 6 `streamable-http` endpoints, alongside [`.mcp.json`](./.mcp.json) for Claude Code (copy or symlink its `mcpServers` block into `.cursor/mcp.json` for Cursor).
+This repository ships [`.codex-plugin/plugin.json`](./.codex-plugin/plugin.json) and [`mcp.json`](./mcp.json) pointing to the unified `https://mcp.travelkit.dev/mcp` endpoint (`streamable-http`), alongside [`.mcp.json`](./.mcp.json) for Claude Code (copy or symlink its `mcpServers` block into `.cursor/mcp.json` for Cursor).
 
 ### Glama.ai & Official MCP Registry Discovery
 

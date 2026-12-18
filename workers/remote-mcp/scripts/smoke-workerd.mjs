@@ -113,6 +113,8 @@ async function main() {
     assert.equal(healthRes.status, 200);
     const health = await healthRes.json();
     assert.equal(health.status, "ok");
+    assert.equal(health.unifiedEndpoint.path, "/mcp");
+    assert.equal(health.unifiedEndpoint.tools.length, 18);
     assert.equal(health.endpoints.length, 6);
     assert.ok(health.endpoints.some((e) => e.path === "/skills"));
 
@@ -168,8 +170,41 @@ async function main() {
     const promptJson = await promptRes.json();
     assert.match(promptJson.result.messages[0].content.text, /2 days in Rome/);
 
+    // Verify unified /mcp endpoint (all 18 tools + cross-server tool call + resources/prompts)
+    const unifiedToolsRes = await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 4,
+        method: "tools/list",
+        params: { _meta: meta },
+      }),
+    });
+    assert.equal(unifiedToolsRes.status, 200);
+    const unifiedToolsJson = await unifiedToolsRes.json();
+    assert.equal(unifiedToolsJson.result.tools.length, 18);
+
+    const unifiedCallRes = await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 5,
+        method: "tools/call",
+        params: { _meta: meta, name: "airport_distance", arguments: { from: "IST", to: "LHR" } },
+      }),
+    });
+    assert.equal(unifiedCallRes.status, 200);
+    const unifiedCallJson = await unifiedCallRes.json();
+    assert.equal(unifiedCallJson.result.isError, false);
+    assert.equal(unifiedCallJson.result.structuredContent.eu261Band, "1500-3500km");
+
+    const challengeRes = await fetch(`${baseUrl}/.well-known/openai-apps-challenge`);
+    assert.equal(challengeRes.status, 404);
+
     console.log(
-      `workerd smoke test passed on ${baseUrl}: GET /health (6 endpoints) + POST /skills (tools/list, resources/read, prompts/get)`,
+      `workerd smoke test passed on ${baseUrl}: GET /health (unified /mcp + 6 endpoints) + POST /mcp (18 tools) + POST /skills`,
     );
   } finally {
     await stopChild(child);

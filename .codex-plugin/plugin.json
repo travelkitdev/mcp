@@ -1,7 +1,7 @@
 {
   "name": "travelkit-mcp",
   "version": "0.1.0",
-  "description": "6 free, read-only, keyless travel MCP servers (catalog, airports, codes, passenger rights, itinerary, and 50 agent skills) over Streamable HTTP.",
+  "description": "Unified read-only, keyless travel MCP server combining all 6 TravelKit modules (18 tools + 50 agent skills: catalog, airports, codes, passenger rights, itinerary, skills) over Streamable HTTP.",
   "author": {
     "name": "TravelKit",
     "url": "https://travelkit.dev"
@@ -9,6 +9,7 @@
   "homepage": "https://mcp.travelkit.dev",
   "repository": "https://github.com/travelkitdev/mcp",
   "license": "MIT AND CC-BY-4.0",
+  "icon": "./.claude-plugin/icon.png",
   "mcpServers": "./mcp.json",
   "keywords": [
     "travel",

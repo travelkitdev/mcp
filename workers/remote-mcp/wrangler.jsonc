@@ -1,6 +1,8 @@
 {
   // Cloudflare Workers deployment configuration for mcp.travelkit.dev
   // Deploy with: pnpm run deploy:worker
+  // Optional OpenAI ChatGPT Apps domain verification secret:
+  //   printf '%s' "<token>" | pnpm exec wrangler secret put OPENAI_APPS_CHALLENGE --config workers/remote-mcp/wrangler.jsonc
   "name": "travelkit-remote-mcp",
   "main": "dist/worker.js",
   "compatibility_date": "2026-07-01",
