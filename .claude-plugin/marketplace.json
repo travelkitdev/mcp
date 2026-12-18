@@ -1,0 +1,20 @@
+{
+  "name": "travelkitdev-mcp",
+  "owner": {
+    "name": "TravelKit",
+    "url": "https://travelkit.dev"
+  },
+  "metadata": {
+    "description": "First-party open-source, read-only travel MCP servers from TravelKit.dev.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "travelkit-mcp",
+      "source": "./",
+      "description": "All 6 first-party read-only travel MCP servers from TravelKit.dev (catalog, airports, codes, passenger-rights, itinerary, skills).",
+      "version": "0.1.0",
+      "license": "MIT"
+    }
+  ]
+}

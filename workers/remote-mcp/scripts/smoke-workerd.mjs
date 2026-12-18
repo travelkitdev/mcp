@@ -1,0 +1,182 @@
+#!/usr/bin/env node
+/**
+ * Real Cloudflare `workerd` runtime smoke test for `@travelkit/remote-mcp-worker`.
+ * Spawns `wrangler dev --local` on a free loopback port, verifies `GET /health` and
+ * `POST /skills` (tools/list, resources/read, prompts/get) inside workerd, and shuts down cleanly.
+ */
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync } from "node:fs";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const WORKER_DIR = path.resolve(__dirname, "..");
+const REPO_ROOT = path.resolve(WORKER_DIR, "../..");
+
+function getFreePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.unref();
+    server.on("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const addr = server.address();
+      const port = typeof addr === "object" && addr ? addr.port : 0;
+      server.close((err) => (err ? reject(err) : resolve(port)));
+    });
+  });
+}
+
+function resolveWranglerBin() {
+  const candidates = [
+    path.join(REPO_ROOT, "node_modules", ".bin", process.platform === "win32" ? "wrangler.cmd" : "wrangler"),
+    path.join(WORKER_DIR, "node_modules", ".bin", process.platform === "win32" ? "wrangler.cmd" : "wrangler"),
+  ];
+  for (const c of candidates) {
+    if (existsSync(c)) return c;
+  }
+  return "wrangler";
+}
+
+async function waitForHealth(baseUrl, child, getLogs, timeoutMs = 30_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) {
+      throw new Error(`wrangler exited early with code ${child.exitCode}:\n${getLogs()}`);
+    }
+    try {
+      const res = await fetch(`${baseUrl}/health`);
+      if (res.ok) return res;
+    } catch {
+      // Server still booting
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`Timed out waiting for workerd at ${baseUrl}/health after ${timeoutMs}ms:\n${getLogs()}`);
+}
+
+async function stopChild(child) {
+  if (child.exitCode !== null) return;
+  const exited = new Promise((resolve) => child.once("close", resolve));
+  child.kill("SIGTERM");
+  const timer = setTimeout(() => {
+    if (child.exitCode === null) child.kill("SIGKILL");
+  }, 5_000);
+  timer.unref();
+  await exited;
+  clearTimeout(timer);
+}
+
+async function main() {
+  const port = await getFreePort();
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const wranglerBin = resolveWranglerBin();
+
+  const tempHome = process.env.WRANGLER_SMOKE_HOME || path.join(os.tmpdir(), "travelkit-wrangler-home");
+  mkdirSync(tempHome, { recursive: true });
+
+  const logs = [];
+  const child = spawn(
+    wranglerBin,
+    [
+      "dev",
+      "--local",
+      "--ip",
+      "127.0.0.1",
+      "--port",
+      String(port),
+      "--config",
+      path.join(WORKER_DIR, "wrangler.jsonc"),
+      "--show-interactive-dev-session=false",
+    ],
+    {
+      cwd: WORKER_DIR,
+      env: {
+        ...process.env,
+        HOME: tempHome,
+        XDG_CONFIG_HOME: path.join(tempHome, ".config"),
+        WRANGLER_SEND_METRICS: "false",
+        CI: "true",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+
+  child.stdout.on("data", (d) => logs.push(d.toString("utf8")));
+  child.stderr.on("data", (d) => logs.push(d.toString("utf8")));
+  const getLogs = () => logs.join("");
+
+  try {
+    const healthRes = await waitForHealth(baseUrl, child, getLogs);
+    assert.equal(healthRes.status, 200);
+    const health = await healthRes.json();
+    assert.equal(health.status, "ok");
+    assert.equal(health.endpoints.length, 6);
+    assert.ok(health.endpoints.some((e) => e.path === "/skills"));
+
+    const meta = {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": { name: "workerd-smoke", version: "0" },
+      "io.modelcontextprotocol/clientCapabilities": {},
+    };
+
+    const toolsRes = await fetch(`${baseUrl}/skills`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/list",
+        params: { _meta: meta },
+      }),
+    });
+    assert.equal(toolsRes.status, 200);
+    const toolsJson = await toolsRes.json();
+    assert.deepEqual(
+      toolsJson.result.tools.map((t) => t.name),
+      ["skills_search", "skills_get", "skills_list_packs"],
+    );
+
+    const readRes = await fetch(`${baseUrl}/skills`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 2,
+        method: "resources/read",
+        params: { _meta: meta, uri: "travelkit://skills/gtfs-realtime-reconciler" },
+      }),
+    });
+    assert.equal(readRes.status, 200);
+    const readJson = await readRes.json();
+    assert.equal(readJson.result.contents[0].mimeType, "text/markdown");
+    assert.match(readJson.result.contents[0].text, /post-24:00/);
+
+    const promptRes = await fetch(`${baseUrl}/skills`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 3,
+        method: "prompts/get",
+        params: { _meta: meta, name: "trip-planner", arguments: { task: "2 days in Rome" } },
+      }),
+    });
+    assert.equal(promptRes.status, 200);
+    const promptJson = await promptRes.json();
+    assert.match(promptJson.result.messages[0].content.text, /2 days in Rome/);
+
+    console.log(
+      `workerd smoke test passed on ${baseUrl}: GET /health (6 endpoints) + POST /skills (tools/list, resources/read, prompts/get)`,
+    );
+  } finally {
+    await stopChild(child);
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

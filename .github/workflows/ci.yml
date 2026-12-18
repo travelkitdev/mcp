@@ -1,0 +1,64 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm build
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Test
+        run: pnpm test
+      - name: Validate server.json manifests & mcpName parity
+        run: |
+          node -e '
+            const fs = require("fs");
+            const servers = ["catalog", "airports", "codes", "passenger-rights", "itinerary", "skills"];
+            for (const s of servers) {
+              const j = JSON.parse(fs.readFileSync(`servers/${s}/server.json`, "utf8"));
+              const pkg = JSON.parse(fs.readFileSync(`servers/${s}/package.json`, "utf8"));
+              if (typeof j.description !== "string" || j.description.trim().length === 0 || j.description.length > 100) {
+                throw new Error(`${s}/server.json description must be non-empty and <= 100 chars (${j.description?.length})`);
+              }
+              if (!j.name || !pkg.mcpName || j.name !== pkg.mcpName) {
+                throw new Error(`${s}/server.json name (${j.name}) !== package.json mcpName (${pkg.mcpName})`);
+              }
+              if (!j.version || !pkg.version || j.version !== pkg.version) {
+                throw new Error(`${s}/server.json version (${j.version}) !== package.json version (${pkg.version})`);
+              }
+              if (!Array.isArray(j.packages) || j.packages.length === 0 || j.packages[0].version !== pkg.version) {
+                throw new Error(`${s}/server.json packages[0].version (${j.packages?.[0]?.version}) !== package.json version (${pkg.version})`);
+              }
+              if (!pkg.name || j.packages[0].identifier !== pkg.name) {
+                throw new Error(`${s}/server.json packages[0].identifier (${j.packages[0].identifier}) !== package.json name (${pkg.name})`);
+              }
+            }
+            console.log(`All ${servers.length} server.json manifests valid.`);
+          '
+      - name: Smoke test Cloudflare workerd runtime
+        run: pnpm test:workerd

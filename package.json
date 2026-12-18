@@ -1,0 +1,25 @@
+{
+  "name": "travelkit-mcp-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "First-party open-source travel MCP servers and Streamable HTTP remote host by TravelKit.dev",
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:workerd": "pnpm --filter @travelkit/remote-mcp-worker test:workerd",
+    "sync:skills": "node scripts/sync-skills-data.mjs",
+    "check": "pnpm build && pnpm typecheck && pnpm test",
+    "smoke": "pnpm -r smoke",
+    "deploy:worker": "pnpm exec wrangler deploy --config workers/remote-mcp/wrangler.jsonc"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0",
+    "wrangler": "4.173.1"
+  },
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

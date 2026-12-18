@@ -1,0 +1,171 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+import {
+  createMcpHandler,
+  decodeAcriss,
+  listCodeSystems,
+  lookupTravelCode,
+} from "../dist/index.js";
+
+const META = {
+  "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+  "io.modelcontextprotocol/clientInfo": { name: "test", version: "0" },
+  "io.modelcontextprotocol/clientCapabilities": {},
+};
+
+test("decode_acriss decodes valid codes and explains invalid positions clearly", () => {
+  const ecmr = decodeAcriss("ecmr");
+  assert.equal(ecmr.valid, true);
+  assert.equal(ecmr.code, "ECMR");
+  assert.equal(ecmr.category?.label, "Economy");
+  assert.equal(ecmr.type?.label, "2/4 Door");
+  assert.equal(ecmr.transmissionDrive?.transmission, "Manual");
+  assert.equal(ecmr.fuelAc?.airConditioning, true);
+  assert.ok(ecmr.summary?.includes("Economy"));
+
+  const ifae = decodeAcriss("IFAE");
+  assert.equal(ifae.valid, true);
+  assert.equal(ifae.category?.label, "Intermediate");
+  assert.equal(ifae.type?.label, "SUV");
+  assert.equal(ifae.transmissionDrive?.transmission, "Automatic");
+  assert.equal(ifae.fuelAc?.fuel, "Electric");
+
+  const sfar = decodeAcriss("SFAR");
+  assert.equal(sfar.valid, true);
+  assert.equal(sfar.category?.label, "Standard");
+  assert.equal(sfar.type?.label, "SUV");
+
+  const invalidPos = decodeAcriss("E9Z2");
+  assert.equal(invalidPos.valid, false);
+  assert.equal(invalidPos.errors.length, 3);
+  assert.ok(invalidPos.errors.some((e) => e.includes("Position 2")));
+  assert.ok(invalidPos.errors.some((e) => e.includes("Position 3")));
+  assert.ok(invalidPos.errors.some((e) => e.includes("Position 4")));
+
+  const wrongLen = decodeAcriss("ECM");
+  assert.equal(wrongLen.valid, false);
+  assert.match(wrongLen.errors[0], /4 characters/);
+});
+
+test("lookup_travel_code resolves meals, SSR, board types, cabin classes, hotel chains, and airlines", () => {
+  assert.equal(lookupTravelCode({ code: "VGML", system: "meals" }).matches[0]?.name, "Vegetarian Vegan Meal");
+  assert.equal(lookupTravelCode({ code: "WCHR", system: "ssr" }).matches[0]?.code, "WCHR");
+  assert.equal(lookupTravelCode({ code: "UAI", system: "board-types" }).matches[0]?.name, "Ultra All Inclusive");
+  assert.equal(lookupTravelCode({ code: "J", system: "cabin-classes" }).matches[0]?.name, "Business Class");
+  assert.equal(lookupTravelCode({ code: "MC", system: "hotel-chains" }).matches[0]?.name, "Marriott Hotels");
+  assert.equal(lookupTravelCode({ code: "AR", system: "hotel-chains" }).matches[0]?.name, "AC Hotels by Marriott");
+  assert.equal(
+    lookupTravelCode({ code: "AR", system: "hotel-chains" }).matches[0]?.metadata?.group,
+    "Marriott International",
+  );
+  assert.equal(lookupTravelCode({ code: "RT", system: "hotel-chains" }).matches[0]?.name, "Accor");
+  assert.equal(lookupTravelCode({ code: "AC", system: "hotel-chains" }).total, 0);
+  assert.equal(lookupTravelCode({ code: "AC", system: "airlines" }).matches[0]?.name, "Air Canada");
+  assert.equal(lookupTravelCode({ code: "TK", system: "airlines" }).matches[0]?.name, "Turkish Airlines");
+
+  const star = lookupTravelCode({ system: "airlines", query: "Star Alliance" });
+  assert.ok(star.total >= 10);
+  assert.ok(star.matches.some((m) => m.code === "TK"));
+  assert.ok(star.matches.some((m) => m.code === "LH"));
+  assert.ok(star.matches.some((m) => m.code === "SQ"));
+});
+
+test("list_code_systems lists all 7 supported code systems", () => {
+  const list = listCodeSystems();
+  assert.equal(list.totalSystems, 7);
+  assert.ok(list.totalLookupEntries >= 100);
+  const ids = list.systems.map((s) => s.id);
+  assert.deepEqual(ids, [
+    "acriss",
+    "meals",
+    "ssr",
+    "board-types",
+    "cabin-classes",
+    "hotel-chains",
+    "airlines",
+  ]);
+});
+
+test("MCP handler supports dual-era protocol and input validation", () => {
+  const handle = createMcpHandler();
+  const toolsRes = handle({ jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: META } });
+  assert.deepEqual(
+    toolsRes.result.tools.map((t) => t.name),
+    ["decode_acriss", "lookup_travel_code", "list_code_systems"],
+  );
+  assert.ok(toolsRes.result.tools.every((t) => t.annotations.readOnlyHint === true));
+
+  const callRes = handle({
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/call",
+    params: { _meta: META, name: "decode_acriss", arguments: { code: "CDAR" } },
+  });
+  assert.equal(callRes.result.isError, false);
+  assert.equal(callRes.result.structuredContent.valid, true);
+
+  const missingArgs = handle({
+    jsonrpc: "2.0",
+    id: 3,
+    method: "tools/call",
+    params: { _meta: META, name: "lookup_travel_code", arguments: {} },
+  });
+  assert.equal(missingArgs.result.isError, true);
+
+  const protoRes = handle({
+    jsonrpc: "2.0",
+    id: 4,
+    method: "tools/call",
+    params: { _meta: META, name: "decode_acriss", arguments: { code: "CDAR", toString: "x" } },
+  });
+  assert.equal(protoRes.result.isError, true);
+  assert.match(protoRes.result.content[0].text, /unknown argument "toString"/);
+
+  const protoCtorRes = handle({
+    jsonrpc: "2.0",
+    id: 5,
+    method: "tools/call",
+    params: { _meta: META, name: "decode_acriss", arguments: { code: "CDAR", constructor: "x" } },
+  });
+  assert.equal(protoCtorRes.result.isError, true);
+  assert.match(protoCtorRes.result.content[0].text, /unknown argument "constructor"/);
+});
+
+test("stdio binary responds to JSON-RPC end to end", async () => {
+  const bin = fileURLToPath(new URL("../dist/bin.js", import.meta.url));
+  const messages = [
+    {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } },
+    },
+    { jsonrpc: "2.0", method: "notifications/initialized" },
+    {
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: { name: "lookup_travel_code", arguments: { code: "KSML" } },
+    },
+  ];
+
+  const responses = await new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [bin], { stdio: ["pipe", "pipe", "pipe"] });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.on("error", reject);
+    child.on("close", (code) => {
+      if (code !== 0) return reject(new Error(`exit ${code}`));
+      resolve(out.split("\n").filter(Boolean).map((l) => JSON.parse(l)));
+    });
+    for (const m of messages) child.stdin.write(`${JSON.stringify(m)}\n`);
+    child.stdin.end();
+  });
+
+  assert.equal(responses.length, 2);
+  assert.equal(responses[0].result.protocolVersion, "2025-06-18");
+  assert.equal(responses[1].result.structuredContent.matches[0].code, "KSML");
+});

@@ -1,0 +1,65 @@
+{
+  "name": "@travelkit/itinerary-mcp",
+  "mcpName": "dev.travelkit/itinerary-mcp",
+  "version": "0.1.0",
+  "description": "Offline, read-only travel MCP server for validating multi-segment travel itineraries (chronology, overlaps, MCT, metro airport transfers, hotel alignment) and converting itineraries to RFC 5545 .ics calendars.",
+  "keywords": [
+    "travel",
+    "mcp",
+    "model-context-protocol",
+    "itinerary",
+    "ics",
+    "icalendar",
+    "rfc5545",
+    "mct",
+    "travelkit"
+  ],
+  "homepage": "https://travelkit.dev/mcp/travelkit-itinerary-mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/travelkitdev/mcp.git",
+    "directory": "servers/itinerary"
+  },
+  "bugs": {
+    "url": "https://github.com/travelkitdev/mcp/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./mcp-server": {
+      "types": "./dist/mcp-server.d.ts",
+      "default": "./dist/mcp-server.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "travelkit-itinerary-mcp": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "server.json",
+    "README.md",
+    "LICENSE",
+    "LICENSE-DATA.md"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "node -e \"import('node:fs').then(f=>f.rmSync('dist',{recursive:true,force:true}))\" && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "smoke": "node --test test/*.test.mjs",
+    "prepublishOnly": "pnpm run build && pnpm run test"
+  }
+}

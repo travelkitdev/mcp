@@ -1,0 +1,29 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.travelkit/catalog",
+  "title": "TravelKit Catalog MCP",
+  "description": "Offline read-only MCP server over the TravelKit catalog of travel MCPs, APIs, and providers.",
+  "websiteUrl": "https://travelkit.dev/docs/catalog-api",
+  "repository": {
+    "url": "https://github.com/travelkitdev/mcp",
+    "source": "github",
+    "subfolder": "servers/catalog"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@travelkit/catalog",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.travelkit.dev/catalog"
+    }
+  ]
+}

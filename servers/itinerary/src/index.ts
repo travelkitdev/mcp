@@ -1,0 +1,853 @@
+/**
+ * `@travelkit/itinerary-mcp`: Offline, read-only travel itinerary validator
+ * (chronology, overlaps, MCT, same-metro airport changes, hotel alignment)
+ * and RFC 5545 `.ics` calendar generator.
+ */
+import { AIRPORT_REFS, MCT_MINUTES } from "./data.js";
+
+export { AIRPORT_REFS, MCT_MINUTES, type AirportRef } from "./data.js";
+
+export type SegmentType = "flight" | "train" | "hotel" | "activity" | "transfer";
+export type IcsEventType = "flight" | "hotel" | "rail" | "train" | "activity" | "transfer" | "other";
+
+export interface ItinerarySegment {
+  readonly id?: string;
+  readonly type: SegmentType;
+  readonly title?: string;
+  readonly startTime: string;
+  readonly endTime: string;
+  readonly startTimezone?: string;
+  readonly endTimezone?: string;
+  readonly originCode?: string;
+  readonly destinationCode?: string;
+  readonly originCountry?: string;
+  readonly destinationCountry?: string;
+  readonly location?: string;
+  readonly isInternational?: boolean;
+}
+
+export interface ValidationIssue {
+  readonly severity: "error" | "warning" | "info";
+  readonly code: string;
+  readonly message: string;
+  readonly segmentIndices: readonly number[];
+  readonly details?: Readonly<Record<string, unknown>>;
+}
+
+export interface NormalizedSegment {
+  readonly index: number;
+  readonly id: string;
+  readonly type: SegmentType;
+  readonly title: string;
+  readonly startUtc: string;
+  readonly endUtc: string;
+  readonly durationMinutes: number;
+}
+
+export interface ValidateItineraryResult {
+  readonly valid: boolean;
+  readonly summary: {
+    readonly totalSegments: number;
+    readonly errorCount: number;
+    readonly warningCount: number;
+    readonly infoCount: number;
+  };
+  readonly issues: readonly ValidationIssue[];
+  readonly normalizedTimeline: readonly NormalizedSegment[];
+}
+
+export interface IcsEventInput {
+  readonly uid?: string;
+  readonly type?: IcsEventType;
+  readonly summary: string;
+  readonly startTime: string;
+  readonly endTime: string;
+  readonly timezone?: string;
+  readonly allDay?: boolean;
+  readonly location?: string;
+  readonly description?: string;
+  readonly confirmationCode?: string;
+  readonly url?: string;
+  readonly status?: "CONFIRMED" | "TENTATIVE" | "CANCELLED";
+}
+
+export interface ItineraryToIcsInput {
+  readonly calendarName?: string;
+  readonly prodId?: string;
+  readonly events: readonly IcsEventInput[];
+}
+
+export interface ItineraryToIcsResult {
+  readonly ics: string;
+  readonly eventCount: number;
+  readonly byteLength: number;
+  readonly filename: string;
+}
+
+const UTC_TIMEZONE_NAMES = new Set([
+  "UTC",
+  "ETC/UTC",
+  "ETC/UCT",
+  "ETC/ZULU",
+  "ETC/UNIVERSAL",
+  "UCT",
+  "UNIVERSAL",
+  "ZULU",
+]);
+
+function isUtcTimezone(tz: string): boolean {
+  return UTC_TIMEZONE_NAMES.has(tz.trim().toUpperCase());
+}
+
+/** Validate an IANA timezone identifier (e.g. 'Europe/Istanbul'). */
+export function isValidIanaTimezone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function getTzParts(ms: number, timeZone: string) {
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  const map: Record<string, string> = {};
+  for (const part of fmt.formatToParts(new Date(ms))) {
+    if (part.type !== "literal") map[part.type] = part.value;
+  }
+  const hour = map.hour === "24" ? "00" : (map.hour ?? "00");
+  return {
+    year: Number(map.year),
+    month: Number(map.month),
+    day: Number(map.day),
+    hour: Number(hour),
+    minute: Number(map.minute),
+    second: Number(map.second),
+    yearStr: map.year ?? "1970",
+    monthStr: map.month ?? "01",
+    dayStr: map.day ?? "01",
+    hourStr: hour,
+    minuteStr: map.minute ?? "00",
+    secondStr: map.second ?? "00",
+  };
+}
+
+/**
+ * Parse an ISO 8601 timestamp (with offset/Z, or local wall time paired with an IANA timezone)
+ * into UTC epoch milliseconds. Returns NaN on invalid input or nonexistent calendar dates.
+ */
+export function parseIsoToUtcMs(iso: string, timeZone?: string): number {
+  const trimmed = iso.trim();
+  if (!trimmed) return Number.NaN;
+
+  // ISO 8601 date or datetime with optional Z or numeric offset (±HH:MM or ±HHMM)
+  const m =
+    /^(\d{4})-(\d{2})-(\d{2})(?:[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?(?:([Zz])|([+-])(\d{2}):?(\d{2}))?$/.exec(
+      trimmed,
+    );
+  if (!m) return Number.NaN;
+
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const hasTime = m[4] !== undefined;
+  const hour = Number(m[4] ?? "0");
+  const minute = Number(m[5] ?? "0");
+  const second = Number(m[6] ?? "0");
+  const msPart = m[7] ? Number(m[7].slice(0, 3).padEnd(3, "0")) : 0;
+  const isZulu = m[8] !== undefined;
+  const offsetSign = m[9];
+  const offsetHours = m[10] !== undefined ? Number(m[10]) : 0;
+  const offsetMinutes = m[11] !== undefined ? Number(m[11]) : 0;
+
+  if (!hasTime && (isZulu || offsetSign !== undefined)) {
+    return Number.NaN;
+  }
+
+  if (
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31 ||
+    hour > 23 ||
+    minute > 59 ||
+    second > 59 ||
+    offsetHours > 23 ||
+    offsetMinutes > 59
+  ) {
+    return Number.NaN;
+  }
+
+  const wallAsUtc = Date.UTC(year, month - 1, day, hour, minute, second, msPart);
+  const roundTrip = new Date(wallAsUtc);
+  if (
+    roundTrip.getUTCFullYear() !== year ||
+    roundTrip.getUTCMonth() !== month - 1 ||
+    roundTrip.getUTCDate() !== day
+  ) {
+    return Number.NaN;
+  }
+
+  if (isZulu) {
+    return wallAsUtc;
+  }
+  if (offsetSign !== undefined) {
+    const offsetMs = (offsetHours * 60 + offsetMinutes) * 60_000;
+    return offsetSign === "+" ? wallAsUtc - offsetMs : wallAsUtc + offsetMs;
+  }
+
+  if (!timeZone || isUtcTimezone(timeZone)) {
+    return wallAsUtc;
+  }
+
+  if (!isValidIanaTimezone(timeZone)) return Number.NaN;
+
+  // Iteratively adjust by timezone offset to resolve exact UTC instant for the local wall time.
+  let guess = wallAsUtc;
+  for (let i = 0; i < 2; i++) {
+    const parts = getTzParts(guess, timeZone);
+    const renderedAsUtc = Date.UTC(
+      parts.year,
+      parts.month - 1,
+      parts.day,
+      parts.hour,
+      parts.minute,
+      parts.second,
+      msPart,
+    );
+    const diff = wallAsUtc - renderedAsUtc;
+    guess += diff;
+    if (diff === 0) break;
+  }
+  return guess;
+}
+
+function isTransport(type: SegmentType): boolean {
+  return type === "flight" || type === "train" || type === "transfer";
+}
+
+function inferSegmentCountry(
+  code: string | undefined,
+  explicitCountry: string | undefined,
+): string | undefined {
+  if (explicitCountry) return explicitCountry.trim().toUpperCase();
+  if (!code) return undefined;
+  return AIRPORT_REFS[code.trim().toUpperCase()]?.country;
+}
+
+function isSegmentInternational(seg: ItinerarySegment): boolean | null {
+  if (typeof seg.isInternational === "boolean") return seg.isInternational;
+  const orig = inferSegmentCountry(seg.originCode, seg.originCountry);
+  const dest = inferSegmentCountry(seg.destinationCode, seg.destinationCountry);
+  if (orig && dest) return orig !== dest;
+  return null;
+}
+
+interface ParsedEntry {
+  readonly index: number;
+  readonly id: string;
+  readonly title: string;
+  readonly segment: ItinerarySegment;
+  readonly startMs: number;
+  readonly endMs: number;
+}
+
+/**
+ * Validate a multi-segment travel itinerary for timestamp/timezone validity, chronology,
+ * impossible overlaps, MCT connection thresholds (45m domestic / 90m international /
+ * 180m same-metro airport change), and hotel check-in/check-out alignment.
+ */
+export function validateItinerary(segments: readonly ItinerarySegment[]): ValidateItineraryResult {
+  const issues: ValidationIssue[] = [];
+  const parsed: ParsedEntry[] = [];
+
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i]!;
+    const id = seg.id?.trim() || `seg-${i + 1}`;
+    const title =
+      seg.title?.trim() ||
+      (seg.originCode && seg.destinationCode
+        ? `${seg.type.toUpperCase()} ${seg.originCode.toUpperCase()}->${seg.destinationCode.toUpperCase()}`
+        : `${seg.type} #${i + 1}`);
+
+    if (seg.startTimezone && !isValidIanaTimezone(seg.startTimezone)) {
+      issues.push({
+        severity: "error",
+        code: "invalid_timezone",
+        message: `Segment "${title}" has invalid startTimezone "${seg.startTimezone}".`,
+        segmentIndices: [i],
+      });
+    }
+    if (seg.endTimezone && !isValidIanaTimezone(seg.endTimezone)) {
+      issues.push({
+        severity: "error",
+        code: "invalid_timezone",
+        message: `Segment "${title}" has invalid endTimezone "${seg.endTimezone}".`,
+        segmentIndices: [i],
+      });
+    }
+
+    const startMs = parseIsoToUtcMs(seg.startTime, seg.startTimezone);
+    const endMs = parseIsoToUtcMs(seg.endTime, seg.endTimezone ?? seg.startTimezone);
+
+    if (!Number.isFinite(startMs)) {
+      issues.push({
+        severity: "error",
+        code: "invalid_timestamp",
+        message: `Segment "${title}" has unparseable startTime "${seg.startTime}".`,
+        segmentIndices: [i],
+      });
+      continue;
+    }
+    if (!Number.isFinite(endMs)) {
+      issues.push({
+        severity: "error",
+        code: "invalid_timestamp",
+        message: `Segment "${title}" has unparseable endTime "${seg.endTime}".`,
+        segmentIndices: [i],
+      });
+      continue;
+    }
+
+    if (endMs <= startMs) {
+      issues.push({
+        severity: "error",
+        code: "negative_duration",
+        message: `Segment "${title}" ends at or before it starts (${seg.startTime} -> ${seg.endTime}).`,
+        segmentIndices: [i],
+      });
+    }
+
+    parsed.push({ index: i, id, title, segment: seg, startMs, endMs });
+  }
+
+  // 1. Chronological order check on input sequence
+  for (let i = 1; i < parsed.length; i++) {
+    const prev = parsed[i - 1]!;
+    const curr = parsed[i]!;
+    if (curr.startMs < prev.startMs) {
+      issues.push({
+        severity: "warning",
+        code: "out_of_order",
+        message: `Segment "${curr.title}" starts before previous segment "${prev.title}" in input order.`,
+        segmentIndices: [prev.index, curr.index],
+      });
+    }
+  }
+
+  // Sort copy chronologically by UTC start instant for downstream checks
+  const sorted = [...parsed].sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs);
+
+  // 2. Impossible overlaps
+  for (let i = 0; i < sorted.length; i++) {
+    const a = sorted[i]!;
+    for (let j = i + 1; j < sorted.length; j++) {
+      const b = sorted[j]!;
+      if (b.startMs >= a.endMs) break; // sorted by startMs
+
+      const overlapMinutes = Math.round((Math.min(a.endMs, b.endMs) - b.startMs) / 60_000);
+      if (overlapMinutes <= 0) continue;
+
+      if (isTransport(a.segment.type) && isTransport(b.segment.type)) {
+        issues.push({
+          severity: "error",
+          code: "impossible_overlap",
+          message: `Transport segments "${a.title}" and "${b.title}" overlap by ${overlapMinutes} minutes.`,
+          segmentIndices: [a.index, b.index],
+          details: { overlapMinutes },
+        });
+      } else if (
+        (isTransport(a.segment.type) && b.segment.type === "activity") ||
+        (a.segment.type === "activity" && isTransport(b.segment.type))
+      ) {
+        issues.push({
+          severity: "error",
+          code: "impossible_overlap",
+          message: `Activity overlaps transport segment between "${a.title}" and "${b.title}" by ${overlapMinutes} minutes.`,
+          segmentIndices: [a.index, b.index],
+          details: { overlapMinutes },
+        });
+      } else if (a.segment.type === "hotel" && b.segment.type === "hotel") {
+        // Overlapping hotel bookings (ignore brief <= 4h same-day check-out/check-in grace)
+        if (overlapMinutes > 240) {
+          issues.push({
+            severity: "warning",
+            code: "overlapping_hotels",
+            message: `Hotel stays "${a.title}" and "${b.title}" overlap by ${Math.round(overlapMinutes / 60)} hours.`,
+            segmentIndices: [a.index, b.index],
+            details: { overlapMinutes },
+          });
+        }
+      }
+    }
+  }
+
+  // 3. Connection times (MCT) & same-metro airport changes between consecutive flights/trains
+  const transports = sorted.filter((e) => e.segment.type === "flight" || e.segment.type === "train");
+  for (let i = 1; i < transports.length; i++) {
+    const prev = transports[i - 1]!;
+    const next = transports[i]!;
+    const gapMinutes = Math.round((next.startMs - prev.endMs) / 60_000);
+    if (gapMinutes < 0) continue; // already flagged as impossible_overlap
+
+    // Only treat as a connection (not a multi-day stay) if gap < 24h
+    const prevDest = prev.segment.destinationCode?.trim().toUpperCase();
+    const nextOrig = next.segment.originCode?.trim().toUpperCase();
+
+    if (prevDest && nextOrig) {
+      if (prevDest === nextOrig) {
+        const prevIntl = isSegmentInternational(prev.segment);
+        const nextIntl = isSegmentInternational(next.segment);
+        const isIntl = prevIntl === true || nextIntl === true || (prevIntl === null && nextIntl === null);
+        const mct = isIntl ? MCT_MINUTES.international : MCT_MINUTES.domestic;
+
+        if (gapMinutes < mct) {
+          issues.push({
+            severity: gapMinutes < 25 && prev.segment.type === "flight" && next.segment.type === "flight"
+              ? "error"
+              : "warning",
+            code: "tight_connection",
+            message: `Tight ${isIntl ? "international" : "domestic"} connection at ${prevDest} between "${prev.title}" and "${next.title}": ${gapMinutes} min (recommended minimum: ${mct} min).`,
+            segmentIndices: [prev.index, next.index],
+            details: {
+              airportOrStation: prevDest,
+              connectionType: isIntl ? "international" : "domestic",
+              actualMinutes: gapMinutes,
+              recommendedMinMinutes: mct,
+            },
+          });
+        }
+      } else {
+        const prevRef = AIRPORT_REFS[prevDest];
+        const nextRef = AIRPORT_REFS[nextOrig];
+        const sameMetro = Boolean(prevRef?.metro && nextRef?.metro && prevRef.metro === nextRef.metro);
+
+        if (sameMetro && gapMinutes < MCT_MINUTES.sameMetroAirportChange) {
+          issues.push({
+            severity: "warning",
+            code: "airport_change_tight_connection",
+            message: `Same-metro airport change (${prevDest} -> ${nextOrig} in ${prevRef!.metro}) between "${prev.title}" and "${next.title}" has only ${gapMinutes} min (recommended minimum: ${MCT_MINUTES.sameMetroAirportChange} min).`,
+            segmentIndices: [prev.index, next.index],
+            details: {
+              fromCode: prevDest,
+              toCode: nextOrig,
+              metro: prevRef!.metro,
+              actualMinutes: gapMinutes,
+              recommendedMinMinutes: MCT_MINUTES.sameMetroAirportChange,
+            },
+          });
+        } else if (!sameMetro && gapMinutes < 24 * 60) {
+          // Check if there is a transfer segment bridging the two
+          const hasTransfer = sorted.some(
+            (e) =>
+              e.segment.type === "transfer" &&
+              e.startMs >= prev.endMs &&
+              e.endMs <= next.startMs,
+          );
+          if (!hasTransfer) {
+            issues.push({
+              severity: "warning",
+              code: "disjoint_location",
+              message: `Arrival at ${prevDest} ("${prev.title}") does not match next departure from ${nextOrig} ("${next.title}") with no transfer segment in between.`,
+              segmentIndices: [prev.index, next.index],
+              details: { arrivalCode: prevDest, nextDepartureCode: nextOrig },
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // 4. Hotel check-in / check-out alignment against flights & trains
+  const hotels = sorted.filter((e) => e.segment.type === "hotel");
+
+  // 4a. Check overnight gaps between arrival and next departure that lack hotel coverage
+  for (let i = 1; i < transports.length; i++) {
+    const arr = transports[i - 1]!;
+    const dep = transports[i]!;
+    const stayHours = (dep.startMs - arr.endMs) / 3_600_000;
+    if (stayHours >= 18) {
+      const hasHotel = hotels.some(
+        (h) => h.startMs < dep.startMs && h.endMs > arr.endMs,
+      );
+      if (!hasHotel) {
+        issues.push({
+          severity: "warning",
+          code: "missing_accommodation",
+          message: `No hotel/accommodation segment covers the ${Math.round(stayHours)}-hour stay between "${arr.title}" and "${dep.title}".`,
+          segmentIndices: [arr.index, dep.index],
+          details: { gapHours: Math.round(stayHours) },
+        });
+      }
+    }
+  }
+
+  // 4b. Check hotel check-in/check-out alignment against arriving/departing transport
+  for (const hotel of hotels) {
+    // Find latest transport ending before hotel checkout (arriving into stay)
+    const arrival = [...transports]
+      .reverse()
+      .find((t) => t.endMs <= hotel.endMs && t.endMs >= hotel.startMs - 24 * 3_600_000);
+    if (arrival) {
+      const checkInBeforeArrivalHours = (arrival.endMs - hotel.startMs) / 3_600_000;
+      if (checkInBeforeArrivalHours >= 12) {
+        issues.push({
+          severity: "warning",
+          code: "hotel_checkin_alignment",
+          message: `Hotel "${hotel.title}" check-in starts ${Math.round(checkInBeforeArrivalHours)} hours before "${arrival.title}" arrives — verify check-in date or late-arrival hold.`,
+          segmentIndices: [arrival.index, hotel.index],
+          details: { hoursBeforeArrival: Math.round(checkInBeforeArrivalHours) },
+        });
+      }
+    }
+
+    // Find earliest transport departing after hotel check-in
+    const departure = transports.find(
+      (t) => t.startMs >= hotel.startMs && t.startMs <= hotel.endMs + 24 * 3_600_000,
+    );
+    if (departure) {
+      const checkOutAfterDepartureHours = (hotel.endMs - departure.startMs) / 3_600_000;
+      if (checkOutAfterDepartureHours >= 6) {
+        issues.push({
+          severity: "warning",
+          code: "hotel_checkout_alignment",
+          message: `Hotel "${hotel.title}" check-out is ${Math.round(checkOutAfterDepartureHours)} hours after "${departure.title}" departs — verify checkout date.`,
+          segmentIndices: [hotel.index, departure.index],
+          details: { hoursAfterDeparture: Math.round(checkOutAfterDepartureHours) },
+        });
+      }
+    }
+  }
+
+  const errorCount = issues.filter((x) => x.severity === "error").length;
+  const warningCount = issues.filter((x) => x.severity === "warning").length;
+  const infoCount = issues.filter((x) => x.severity === "info").length;
+
+  const normalizedTimeline: NormalizedSegment[] = sorted.map((e) => ({
+    index: e.index,
+    id: e.id,
+    type: e.segment.type,
+    title: e.title,
+    startUtc: new Date(e.startMs).toISOString(),
+    endUtc: new Date(e.endMs).toISOString(),
+    durationMinutes: Math.round((e.endMs - e.startMs) / 60_000),
+  }));
+
+  return {
+    valid: errorCount === 0,
+    summary: {
+      totalSegments: segments.length,
+      errorCount,
+      warningCount,
+      infoCount,
+    },
+    issues,
+    normalizedTimeline,
+  };
+}
+
+// ---- RFC 5545 .ics generation ----------------------------------------------------------------
+
+/** Escape text property values per RFC 5545 Section 3.3.11. */
+export function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/\r\n|\r|\n/g, "\\n")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,");
+}
+
+const utf8Encoder = new TextEncoder();
+
+/** Fold an iCalendar content line at 75 octets per RFC 5545 Section 3.1. */
+export function foldIcsLine(line: string): string {
+  if (utf8Encoder.encode(line).length <= 75) return line;
+  const chunks: string[] = [];
+  let current = "";
+  let currentBytes = 0;
+  let maxBytes = 75;
+
+  for (const ch of line) {
+    const chBytes = utf8Encoder.encode(ch).length;
+    if (currentBytes + chBytes > maxBytes) {
+      chunks.push(current);
+      current = ch;
+      currentBytes = chBytes;
+      maxBytes = 74; // continuation line starts with a 1-byte space
+    } else {
+      current += ch;
+      currentBytes += chBytes;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks.join("\r\n ");
+}
+
+function formatUtcIcs(ms: number): string {
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return (
+    `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}` +
+    `T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`
+  );
+}
+
+function formatTzIcs(ms: number, tz: string): string {
+  const p = getTzParts(ms, tz);
+  return `${p.yearStr}${p.monthStr}${p.dayStr}T${p.hourStr}${p.minuteStr}${p.secondStr}`;
+}
+
+function getTzOffsetMinutes(ms: number, timeZone: string): number {
+  const wholeSecMs = Math.floor(ms / 1000) * 1000;
+  const p = getTzParts(wholeSecMs, timeZone);
+  const localAsUtcMs = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  return Math.round((localAsUtcMs - wholeSecMs) / 60_000);
+}
+
+function formatIcsOffset(offsetMinutes: number): string {
+  const sign = offsetMinutes < 0 ? "-" : "+";
+  const abs = Math.abs(offsetMinutes);
+  const hh = String(Math.floor(abs / 60)).padStart(2, "0");
+  const mm = String(abs % 60).padStart(2, "0");
+  return `${sign}${hh}${mm}`;
+}
+
+/**
+ * Build a minimal RFC 5545 Section 3.6.5 VTIMEZONE component for a non-UTC IANA timezone,
+ * computing exact UTC offsets at the referenced event timestamps via Intl.DateTimeFormat.
+ */
+function buildVtimezoneLines(tzid: string, instantsMs: readonly number[]): string[] {
+  const sorted = [...instantsMs].sort((a, b) => a - b);
+  const out: string[] = ["BEGIN:VTIMEZONE", `TZID:${tzid}`];
+
+  let prevOffset: number | null = null;
+  let prevStartLocal = "";
+
+  for (const ms of sorted) {
+    const offset = getTzOffsetMinutes(ms, tzid);
+    if (prevOffset !== null && offset === prevOffset) continue;
+
+    const startLocal = formatTzIcs(ms, tzid);
+    if (prevOffset !== null && startLocal <= prevStartLocal) continue;
+
+    const component = prevOffset !== null && offset > prevOffset ? "DAYLIGHT" : "STANDARD";
+    const fromStr = formatIcsOffset(prevOffset ?? offset);
+    const toStr = formatIcsOffset(offset);
+
+    out.push(`BEGIN:${component}`);
+    out.push(`DTSTART:${startLocal}`);
+    out.push(`TZOFFSETFROM:${fromStr}`);
+    out.push(`TZOFFSETTO:${toStr}`);
+    out.push(`END:${component}`);
+
+    prevOffset = offset;
+    prevStartLocal = startLocal;
+  }
+
+  out.push("END:VTIMEZONE");
+  return out;
+}
+
+function formatDateOnlyIcs(iso: string, ms: number): string {
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso.trim());
+  if (dateMatch) return `${dateMatch[1]}${dateMatch[2]}${dateMatch[3]}`;
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}`;
+}
+
+function nextCalendarDayIcs(yyyymmdd: string): string {
+  const year = Number(yyyymmdd.slice(0, 4));
+  const month = Number(yyyymmdd.slice(4, 6));
+  const day = Number(yyyymmdd.slice(6, 8));
+  const next = new Date(Date.UTC(year, month - 1, day + 1));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${next.getUTCFullYear()}${pad(next.getUTCMonth() + 1)}${pad(next.getUTCDate())}`;
+}
+
+function deterministicUid(seed: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < seed.length; i++) {
+    const code = seed.charCodeAt(i);
+    h1 ^= code;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= code;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  const hex1 = (h1 >>> 0).toString(16).padStart(8, "0");
+  const hex2 = (h2 >>> 0).toString(16).padStart(8, "0");
+  return `tk-${hex1}${hex2}@travelkit.dev`;
+}
+
+function sanitizeFilename(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `${slug || "itinerary"}.ics`;
+}
+
+function sanitizeIcsLineValue(value: string): string {
+  return value.replace(/[\r\n\x00-\x1f\x7f]+/g, "").trim();
+}
+
+function sanitizeIcsUrl(value: string): string {
+  const cleaned = sanitizeIcsLineValue(value);
+  if (!cleaned) return "";
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error("URL must use http:// or https://");
+    }
+    return parsed.toString();
+  } catch {
+    throw new Error(`Invalid event URL "${cleaned}": must be a valid http(s) URL.`);
+  }
+}
+
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Convert structured travel itinerary events into a valid RFC 5545 `.ics` calendar string.
+ */
+export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult {
+  if (!input.events.length) {
+    throw new Error("events must contain at least one event");
+  }
+
+  const calendarName = input.calendarName?.trim() || "TravelKit Itinerary";
+  const prodId = sanitizeIcsLineValue(input.prodId ?? "") || "-//TravelKit//Itinerary MCP//EN";
+
+  const parsedEvents = input.events.map((ev, idx) => {
+    if (ev.timezone && !isValidIanaTimezone(ev.timezone)) {
+      throw new Error(`Event #${idx + 1} ("${ev.summary}") has invalid IANA timezone "${ev.timezone}".`);
+    }
+    const startMs = parseIsoToUtcMs(ev.startTime, ev.timezone);
+    const endMs = parseIsoToUtcMs(ev.endTime, ev.timezone);
+    if (!Number.isFinite(startMs)) {
+      throw new Error(`Event #${idx + 1} ("${ev.summary}") has invalid startTime "${ev.startTime}".`);
+    }
+    if (!Number.isFinite(endMs)) {
+      throw new Error(`Event #${idx + 1} ("${ev.summary}") has invalid endTime "${ev.endTime}".`);
+    }
+    if (endMs < startMs) {
+      throw new Error(`Event #${idx + 1} ("${ev.summary}") ends before it starts.`);
+    }
+    return { ev, idx, startMs, endMs };
+  });
+
+  // Deterministic DTSTAMP anchored to earliest event start in UTC
+  const dtstamp = formatUtcIcs(Math.min(...parsedEvents.map((p) => p.startMs)));
+
+  // Collect distinct non-UTC TZIDs referenced by VEVENTs so every TZID has a matching VTIMEZONE (RFC 5545 §3.2.19)
+  const referencedTimezones = new Map<string, number[]>();
+  const resolvedEvents = parsedEvents.map(({ ev, idx, startMs, endMs }) => {
+    const isAllDay =
+      ev.allDay ??
+      (DATE_ONLY_RE.test(ev.startTime.trim()) && DATE_ONLY_RE.test(ev.endTime.trim()));
+    const safeTz = !isAllDay && ev.timezone ? sanitizeIcsLineValue(ev.timezone) : "";
+    const effectiveTz = safeTz && !isUtcTimezone(safeTz) ? safeTz : null;
+    if (effectiveTz) {
+      const instants = referencedTimezones.get(effectiveTz);
+      if (instants) {
+        instants.push(startMs, endMs);
+      } else {
+        referencedTimezones.set(effectiveTz, [startMs, endMs]);
+      }
+    }
+    return { ev, idx, startMs, endMs, isAllDay, effectiveTz };
+  });
+
+  const lines: string[] = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    `PRODID:${prodId}`,
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    `X-WR-CALNAME:${escapeIcsText(calendarName)}`,
+  ];
+
+  for (const [tzid, instants] of referencedTimezones) {
+    lines.push(...buildVtimezoneLines(tzid, instants));
+  }
+
+  for (const { ev, idx, startMs, endMs, isAllDay, effectiveTz } of resolvedEvents) {
+    const uid =
+      sanitizeIcsLineValue(ev.uid ?? "") ||
+      deterministicUid(`${idx}|${ev.summary}|${ev.startTime}|${ev.endTime}|${ev.location ?? ""}`);
+
+    lines.push("BEGIN:VEVENT");
+    lines.push(`UID:${uid}`);
+    lines.push(`DTSTAMP:${dtstamp}`);
+
+    if (isAllDay) {
+      const startDate = formatDateOnlyIcs(ev.startTime, startMs);
+      const rawEndDate = formatDateOnlyIcs(ev.endTime, endMs);
+      // RFC 5545 §3.6.1: DTEND is non-inclusive and must be strictly later than DTSTART.
+      const endDate = rawEndDate <= startDate ? nextCalendarDayIcs(startDate) : rawEndDate;
+      lines.push(`DTSTART;VALUE=DATE:${startDate}`);
+      lines.push(`DTEND;VALUE=DATE:${endDate}`);
+    } else if (effectiveTz) {
+      lines.push(`DTSTART;TZID=${effectiveTz}:${formatTzIcs(startMs, effectiveTz)}`);
+      lines.push(`DTEND;TZID=${effectiveTz}:${formatTzIcs(endMs, effectiveTz)}`);
+    } else {
+      lines.push(`DTSTART:${formatUtcIcs(startMs)}`);
+      lines.push(`DTEND:${formatUtcIcs(endMs)}`);
+    }
+
+    lines.push(`SUMMARY:${escapeIcsText(ev.summary)}`);
+
+    if (ev.location) {
+      lines.push(`LOCATION:${escapeIcsText(ev.location)}`);
+    }
+
+    const descParts: string[] = [];
+    if (ev.description) descParts.push(ev.description);
+    if (ev.confirmationCode) descParts.push(`Confirmation: ${ev.confirmationCode}`);
+    if (descParts.length > 0) {
+      lines.push(`DESCRIPTION:${escapeIcsText(descParts.join("\n"))}`);
+    }
+
+    if (ev.type) {
+      lines.push(`CATEGORIES:${escapeIcsText(ev.type.toUpperCase())}`);
+    }
+    if (ev.url) {
+      const safeUrl = sanitizeIcsUrl(ev.url);
+      if (safeUrl) lines.push(`URL:${safeUrl}`);
+    }
+    const safeStatus = sanitizeIcsLineValue(ev.status ?? "CONFIRMED") || "CONFIRMED";
+    lines.push(`STATUS:${safeStatus}`);
+    lines.push("END:VEVENT");
+  }
+
+  lines.push("END:VCALENDAR");
+
+  const ics = `${lines.map(foldIcsLine).join("\r\n")}\r\n`;
+  return {
+    ics,
+    eventCount: parsedEvents.length,
+    byteLength: utf8Encoder.encode(ics).length,
+    filename: sanitizeFilename(calendarName),
+  };
+}
+
+export {
+  createMcpHandler,
+  TOOLS,
+  MODERN_VERSION,
+  LEGACY_VERSIONS,
+  SUPPORTED_VERSIONS,
+  ERROR,
+  type JsonRpcResponse,
+  type ServerInfo,
+} from "./mcp-server.js";

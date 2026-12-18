@@ -1,0 +1,69 @@
+{
+  "name": "@travelkit/catalog",
+  "mcpName": "dev.travelkit/catalog",
+  "version": "0.1.0",
+  "description": "Dated snapshot of the TravelKit catalog of travel MCP servers, APIs, agent skills and providers, with types, query helpers and an offline read-only MCP server.",
+  "keywords": [
+    "travel",
+    "mcp",
+    "model-context-protocol",
+    "ai-agents",
+    "catalog",
+    "travel-api"
+  ],
+  "homepage": "https://travelkit.dev/docs/catalog-api",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/travelkitdev/mcp.git",
+    "directory": "servers/catalog"
+  },
+  "bugs": {
+    "url": "https://github.com/travelkitdev/mcp/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "(MIT AND CC-BY-4.0)",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "default": "./dist/core.js"
+    },
+    "./mcp-server": {
+      "types": "./dist/mcp-server.d.ts",
+      "default": "./dist/mcp-server.js"
+    },
+    "./data/catalog.json": "./data/catalog.json",
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "travelkit-catalog-mcp": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "data/catalog.json",
+    "server.json",
+    "LICENSE",
+    "LICENSE-DATA.md",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit",
+    "test": "node test/smoke.mjs",
+    "smoke": "node test/smoke.mjs",
+    "prepack": "node scripts/prepack.mjs",
+    "prepublishOnly": "pnpm run build && pnpm run test"
+  }
+}

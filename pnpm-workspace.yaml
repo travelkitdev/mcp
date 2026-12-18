@@ -1,0 +1,6 @@
+packages:
+  - "servers/*"
+  - "workers/*"
+allowBuilds:
+  esbuild: true
+  workerd: true

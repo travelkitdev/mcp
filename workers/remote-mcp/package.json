@@ -1,0 +1,28 @@
+{
+  "name": "@travelkit/remote-mcp-worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloudflare Worker hosting TravelKit's 6 read-only deterministic MCP servers over Streamable HTTP at mcp.travelkit.dev.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/worker.js",
+  "types": "./dist/worker.d.ts",
+  "dependencies": {
+    "@travelkit/airports-mcp": "workspace:*",
+    "@travelkit/catalog": "workspace:*",
+    "@travelkit/codes-mcp": "workspace:*",
+    "@travelkit/itinerary-mcp": "workspace:*",
+    "@travelkit/passenger-rights-mcp": "workspace:*",
+    "@travelkit/skills-mcp": "workspace:*"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "node -e \"import('node:fs').then(f=>f.rmSync('dist',{recursive:true,force:true}))\" && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "test:workerd": "node scripts/smoke-workerd.mjs",
+    "smoke": "node --test test/*.test.mjs"
+  }
+}

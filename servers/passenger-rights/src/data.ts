@@ -1,0 +1,147 @@
+/**
+ * Reference jurisdiction data and statutory comparison tables for air passenger rights regimes:
+ * EU261 (EC 261/2004), UK261 (SI 2019/278), TR-SHY-YOLCU (SHGM), and US-DOT (14 CFR Parts 250/259/260).
+ */
+
+export const DISCLAIMER =
+  "Informational calculation only — not legal advice. Actual entitlement depends on operating-carrier records, single-ticket booking structure, extraordinary-circumstances evidence, and national enforcement body or court interpretation.";
+
+/**
+ * ISO 3166-1 alpha-2 codes covered by Regulation (EC) No 261/2004
+ * (EU-27 + French outermost regions under TFEU Art. 355(1) + EEA + Switzerland).
+ */
+export const EU261_COUNTRIES = new Set<string>([
+  "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR",
+  "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL",
+  "PL", "PT", "RO", "SK", "SI", "ES", "SE",
+  // French outermost regions (TFEU Art. 355(1), covered by EC 261/2004)
+  "RE", "GP", "MQ", "GF", "YT", "MF",
+  // EEA non-EU
+  "IS", "LI", "NO",
+  // Switzerland (bilateral aviation agreement applying EC 261/2004)
+  "CH",
+]);
+
+export const UK_COUNTRIES = new Set<string>(["GB", "UK"]);
+
+export type RegimeId = "EU261" | "UK261" | "TR-SHY-YOLCU" | "US-DOT";
+
+export const REGIME_IDS: readonly RegimeId[] = [
+  "EU261",
+  "UK261",
+  "TR-SHY-YOLCU",
+  "US-DOT",
+] as const;
+
+export interface RegimeComparisonEntry {
+  readonly regime: RegimeId;
+  readonly name: string;
+  readonly jurisdiction: string;
+  readonly legalCitation: string;
+  readonly scopeSummary: string;
+  readonly delayCompensationThreshold: string;
+  readonly cancellationNoticeExemption: string;
+  readonly statutoryAmounts: readonly { readonly band: string; readonly amount: string }[];
+  readonly reroutingReduction50Pct: string;
+  readonly dutyOfCare: string;
+  readonly extraordinaryCircumstancesExemption: string;
+  readonly refundTrigger: string;
+}
+
+export const REGIME_COMPARISONS: Readonly<Record<RegimeId, RegimeComparisonEntry>> = {
+  EU261: {
+    regime: "EU261",
+    name: "EU Air Passenger Rights (EC 261/2004)",
+    jurisdiction: "European Union, EEA (IS, LI, NO), and Switzerland",
+    legalCitation: "Regulation (EC) No 261/2004; CJEU Joined Cases C-402/07 & C-432/07 (Sturgeon)",
+    scopeSummary:
+      "All flights departing an EU/EEA/CH airport (any carrier), plus flights arriving into EU/EEA/CH operated by an EU/EEA/CH carrier.",
+    delayCompensationThreshold: "Arrival delay >= 3 hours (180 min) at final destination.",
+    cancellationNoticeExemption: "No cash compensation if notified >= 14 days before scheduled departure.",
+    statutoryAmounts: [
+      { band: "<= 1,500 km", amount: "EUR 250" },
+      { band: "1,500 - 3,500 km (or intra-EU > 1,500 km)", amount: "EUR 400" },
+      { band: "> 3,500 km (non-intra-EU)", amount: "EUR 600" },
+    ],
+    reroutingReduction50Pct:
+      "50% reduction (Art. 7(2)) if rerouted arrival delay <= 2h (<=1500km), <= 3h (1500-3500km / intra-EU), or <= 4h (>3500km); also applies to 3h-to-<4h delays on >3500km flights.",
+    dutyOfCare:
+      "Meals/refreshments & 2 free communications at >=2h (<=1500km), >=3h (1500-3500km / intra-EU), >=4h (>3500km); hotel + transfer for overnight waits. Applies even in extraordinary circumstances.",
+    extraordinaryCircumstancesExemption:
+      "Exempts cash compensation for delays and cancellations (Art. 5(3)), but NOT involuntary denied boarding or duty of care.",
+    refundTrigger: "Delay >= 5 hours (choice of full refund if passenger opts not to travel) or any cancellation.",
+  },
+  UK261: {
+    regime: "UK261",
+    name: "UK Air Passenger Rights (UK261)",
+    jurisdiction: "United Kingdom",
+    legalCitation:
+      "Air Passenger Rights and Air Travel Organisers' Licensing (Amendment) (EU Exit) Regulations 2019 (SI 2019/278)",
+    scopeSummary:
+      "All flights departing a UK airport (any carrier), flights arriving into the UK operated by a UK or EU community carrier, and flights arriving into the EU from outside operated by a UK carrier (SI 2019/278 Art. 3(1)(b), unless already compensated under third-country law).",
+    delayCompensationThreshold: "Arrival delay >= 3 hours (180 min) at final destination.",
+    cancellationNoticeExemption: "No cash compensation if notified >= 14 days before scheduled departure.",
+    statutoryAmounts: [
+      { band: "<= 1,500 km", amount: "GBP 220" },
+      { band: "1,500 - 3,500 km", amount: "GBP 350" },
+      { band: "> 3,500 km", amount: "GBP 520" },
+    ],
+    reroutingReduction50Pct:
+      "50% reduction (Art. 7(2)) if rerouted arrival delay <= 2h (<=1500km), <= 3h (1500-3500km), or <= 4h (>3500km); also applies to 3h-to-<4h delays on >3500km flights.",
+    dutyOfCare:
+      "Meals/refreshments & 2 free communications at >=2h (<=1500km), >=3h (1500-3500km), >=4h (>3500km); hotel + transfer for overnight waits. Applies even in extraordinary circumstances.",
+    extraordinaryCircumstancesExemption:
+      "Exempts cash compensation for delays and cancellations (Art. 5(3)), but NOT involuntary denied boarding or duty of care.",
+    refundTrigger: "Delay >= 5 hours (choice of full refund if passenger opts not to travel) or any cancellation.",
+  },
+  "TR-SHY-YOLCU": {
+    regime: "TR-SHY-YOLCU",
+    name: "Turkey Air Passenger Rights (SHY-YOLCU)",
+    jurisdiction: "Republic of Turkey (SHGM — Directorate General of Civil Aviation)",
+    legalCitation:
+      "Regulation on Air Passenger Rights (SHY-YOLCU), Official Gazette No. 28131 (3 Dec 2011) and Amendment Official Gazette No. 32748 (10 Dec 2024)",
+    scopeSummary:
+      "Flights departing Turkish airports (any carrier) and flights operated by Turkish-licensed carriers departing from or arriving in Turkey.",
+    delayCompensationThreshold:
+      "Arrival delay >= 3 hours (180 min) due to technical/operational reasons (per Dec 2024 SHGM amendment).",
+    cancellationNoticeExemption: "No cash compensation if notified >= 14 days before scheduled departure.",
+    statutoryAmounts: [
+      { band: "Domestic (Turkey)", amount: "EUR 100 (TRY equivalent at TCMB rate)" },
+      { band: "International <= 1,500 km", amount: "EUR 250 (TRY equivalent at TCMB rate)" },
+      { band: "International 1,500 - 3,500 km", amount: "EUR 400 (TRY equivalent at TCMB rate)" },
+      { band: "International > 3,500 km", amount: "EUR 600 (TRY equivalent at TCMB rate)" },
+    ],
+    reroutingReduction50Pct:
+      "50% reduction (Art. 8(3)) if rerouted arrival delay <= 2h (domestic or <=1500km), <= 3h (1500-3500km), or <= 4h (>3500km).",
+    dutyOfCare:
+      "Art. 7 distance trigger thresholds: >=2h (domestic/<=1,500 km), >=3h (1,500–3,500 km), >=4h (>3,500 km). Once triggered, Art. 10 provides beverages (2–3h), meal (3–5h), extra snacks (5h+), 2 free communications, and hotel + airport transfer if overnight.",
+    extraordinaryCircumstancesExemption:
+      "Force majeure / extraordinary circumstances exempt cash compensation for delays and cancellations, but NOT duty of care or involuntary denied boarding.",
+    refundTrigger: "Delay >= 5 hours (full refund of unused ticket segments) or cancellation.",
+  },
+  "US-DOT": {
+    regime: "US-DOT",
+    name: "US DOT Air Passenger Protections",
+    jurisdiction: "United States (U.S. Department of Transportation)",
+    legalCitation: "14 CFR Part 250 (Oversales / Involuntary Denied Boarding) & 14 CFR Parts 259 and 260 (Tarmac Delays & Automatic Cash Refunds)",
+    scopeSummary:
+      "14 CFR Part 250 (oversales / involuntary denied boarding compensation): domestic US flights and international flights departing from the United States on aircraft with 30 or more seats (US or foreign carriers; inbound foreign flights to the US are exempt). 14 CFR Parts 259 & 260 (tarmac delays and automatic cash refunds): flights to, from, or within the United States (US or foreign carriers).",
+    delayCompensationThreshold:
+      "No federal statutory cash compensation for flight delays or cancellations (refund only if passenger declines travel).",
+    cancellationNoticeExemption:
+      "No statutory cash compensation for cancellations; automatic cash refund required if passenger does not accept rebooking or voucher.",
+    statutoryAmounts: [
+      { band: "Involuntary Denied Boarding (1-2h domestic / 1-4h intl)", amount: "200% of one-way fare (up to USD 1,075)" },
+      { band: "Involuntary Denied Boarding (>2h domestic / >4h intl)", amount: "400% of one-way fare (up to USD 2,150)" },
+      { band: "Flight Delays / Cancellations", amount: "USD 0 statutory cash compensation (automatic refund right only)" },
+    ],
+    reroutingReduction50Pct:
+      "Not applicable; involuntary denied boarding uses 0% / 200% / 400% tiers based on arrival delay (0% if <=1h delay).",
+    dutyOfCare:
+      "No federal mandate for meals/hotels on delays; governed by each airline's Customer Service Plan (DOT Airline Cancellation and Delay Dashboard commitments for controllable disruptions).",
+    extraordinaryCircumstancesExemption:
+      "Involuntary denied boarding compensation applies to oversales (exempt for weight/balance on <=60-seat aircraft or safety/equipment downgauges).",
+    refundTrigger:
+      "Automatic cash refund required for cancellations or significant schedule changes/delays (>=3 hours domestic, >=6 hours international) if passenger chooses not to travel.",
+  },
+} as const;

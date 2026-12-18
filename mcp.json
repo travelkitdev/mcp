@@ -1,0 +1,29 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "travelkit-catalog": {
+      "type": "streamable-http",
+      "url": "https://mcp.travelkit.dev/catalog"
+    },
+    "travelkit-airports": {
+      "type": "streamable-http",
+      "url": "https://mcp.travelkit.dev/airports"
+    },
+    "travelkit-codes": {
+      "type": "streamable-http",
+      "url": "https://mcp.travelkit.dev/codes"
+    },
+    "travelkit-passenger-rights": {
+      "type": "streamable-http",
+      "url": "https://mcp.travelkit.dev/passenger-rights"
+    },
+    "travelkit-itinerary": {
+      "type": "streamable-http",
+      "url": "https://mcp.travelkit.dev/itinerary"
+    },
+    "travelkit-skills": {
+      "type": "streamable-http",
+      "url": "https://mcp.travelkit.dev/skills"
+    }
+  }
+}

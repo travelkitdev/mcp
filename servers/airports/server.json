@@ -1,0 +1,29 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.travelkit/airports-mcp",
+  "title": "TravelKit Airports MCP",
+  "description": "Offline travel MCP server for airport lookup (IATA/ICAO/metro), distance, and nearby search.",
+  "websiteUrl": "https://travelkit.dev/mcp/travelkit-airports-mcp",
+  "repository": {
+    "url": "https://github.com/travelkitdev/mcp",
+    "source": "github",
+    "subfolder": "servers/airports"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@travelkit/airports-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.travelkit.dev/airports"
+    }
+  ]
+}

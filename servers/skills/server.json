@@ -1,0 +1,29 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.travelkit/skills-mcp",
+  "title": "TravelKit Skills MCP",
+  "description": "Offline read-only MCP server for 50 TravelKit travel agent skills (SKILL.md) and 8 curated packs.",
+  "websiteUrl": "https://travelkit.dev/skills",
+  "repository": {
+    "url": "https://github.com/travelkitdev/mcp",
+    "source": "github",
+    "subfolder": "servers/skills"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@travelkit/skills-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.travelkit.dev/skills"
+    }
+  ]
+}

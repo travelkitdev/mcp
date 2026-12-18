@@ -1,0 +1,65 @@
+{
+  "name": "@travelkit/passenger-rights-mcp",
+  "mcpName": "dev.travelkit/passenger-rights-mcp",
+  "version": "0.1.0",
+  "description": "Offline, read-only travel MCP server for deterministic EU261, UK261, and Turkey SHY-YOLCU air passenger rights eligibility, statutory compensation, and duty-of-care evaluation, plus 4-regime comparison (incl. US DOT).",
+  "keywords": [
+    "travel",
+    "mcp",
+    "model-context-protocol",
+    "eu261",
+    "uk261",
+    "shy-yolcu",
+    "passenger-rights",
+    "aviation",
+    "travelkit"
+  ],
+  "homepage": "https://travelkit.dev/mcp/travelkit-passenger-rights-mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/travelkitdev/mcp.git",
+    "directory": "servers/passenger-rights"
+  },
+  "bugs": {
+    "url": "https://github.com/travelkitdev/mcp/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "(MIT AND CC-BY-4.0)",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./mcp-server": {
+      "types": "./dist/mcp-server.d.ts",
+      "default": "./dist/mcp-server.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "travelkit-passenger-rights-mcp": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "server.json",
+    "README.md",
+    "LICENSE",
+    "LICENSE-DATA.md"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "node -e \"import('node:fs').then(f=>f.rmSync('dist',{recursive:true,force:true}))\" && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "smoke": "node --test test/*.test.mjs",
+    "prepublishOnly": "pnpm run build && pnpm run test"
+  }
+}

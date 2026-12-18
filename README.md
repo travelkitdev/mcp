@@ -1,0 +1,165 @@
+# TravelKit MCP Servers
+
+Open-source, read-only, deterministic **Model Context Protocol (MCP)** servers and Cloudflare Worker Streamable HTTP host built and maintained by **[TravelKit.dev](https://travelkit.dev)**.
+
+All **6 first-party servers** require **zero API keys**, make **zero outbound network requests**, and support dual-era MCP JSON-RPC (**`2026-07-28`** stateless + legacy **`2025-11-25`..`2024-11-05`** `initialize` handshake).
+
+---
+
+## First-Party Servers (6)
+
+| Server | Package | CLI Binary | Remote Endpoint | Tools & Capabilities | Description |
+| --- | --- | --- | --- | --- | --- |
+| [`servers/catalog`](./servers/catalog/) | `@travelkit/catalog` | `travelkit-catalog-mcp` | `https://mcp.travelkit.dev/catalog` | `catalog_search`, `catalog_list`, `catalog_get`, `catalog_info` | Offline, read-only MCP server & TypeScript SDK over a dated snapshot of the TravelKit catalog (MCP servers, travel APIs, agent skills, providers). |
+| [`servers/airports`](./servers/airports/) | `@travelkit/airports-mcp` | `travelkit-airports-mcp` | `https://mcp.travelkit.dev/airports` | `airport_lookup`, `airport_distance`, `airports_nearby` | Global airport lookup (IATA/ICAO/metro/city), Haversine great-circle distance, EU261 bands, and nearby airport search. |
+| [`servers/codes`](./servers/codes/) | `@travelkit/codes-mcp` | `travelkit-codes-mcp` | `https://mcp.travelkit.dev/codes` | `decode_acriss`, `lookup_travel_code`, `list_code_systems` | 4-letter ACRISS/SIPP car rental decoder plus IATA special meals, IATA SSR codes, hotel board types, cabin classes, GDS hotel chains, and major airlines. |
+| [`servers/passenger-rights`](./servers/passenger-rights/) | `@travelkit/passenger-rights-mcp` | `travelkit-passenger-rights-mcp` | `https://mcp.travelkit.dev/passenger-rights` | `evaluate_eu261`, `evaluate_shy_yolcu`, `passenger_rights_summary` | Deterministic EU261, UK261, and Turkey SHY-YOLCU eligibility/compensation calculators plus 4-regime comparison (incl. US DOT). |
+| [`servers/itinerary`](./servers/itinerary/) | `@travelkit/itinerary-mcp` | `travelkit-itinerary-mcp` | `https://mcp.travelkit.dev/itinerary` | `validate_itinerary`, `itinerary_to_ics` | Multi-segment itinerary validator (chronology, overlaps, MCT, same-metro transfers, hotel alignment) and RFC 5545 `.ics` calendar exporter. |
+| [`servers/skills`](./servers/skills/) | `@travelkit/skills-mcp` | `travelkit-skills-mcp` | `https://mcp.travelkit.dev/skills` | `skills_search`, `skills_get`, `skills_list_packs`, `resources/*` (`travelkit://skills/<slug>`), `prompts/*` | All 50 first-party TravelKit travel agent skills (`SKILL.md`) and 8 curated skill packs exposed as MCP tools, Markdown resources, and prompts. |
+
+## Remote Streamable HTTP Worker
+
+[`workers/remote-mcp`](./workers/remote-mcp/) (`@travelkit/remote-mcp-worker`) hosts all 6 servers on Cloudflare Workers at `https://mcp.travelkit.dev`:
+
+- `GET https://mcp.travelkit.dev/` — HTML landing page (browser) or JSON discovery & health manifest
+- `GET https://mcp.travelkit.dev/health` / `GET https://mcp.travelkit.dev/index.json` — JSON health & endpoint index
+- `GET https://mcp.travelkit.dev/.well-known/mcp/server-card.json` — Well-known MCP Server Card
+- `GET https://mcp.travelkit.dev/llms.txt` — LLM discovery guide
+- `POST https://mcp.travelkit.dev/catalog`
+- `POST https://mcp.travelkit.dev/airports`
+- `POST https://mcp.travelkit.dev/codes`
+- `POST https://mcp.travelkit.dev/passenger-rights`
+- `POST https://mcp.travelkit.dev/itinerary`
+- `POST https://mcp.travelkit.dev/skills`
+
+---
+
+## Connecting from AI Clients
+
+### Claude Code
+
+**Option A — Install all 6 servers as a single Claude Code plugin (`.claude-plugin/` + `.mcp.json`):**
+
+```text
+/plugin marketplace add travelkitdev/mcp
+/plugin install travelkit-mcp@travelkitdev-mcp
+```
+
+**Option B — Add individual Streamable HTTP servers via the Claude Code CLI:**
+
+```bash
+claude mcp add --transport http travelkit-catalog https://mcp.travelkit.dev/catalog
+claude mcp add --transport http travelkit-airports https://mcp.travelkit.dev/airports
+claude mcp add --transport http travelkit-codes https://mcp.travelkit.dev/codes
+claude mcp add --transport http travelkit-passenger-rights https://mcp.travelkit.dev/passenger-rights
+claude mcp add --transport http travelkit-itinerary https://mcp.travelkit.dev/itinerary
+claude mcp add --transport http travelkit-skills https://mcp.travelkit.dev/skills
+```
+
+### Claude Desktop & Claude Connectors
+
+**Remote Streamable HTTP (Claude Connectors — zero install, no auth required):**
+
+Open **Settings → Connectors → Add custom connector** and add any endpoint URL below with authentication set to **None**:
+
+- `https://mcp.travelkit.dev/catalog`
+- `https://mcp.travelkit.dev/airports`
+- `https://mcp.travelkit.dev/codes`
+- `https://mcp.travelkit.dev/passenger-rights`
+- `https://mcp.travelkit.dev/itinerary`
+- `https://mcp.travelkit.dev/skills`
+
+**Local stdio via `npx` (`claude_desktop_config.json`, Cursor, VS Code):**
+
+```json
+{
+  "mcpServers": {
+    "travelkit-catalog": {
+      "command": "npx",
+      "args": ["-y", "@travelkit/catalog"]
+    },
+    "travelkit-airports": {
+      "command": "npx",
+      "args": ["-y", "@travelkit/airports-mcp"]
+    },
+    "travelkit-codes": {
+      "command": "npx",
+      "args": ["-y", "@travelkit/codes-mcp"]
+    },
+    "travelkit-passenger-rights": {
+      "command": "npx",
+      "args": ["-y", "@travelkit/passenger-rights-mcp"]
+    },
+    "travelkit-itinerary": {
+      "command": "npx",
+      "args": ["-y", "@travelkit/itinerary-mcp"]
+    },
+    "travelkit-skills": {
+      "command": "npx",
+      "args": ["-y", "@travelkit/skills-mcp"]
+    }
+  }
+}
+```
+
+To run a local checkout instead of `npx`, replace `"command": "npx"` with `"command": "node"` and pass the **absolute path** to `servers/<name>/dist/bin.js` (for example `/path/to/mcp/servers/airports/dist/bin.js`).
+
+### ChatGPT Connectors & OpenAI Codex
+
+OpenAI retired legacy `ai-plugin.json` ChatGPT plugins in favor of standard MCP over Streamable HTTP.
+
+**ChatGPT Connectors (Web & Desktop):**
+
+1. Open **Settings → Connectors** (enable Developer Mode / Custom Connectors if required by your workspace).
+2. Add a custom MCP connector pointing directly to any keyless Streamable HTTP endpoint:
+   - `https://mcp.travelkit.dev/catalog`
+   - `https://mcp.travelkit.dev/airports`
+   - `https://mcp.travelkit.dev/codes`
+   - `https://mcp.travelkit.dev/passenger-rights`
+   - `https://mcp.travelkit.dev/itinerary`
+   - `https://mcp.travelkit.dev/skills`
+3. Set authentication to **No authentication** (all TravelKit endpoints are read-only and keyless).
+
+**OpenAI Codex / Portable Agent Plugins:**
+
+This repository ships [`.codex-plugin/plugin.json`](./.codex-plugin/plugin.json) and [`mcp.json`](./mcp.json) listing all 6 `streamable-http` endpoints, alongside [`.mcp.json`](./.mcp.json) for Claude Code (copy or symlink its `mcpServers` block into `.cursor/mcp.json` for Cursor).
+
+### Glama.ai & Official MCP Registry Discovery
+
+- **Glama.ai ownership manifest:** [`glama.json`](./glama.json)
+- **Official MCP Registry manifests:** Each server package publishes a `server.json` manifest targeting `https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json` (`servers/*/server.json`), with description length, npm `mcpName`, package identifier, and version parity checked in CI.
+- **Well-known Server Card:** [`https://mcp.travelkit.dev/.well-known/mcp/server-card.json`](https://mcp.travelkit.dev/.well-known/mcp/server-card.json)
+
+---
+
+## Development Quick Start
+
+```bash
+pnpm install
+pnpm build
+pnpm typecheck
+pnpm test
+pnpm test:workerd
+```
+
+To regenerate `servers/skills/src/data.generated.ts` from a sibling checkout of `travelkitdev/skills`:
+
+```bash
+pnpm sync:skills
+```
+
+---
+
+## Ecosystem
+
+- **Directory & API Reference:** https://travelkit.dev/mcp
+- **Contract-Shaped Mock API Sandboxes (MIT):** [`travelkitdev/mock`](https://github.com/travelkitdev/mock) (`https://travelkit.dev/mock`)
+- **Agent Skills (MIT):** [`travelkitdev/skills`](https://github.com/travelkitdev/skills)
+- **Examples, Schemas & Datasets (MIT / CC BY 4.0):** [`travelkitdev/examples`](https://github.com/travelkitdev/examples)
+- **Catalog Docs & Methodology:** https://travelkit.dev/docs
+- **Submissions & Corrections:** [`travelkitdev/community`](https://github.com/travelkitdev/community)
+
+## License
+
+- Server & worker source code (plus all 50 bundled first-party skills and 8 packs in `@travelkit/skills-mcp`): **MIT** ([`LICENSE`](./LICENSE))
+- Embedded `@travelkit/catalog` data snapshot & reference compilations: **CC BY 4.0** ([`LICENSE-DATA.md`](./LICENSE-DATA.md))

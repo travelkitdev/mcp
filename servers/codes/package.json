@@ -1,0 +1,65 @@
+{
+  "name": "@travelkit/codes-mcp",
+  "mcpName": "dev.travelkit/codes-mcp",
+  "version": "0.1.0",
+  "description": "Offline, read-only travel MCP server for decoding 4-letter ACRISS/SIPP car rental codes and looking up IATA meal/SSR codes, hotel board types, cabin classes, GDS hotel chains, and major airlines.",
+  "keywords": [
+    "travel",
+    "mcp",
+    "model-context-protocol",
+    "acriss",
+    "sipp",
+    "iata",
+    "ssr",
+    "gds",
+    "travelkit"
+  ],
+  "homepage": "https://travelkit.dev/mcp/travelkit-codes-mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/travelkitdev/mcp.git",
+    "directory": "servers/codes"
+  },
+  "bugs": {
+    "url": "https://github.com/travelkitdev/mcp/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "(MIT AND CC-BY-4.0)",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./mcp-server": {
+      "types": "./dist/mcp-server.d.ts",
+      "default": "./dist/mcp-server.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "travelkit-codes-mcp": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "server.json",
+    "README.md",
+    "LICENSE",
+    "LICENSE-DATA.md"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "node -e \"import('node:fs').then(f=>f.rmSync('dist',{recursive:true,force:true}))\" && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "smoke": "node --test test/*.test.mjs",
+    "prepublishOnly": "pnpm run build && pnpm run test"
+  }
+}

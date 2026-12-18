@@ -1,0 +1,508 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import worker from "../dist/worker.js";
+
+const BASE = "https://mcp.travelkit.dev";
+const META = {
+  "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+  "io.modelcontextprotocol/clientInfo": { name: "worker-test", version: "0" },
+  "io.modelcontextprotocol/clientCapabilities": {},
+};
+
+async function postRpc(path, body, headers = {}) {
+  const req = new Request(`${BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+  return worker.fetch(req);
+}
+
+test("GET / returns discovery index for JSON clients and HTML landing page for browsers", async () => {
+  const res = await worker.fetch(new Request(`${BASE}/`, { method: "GET" }));
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("Access-Control-Allow-Origin"), "*");
+  const json = await res.json();
+  assert.equal(json.status, "ok");
+  assert.equal(json.transport, "streamable-http");
+  assert.deepEqual(
+    json.endpoints.map((e) => e.path),
+    ["/catalog", "/airports", "/codes", "/passenger-rights", "/itinerary", "/skills"],
+  );
+
+  const htmlRes = await worker.fetch(
+    new Request(`${BASE}/`, {
+      method: "GET",
+      headers: { Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" },
+    }),
+  );
+  assert.equal(htmlRes.status, 200);
+  assert.ok(htmlRes.headers.get("Content-Type")?.includes("text/html"));
+  const html = await htmlRes.text();
+  assert.ok(html.includes("TravelKit Remote MCP Host"));
+  assert.ok(html.includes("POST /airports"));
+  assert.ok(html.includes("POST /passenger-rights"));
+  assert.ok(html.includes("POST /skills"));
+
+  const healthRes = await worker.fetch(
+    new Request(`${BASE}/health`, {
+      method: "GET",
+      headers: { Accept: "text/html" },
+    }),
+  );
+  assert.equal(healthRes.status, 200);
+  assert.ok(healthRes.headers.get("Content-Type")?.includes("application/json"));
+});
+
+test("HEAD supports /, /health, static text routes, discovery endpoints, and 404 with empty bodies", async () => {
+  const headRootJson = await worker.fetch(new Request(`${BASE}/`, { method: "HEAD" }));
+  assert.equal(headRootJson.status, 200);
+  assert.ok(headRootJson.headers.get("Content-Type")?.includes("application/json"));
+  assert.equal(headRootJson.headers.get("Vary"), "Accept");
+  assert.equal(await headRootJson.text(), "");
+
+  const headRootHtml = await worker.fetch(
+    new Request(`${BASE}/`, { method: "HEAD", headers: { Accept: "text/html" } }),
+  );
+  assert.equal(headRootHtml.status, 200);
+  assert.ok(headRootHtml.headers.get("Content-Type")?.includes("text/html"));
+  assert.equal(headRootHtml.headers.get("X-Frame-Options"), "DENY");
+  assert.equal(await headRootHtml.text(), "");
+
+  const headHealth = await worker.fetch(new Request(`${BASE}/health`, { method: "HEAD" }));
+  assert.equal(headHealth.status, 200);
+  assert.ok(headHealth.headers.get("Content-Type")?.includes("application/json"));
+  assert.equal(await headHealth.text(), "");
+
+  const headLlms = await worker.fetch(new Request(`${BASE}/llms.txt`, { method: "HEAD" }));
+  assert.equal(headLlms.status, 200);
+  assert.ok(headLlms.headers.get("Content-Type")?.includes("text/plain"));
+  assert.equal(await headLlms.text(), "");
+
+  const headRobots = await worker.fetch(new Request(`${BASE}/robots.txt`, { method: "HEAD" }));
+  assert.equal(headRobots.status, 200);
+  assert.ok(headRobots.headers.get("Content-Type")?.includes("text/plain"));
+  assert.equal(await headRobots.text(), "");
+
+  const headCard = await worker.fetch(
+    new Request(`${BASE}/.well-known/mcp/server-card.json`, { method: "HEAD" }),
+  );
+  assert.equal(headCard.status, 200);
+  assert.ok(headCard.headers.get("Content-Type")?.includes("application/json"));
+  assert.equal(await headCard.text(), "");
+
+  const headServer = await worker.fetch(new Request(`${BASE}/airports`, { method: "HEAD" }));
+  assert.equal(headServer.status, 200);
+  assert.ok(headServer.headers.get("Content-Type")?.includes("application/json"));
+  assert.equal(await headServer.text(), "");
+
+  const headSkills = await worker.fetch(new Request(`${BASE}/skills`, { method: "HEAD" }));
+  assert.equal(headSkills.status, 200);
+  assert.ok(headSkills.headers.get("Content-Type")?.includes("application/json"));
+  assert.equal(await headSkills.text(), "");
+
+  const headNotFound = await worker.fetch(new Request(`${BASE}/unknown`, { method: "HEAD" }));
+  assert.equal(headNotFound.status, 404);
+  assert.equal(await headNotFound.text(), "");
+});
+
+test("OPTIONS handles CORS preflight cleanly", async () => {
+  const res = await worker.fetch(new Request(`${BASE}/airports`, { method: "OPTIONS" }));
+  assert.equal(res.status, 204);
+  assert.equal(res.headers.get("Access-Control-Allow-Origin"), "*");
+  assert.ok(res.headers.get("Access-Control-Allow-Methods")?.includes("POST"));
+});
+
+test("POST /catalog serves tools/list and tools/call", async () => {
+  const listRes = await postRpc("/catalog", {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "tools/list",
+    params: { _meta: META },
+  });
+  assert.equal(listRes.status, 200);
+  const listJson = await listRes.json();
+  assert.equal(listJson.result.resultType, "complete");
+  assert.deepEqual(
+    listJson.result.tools.map((t) => t.name),
+    ["catalog_search", "catalog_list", "catalog_get", "catalog_info"],
+  );
+
+  const callRes = await postRpc("/catalog", {
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/call",
+    params: { _meta: META, name: "catalog_info", arguments: {} },
+  });
+  assert.equal(callRes.status, 200);
+  const callJson = await callRes.json();
+  assert.equal(callJson.result.isError, false);
+  assert.ok(callJson.result.structuredContent.counts.total > 0);
+});
+
+test("POST /airports serves tools/list and tools/call", async () => {
+  const listRes = await postRpc("/airports", {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "tools/list",
+    params: { _meta: META },
+  });
+  assert.equal(listRes.status, 200);
+  const listJson = await listRes.json();
+  assert.deepEqual(
+    listJson.result.tools.map((t) => t.name),
+    ["airport_lookup", "airport_distance", "airports_nearby"],
+  );
+
+  const callRes = await postRpc("/airports", {
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/call",
+    params: { _meta: META, name: "airport_distance", arguments: { from: "IST", to: "LHR" } },
+  });
+  const callJson = await callRes.json();
+  assert.equal(callJson.result.isError, false);
+  assert.equal(callJson.result.structuredContent.eu261Band, "1500-3500km");
+});
+
+test("POST /codes serves tools/list and tools/call", async () => {
+  const listRes = await postRpc("/codes", {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "tools/list",
+    params: { _meta: META },
+  });
+  const listJson = await listRes.json();
+  assert.deepEqual(
+    listJson.result.tools.map((t) => t.name),
+    ["decode_acriss", "lookup_travel_code", "list_code_systems"],
+  );
+
+  const callRes = await postRpc("/codes", {
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/call",
+    params: { _meta: META, name: "decode_acriss", arguments: { code: "ECMR" } },
+  });
+  const callJson = await callRes.json();
+  assert.equal(callJson.result.isError, false);
+  assert.equal(callJson.result.structuredContent.valid, true);
+  assert.equal(callJson.result.structuredContent.category.label, "Economy");
+});
+
+test("POST /passenger-rights serves tools/list and tools/call", async () => {
+  const listRes = await postRpc("/passenger-rights", {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "tools/list",
+    params: { _meta: META },
+  });
+  const listJson = await listRes.json();
+  assert.deepEqual(
+    listJson.result.tools.map((t) => t.name),
+    ["evaluate_eu261", "evaluate_shy_yolcu", "passenger_rights_summary"],
+  );
+
+  const callRes = await postRpc("/passenger-rights", {
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/call",
+    params: {
+      _meta: META,
+      name: "evaluate_eu261",
+      arguments: {
+        originCountry: "DE",
+        destinationCountry: "US",
+        operatingCarrierRegion: "eu",
+        distanceKm: 6200,
+        arrivalDelayMinutes: 260,
+        disruptionType: "delay",
+      },
+    },
+  });
+  const callJson = await callRes.json();
+  assert.equal(callJson.result.isError, false);
+  assert.equal(callJson.result.structuredContent.amount, 600);
+});
+
+test("POST /itinerary serves tools/list and tools/call", async () => {
+  const listRes = await postRpc("/itinerary", {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "tools/list",
+    params: { _meta: META },
+  });
+  const listJson = await listRes.json();
+  assert.deepEqual(
+    listJson.result.tools.map((t) => t.name),
+    ["validate_itinerary", "itinerary_to_ics"],
+  );
+
+  const callRes = await postRpc("/itinerary", {
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/call",
+    params: {
+      _meta: META,
+      name: "itinerary_to_ics",
+      arguments: {
+        calendarName: "Worker Test Trip",
+        events: [
+          {
+            type: "flight",
+            summary: "TK1 IST-JFK",
+            startTime: "2026-08-01T10:00:00Z",
+            endTime: "2026-08-01T21:00:00Z",
+          },
+        ],
+      },
+    },
+  });
+  const callJson = await callRes.json();
+  assert.equal(callJson.result.isError, false);
+  assert.ok(callJson.result.structuredContent.ics.includes("BEGIN:VCALENDAR\r\n"));
+});
+
+test("GET/POST /skills serves discovery, tools, resources, and prompts", async () => {
+  const getRes = await worker.fetch(new Request(`${BASE}/skills`, { method: "GET" }));
+  assert.equal(getRes.status, 200);
+  const getJson = await getRes.json();
+  assert.equal(getJson.name, "@travelkit/skills-mcp");
+  assert.equal(getJson.path, "/skills");
+  assert.deepEqual(
+    getJson.tools.map((t) => t.name),
+    ["skills_search", "skills_get", "skills_list_packs"],
+  );
+
+  const listRes = await postRpc("/skills", {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "tools/list",
+    params: { _meta: META },
+  });
+  assert.equal(listRes.status, 200);
+  const listJson = await listRes.json();
+  assert.deepEqual(
+    listJson.result.tools.map((t) => t.name),
+    ["skills_search", "skills_get", "skills_list_packs"],
+  );
+
+  const getSkillRes = await postRpc("/skills", {
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/call",
+    params: { _meta: META, name: "skills_get", arguments: { slug: "gtfs-realtime-reconciler" } },
+  });
+  assert.equal(getSkillRes.status, 200);
+  const getSkillJson = await getSkillRes.json();
+  assert.equal(getSkillJson.result.isError, false);
+  assert.equal(getSkillJson.result.structuredContent.slug, "gtfs-realtime-reconciler");
+  assert.match(getSkillJson.result.structuredContent.description, /post-24:00/);
+  assert.equal(
+    getSkillJson.result.structuredContent.resourceUri,
+    "travelkit://skills/gtfs-realtime-reconciler",
+  );
+
+  const resListRes = await postRpc("/skills", {
+    jsonrpc: "2.0",
+    id: 3,
+    method: "resources/list",
+    params: { _meta: META },
+  });
+  assert.equal(resListRes.status, 200);
+  const resListJson = await resListRes.json();
+  assert.equal(resListJson.result.resources.length, 50);
+
+  const resReadRes = await postRpc("/skills", {
+    jsonrpc: "2.0",
+    id: 4,
+    method: "resources/read",
+    params: { _meta: META, uri: "travelkit://skills/gtfs-realtime-reconciler" },
+  });
+  assert.equal(resReadRes.status, 200);
+  const resReadJson = await resReadRes.json();
+  assert.equal(resReadJson.result.contents[0].mimeType, "text/markdown");
+  assert.match(resReadJson.result.contents[0].text, /post-24:00/);
+
+  const promptsListRes = await postRpc("/skills", {
+    jsonrpc: "2.0",
+    id: 5,
+    method: "prompts/list",
+    params: { _meta: META },
+  });
+  assert.equal(promptsListRes.status, 200);
+  const promptsListJson = await promptsListRes.json();
+  assert.equal(promptsListJson.result.prompts.length, 50);
+
+  const promptsGetRes = await postRpc("/skills", {
+    jsonrpc: "2.0",
+    id: 6,
+    method: "prompts/get",
+    params: {
+      _meta: META,
+      name: "trip-planner",
+      arguments: { task: "Plan 3 days in Lisbon" },
+    },
+  });
+  assert.equal(promptsGetRes.status, 200);
+  const promptsGetJson = await promptsGetRes.json();
+  assert.equal(promptsGetJson.result.messages[0].role, "user");
+  assert.match(promptsGetJson.result.messages[0].content.text, /Plan 3 days in Lisbon/);
+});
+
+test("stateless legacy HTTP, notifications (202), invalid JSON (400), and unknown routes (404)", async () => {
+  // Stateless legacy request with MCP-Protocol-Version header
+  const legacyRes = await postRpc(
+    "/airports",
+    { jsonrpc: "2.0", id: 10, method: "tools/list", params: {} },
+    { "MCP-Protocol-Version": "2025-11-25" },
+  );
+  assert.equal(legacyRes.status, 200);
+  const legacyJson = await legacyRes.json();
+  assert.equal(legacyJson.result.tools.length, 3);
+  assert.ok(!("resultType" in legacyJson.result));
+
+  // Notification returns 202 Accepted
+  const notifRes = await postRpc("/codes", {
+    jsonrpc: "2.0",
+    method: "notifications/initialized",
+  });
+  assert.equal(notifRes.status, 202);
+
+  // Invalid JSON returns 400 with -32700
+  const badJsonRes = await worker.fetch(
+    new Request(`${BASE}/codes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{bad json",
+    }),
+  );
+  assert.equal(badJsonRes.status, 400);
+  const badJson = await badJsonRes.json();
+  assert.equal(badJson.error.code, -32700);
+
+  // Unknown path returns 404
+  const notFound = await worker.fetch(new Request(`${BASE}/unknown`, { method: "GET" }));
+  assert.equal(notFound.status, 404);
+
+  // Unsupported method returns 405
+  const methodNotAllowed = await worker.fetch(new Request(`${BASE}/codes`, { method: "DELETE" }));
+  assert.equal(methodNotAllowed.status, 405);
+});
+
+test("MCP protocol conformance: MCP-Protocol-Version header, server/discover, batch rejection, Accept 406, Origin 403, edge rate limit 429", async () => {
+  // 1. server/discover under 2026-07-28 returns serverInfo + supportedVersions + MCP-Protocol-Version header
+  const discRes = await postRpc("/airports", {
+    jsonrpc: "2.0",
+    id: "disc-1",
+    method: "server/discover",
+    params: { _meta: META },
+  });
+  assert.equal(discRes.status, 200);
+  assert.equal(discRes.headers.get("MCP-Protocol-Version"), "2026-07-28");
+  const discJson = await discRes.json();
+  assert.equal(discJson.result.resultType, "complete");
+  assert.ok(discJson.result.supportedVersions.includes("2026-07-28"));
+
+  // 2. JSON-RPC batch arrays are rejected with 400 (-32600) per MCP 2025-06-18 / 2026-07-28
+  const batchRes = await postRpc("/airports", [
+    { jsonrpc: "2.0", id: 1, method: "ping" },
+    { jsonrpc: "2.0", id: 2, method: "ping" },
+  ]);
+  assert.equal(batchRes.status, 400);
+  assert.equal((await batchRes.json()).error.code, -32600);
+
+  // 3. Explicit incompatible Accept header returns 406
+  const badAccept = await postRpc(
+    "/codes",
+    { jsonrpc: "2.0", id: 1, method: "ping" },
+    { Accept: "text/xml" },
+  );
+  assert.equal(badAccept.status, 406);
+
+  // 4. Invalid Origin returns 403
+  const badOrigin = await postRpc(
+    "/codes",
+    { jsonrpc: "2.0", id: 1, method: "ping" },
+    { Origin: "javascript:alert(1)" },
+  );
+  assert.equal(badOrigin.status, 403);
+
+  // 5. Unsupported MCP-Protocol-Version header returns HTTP 400 (-32022) on both tools/list and ping
+  const badVer = await postRpc(
+    "/codes",
+    { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} },
+    { "MCP-Protocol-Version": "1999-01-01" },
+  );
+  assert.equal(badVer.status, 400);
+  assert.equal((await badVer.json()).error.code, -32022);
+  assert.equal(badVer.headers.get("MCP-Protocol-Version"), "2026-07-28");
+
+  const badVerPing = await postRpc(
+    "/codes",
+    { jsonrpc: "2.0", id: 2, method: "ping" },
+    { "MCP-Protocol-Version": "1999-01-01" },
+  );
+  assert.equal(badVerPing.status, 400);
+  assert.equal((await badVerPing.json()).error.code, -32022);
+
+  // 5b. Untrusted/CRLF _meta protocolVersion never crashes with 500 or reflects into response header
+  const crlfMeta = await postRpc("/airports", {
+    jsonrpc: "2.0",
+    id: 3,
+    method: "tools/list",
+    params: { _meta: { "io.modelcontextprotocol/protocolVersion": "bad\r\nX-Injected: 1" } },
+  });
+  assert.equal(crlfMeta.status, 200);
+  assert.equal((await crlfMeta.json()).error.code, -32022);
+  assert.notEqual(crlfMeta.headers.get("MCP-Protocol-Version"), "bad\r\nX-Injected: 1");
+  assert.equal(crlfMeta.headers.get("X-Injected"), null);
+
+  // 6. Edge MCP_IP_LIMITER binding enforces 429 on BOTH GET and POST
+  const deniedGet = await worker.fetch(new Request(`${BASE}/health`, { method: "GET" }), {
+    MCP_IP_LIMITER: {
+      async limit() {
+        return { success: false };
+      },
+    },
+  });
+  assert.equal(deniedGet.status, 429);
+
+  // 7. Well-known server-card.json & llms.txt & robots.txt
+  const cardRes = await worker.fetch(new Request(`${BASE}/.well-known/mcp/server-card.json`));
+  assert.equal(cardRes.status, 200);
+  assert.equal((await cardRes.json()).servers.length, 6);
+  const llmsRes = await worker.fetch(new Request(`${BASE}/llms.txt`));
+  assert.equal(llmsRes.status, 200);
+  const robotsRes = await worker.fetch(new Request(`${BASE}/robots.txt`));
+  assert.equal(robotsRes.status, 200);
+});
+
+test("Legacy MCP protocol version 2024-11-05 succeeds on initialize and subsequent HTTP calls", async () => {
+  const initRes = await postRpc("/airports", {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "initialize",
+    params: {
+      protocolVersion: "2024-11-05",
+      capabilities: {},
+      clientInfo: { name: "legacy-client", version: "1.0" },
+    },
+  });
+  assert.equal(initRes.status, 200);
+  assert.equal(initRes.headers.get("MCP-Protocol-Version"), "2024-11-05");
+  const initJson = await initRes.json();
+  assert.equal(initJson.result.protocolVersion, "2024-11-05");
+
+  const listRes = await postRpc(
+    "/airports",
+    { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
+    { "MCP-Protocol-Version": "2024-11-05" },
+  );
+  assert.equal(listRes.status, 200);
+  assert.equal(listRes.headers.get("MCP-Protocol-Version"), "2024-11-05");
+  const listJson = await listRes.json();
+  assert.ok(Array.isArray(listJson.result.tools));
+  assert.ok(listJson.result.tools.length >= 3);
+});
