@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "dev.travelkit/passenger-rights-mcp",
   "title": "TravelKit Passenger Rights MCP",
-  "description": "Offline MCP server for EU261, UK261, and SHY-YOLCU rights calculators plus US DOT comparison.",
+  "description": "Zero-key MCP server for EU261, UK261, and SHY-YOLCU rights calculators plus US DOT comparison.",
   "websiteUrl": "https://travelkit.dev/mcp/travelkit-passenger-rights-mcp",
   "repository": {
     "url": "https://github.com/travelkitdev/mcp",

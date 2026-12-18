@@ -100,8 +100,7 @@ export const TOOLS = [
         },
         extraordinaryCircumstances: {
           type: "boolean",
-          default: false,
-          description: "Whether proven extraordinary circumstances (e.g. severe weather, ATC strike) caused the disruption",
+          description: "Optional flag indicating whether proven extraordinary circumstances (e.g. severe weather, ATC strike) caused the disruption (omit if unknown to receive conditional status)",
         },
         rerouted: {
           type: "boolean",
@@ -112,7 +111,7 @@ export const TOOLS = [
           type: "number",
           minimum: 0,
           maximum: 1440,
-          description: "Minutes earlier than original scheduled departure when rerouted (optional, defaults to 0)",
+          description: "Optional minutes earlier than original scheduled departure when rerouted (required to evaluate Art. 5(1)(c)(ii)-(iii) exemptions)",
         },
       },
       required: [
@@ -129,16 +128,32 @@ export const TOOLS = [
   },
   {
     name: "evaluate_shy_yolcu",
-    title: "Evaluate Turkey SHY-YOLCU passenger rights",
+    title: "Evaluate Türkiye SHY-YOLCU passenger rights",
     description:
-      "Deterministic eligibility and statutory compensation calculator for Turkey's SHY-YOLCU air passenger rights regulation (domestic €100 flat; international <=1500km €250, 1500-3500km €400, >3500km €600 paid in TRY equivalent at TCMB rate), including duty-of-care triggers and informational disclaimer.",
+      "Deterministic eligibility and statutory compensation calculator for Türkiye's SHY-YOLCU air passenger rights regulation (domestic €100 flat; international <=1500km €250, 1500-3500km €400, >3500km €600 paid in TRY equivalent at TCMB rate), including Art. 2 scope verification, duty-of-care triggers and informational disclaimer.",
     inputSchema: {
       type: "object",
       properties: {
         flightType: {
           type: "string",
           enum: ["domestic", "international"],
-          description: "Whether the flight is 'domestic' (within Turkey) or 'international'",
+          description: "Whether the flight is 'domestic' (within Türkiye) or 'international'",
+        },
+        originCountry: {
+          type: "string",
+          minLength: 2,
+          maxLength: 2,
+          description: "Optional ISO 3166-1 alpha-2 origin country code (e.g. 'TR') to verify SHY-YOLCU Art. 2 territorial scope",
+        },
+        destinationCountry: {
+          type: "string",
+          minLength: 2,
+          maxLength: 2,
+          description: "Optional ISO 3166-1 alpha-2 destination country code (e.g. 'TR') to verify SHY-YOLCU Art. 2 territorial scope",
+        },
+        operatingCarrierIsTurkish: {
+          type: "boolean",
+          description: "Optional flag indicating whether the operating carrier is licensed in Türkiye (required to confirm scope on inbound international flights arriving in Türkiye)",
         },
         distanceKm: {
           type: "number",
@@ -171,19 +186,18 @@ export const TOOLS = [
         },
         extraordinaryCircumstances: {
           type: "boolean",
-          default: false,
-          description: "Whether force majeure / extraordinary circumstances caused the disruption",
+          description: "Optional flag indicating whether force majeure / extraordinary circumstances caused the disruption (omit if unknown to receive conditional status)",
         },
         rerouted: {
           type: "boolean",
           default: false,
-          description: "Whether the passenger was rerouted (for Art. 6(2) rerouting exemptions and Art. 8(3) 50% reduction)",
+          description: "Whether the passenger was rerouted (for Art. 6(1)(c) rerouting exemptions and Art. 8(2) 50% reduction)",
         },
         reroutedDepartureEarlierMinutes: {
           type: "number",
           minimum: 0,
           maximum: 1440,
-          description: "Optional minutes earlier than original scheduled departure when rerouted (used for SHY-YOLCU Art. 6(2) cancellation exemptions)",
+          description: "Optional minutes earlier than original scheduled departure when rerouted (required to evaluate SHY-YOLCU Art. 6(1)(c) cancellation exemptions)",
         },
       },
       required: ["flightType", "distanceKm", "arrivalDelayMinutes", "disruptionType"],
@@ -297,19 +311,22 @@ function runTool(name: string, rawArgs: unknown): JsonObject {
         departureDelayMinutes: args.departureDelayMinutes as number | undefined,
         disruptionType: args.disruptionType as DisruptionType,
         noticeDaysBeforeDeparture: args.noticeDaysBeforeDeparture as number | undefined,
-        extraordinaryCircumstances: args.extraordinaryCircumstances as boolean,
+        extraordinaryCircumstances: args.extraordinaryCircumstances as boolean | undefined,
         rerouted: args.rerouted as boolean,
         reroutedDepartureEarlierMinutes: args.reroutedDepartureEarlierMinutes as number | undefined,
       }) as unknown as JsonObject;
     case "evaluate_shy_yolcu":
       return evaluateShyYolcu({
         flightType: args.flightType as ShyFlightType,
+        originCountry: args.originCountry as string | undefined,
+        destinationCountry: args.destinationCountry as string | undefined,
+        operatingCarrierIsTurkish: args.operatingCarrierIsTurkish as boolean | undefined,
         distanceKm: args.distanceKm as number,
         arrivalDelayMinutes: args.arrivalDelayMinutes as number,
         departureDelayMinutes: args.departureDelayMinutes as number | undefined,
         disruptionType: args.disruptionType as DisruptionType,
         noticeDaysBeforeDeparture: args.noticeDaysBeforeDeparture as number | undefined,
-        extraordinaryCircumstances: args.extraordinaryCircumstances as boolean,
+        extraordinaryCircumstances: args.extraordinaryCircumstances as boolean | undefined,
         rerouted: args.rerouted as boolean,
         reroutedDepartureEarlierMinutes: args.reroutedDepartureEarlierMinutes as number | undefined,
       }) as unknown as JsonObject;

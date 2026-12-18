@@ -49,7 +49,21 @@ test("evaluate_eu261 handles EU261 tiers, Sturgeon 3-4h 50% reduction, extraordi
   assert.equal(longHalf.amount, 300);
   assert.equal(longHalf.reductionApplied, true);
 
-  // Long-haul EU departure delayed 4h30m -> full EUR 600
+  // Long-haul EU departure delayed exactly 4h (240 min) -> 50% reduction (EUR 300) under Art. 7(2)(c)
+  const longExact4h = evaluateEu261({
+    originCountry: "FR",
+    destinationCountry: "US",
+    operatingCarrierRegion: "eu",
+    distanceKm: 5800,
+    arrivalDelayMinutes: 240,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(longExact4h.amount, 300);
+  assert.equal(longExact4h.reductionApplied, true);
+  assert.equal(longExact4h.eligibilityStatus, "eligible");
+
+  // Long-haul EU departure delayed 4h30m (omitted extraordinaryCircumstances -> conditional) -> full EUR 600
   const longFull = evaluateEu261({
     originCountry: "FR",
     destinationCountry: "US",
@@ -60,6 +74,8 @@ test("evaluate_eu261 handles EU261 tiers, Sturgeon 3-4h 50% reduction, extraordi
   });
   assert.equal(longFull.amount, 600);
   assert.equal(longFull.reductionApplied, false);
+  assert.equal(longFull.eligibilityStatus, "conditional");
+  assert.ok(longFull.missingInputs.includes("extraordinaryCircumstances"));
 
   // Extraordinary circumstances: no cash, duty of care still true
   const weather = evaluateEu261({
@@ -279,27 +295,48 @@ test("evaluate_shy_yolcu dutyOfCare distinguishes <2h, 2h beverages, 3h meals, a
   assert.equal(long240.dutyOfCare.mealsAndRefreshments, true);
   assert.equal(delay120.dutyOfCare.mealsAndRefreshments, false);
   assert.equal(delay120.dutyOfCare.communications, true);
-  assert.equal(delay120.dutyOfCare.hotelIfOvernight, false);
+  assert.equal(delay120.dutyOfCare.hotelIfOvernight, true);
   assert.equal(delay120.dutyOfCare.refundOrReroutingOption, false);
-  assert.match(delay120.dutyOfCare.notes, /refreshments & 2 free communications apply at >=2h/i);
+  assert.match(delay120.dutyOfCare.notes, /refreshments, 2 free communications, and hotel \+ transfer if overnight apply at >=2h/i);
   assert.match(delay120.dutyOfCare.notes, /full meals trigger at >=3h/i);
 
-  // 180 min (3h) delay: refreshments, meals, & communications (no hotel or refund yet)
+  // 180 min (3h) technical/operational delay: refreshments, meals, communications, hotel if overnight, and RG 32748 Art. 7(3) Art. 8/9 trigger
   const delay180 = evaluateShyYolcu({
     flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "DE",
     distanceKm: 1200,
     arrivalDelayMinutes: 180,
     disruptionType: "delay",
+    extraordinaryCircumstances: false,
   });
+  assert.equal(delay180.inScope, true);
+  assert.equal(delay180.eligibilityStatus, "eligible");
   assert.equal(delay180.dutyOfCare.refreshments, true);
   assert.equal(delay180.dutyOfCare.mealsAndRefreshments, true);
   assert.equal(delay180.dutyOfCare.communications, true);
-  assert.equal(delay180.dutyOfCare.hotelIfOvernight, false);
-  assert.equal(delay180.dutyOfCare.refundOrReroutingOption, false);
+  assert.equal(delay180.dutyOfCare.hotelIfOvernight, true);
+  assert.equal(delay180.dutyOfCare.refundOrReroutingOption, true);
   assert.match(delay180.dutyOfCare.notes, /meal appropriate to time of day/i);
-  assert.match(delay180.dutyOfCare.notes, /trigger at >=5h/i);
+  assert.match(delay180.dutyOfCare.notes, /Art\. 7\(3\)/i);
 
-  // 300 min (5h) delay: all care + overnight hotel if required + refund/rerouting option
+  // SHY-YOLCU Art. 2 scope check: foreign carrier arriving in Türkiye from abroad is out of scope
+  const shyOutOfScope = evaluateShyYolcu({
+    flightType: "international",
+    originCountry: "DE",
+    destinationCountry: "TR",
+    operatingCarrierIsTurkish: false,
+    distanceKm: 2000,
+    arrivalDelayMinutes: 240,
+    disruptionType: "delay",
+  });
+  assert.equal(shyOutOfScope.inScope, false);
+  assert.equal(shyOutOfScope.regime, "none");
+  assert.equal(shyOutOfScope.eligible, false);
+  assert.equal(shyOutOfScope.eligibilityStatus, "ineligible");
+  assert.equal(shyOutOfScope.amountEur, 0);
+
+  // 300 min (5h) delay: all care + overnight hotel if required + Art. 7(1)(c)/Art. 9(1)(a) reimbursement option
   const delay300 = evaluateShyYolcu({
     flightType: "international",
     distanceKm: 1200,
@@ -313,6 +350,7 @@ test("evaluate_shy_yolcu dutyOfCare distinguishes <2h, 2h beverages, 3h meals, a
   assert.equal(delay300.dutyOfCare.refundOrReroutingOption, true);
   assert.match(delay300.dutyOfCare.notes, /Art\. 9 refund\/rerouting apply/i);
   assert.match(delay300.dutyOfCare.notes, /hotel \+ airport transfer/i);
+  assert.match(delay300.dutyOfCare.notes, /estimated from arrivalDelayMinutes/i);
 
   // Cancellation (even with 0 arrival delay): all duty-of-care & Art. 9 flags true
   const cancellation = evaluateShyYolcu({

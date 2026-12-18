@@ -96,28 +96,28 @@ export const REGIME_COMPARISONS: Readonly<Record<RegimeId, RegimeComparisonEntry
   },
   "TR-SHY-YOLCU": {
     regime: "TR-SHY-YOLCU",
-    name: "Turkey Air Passenger Rights (SHY-YOLCU)",
-    jurisdiction: "Republic of Turkey (SHGM — Directorate General of Civil Aviation)",
+    name: "Türkiye Air Passenger Rights (SHY-YOLCU)",
+    jurisdiction: "Republic of Türkiye (SHGM — Directorate General of Civil Aviation)",
     legalCitation:
       "Regulation on Air Passenger Rights (SHY-YOLCU), Official Gazette No. 28131 (3 Dec 2011) and Amendment Official Gazette No. 32748 (10 Dec 2024)",
     scopeSummary:
-      "Flights departing Turkish airports (any carrier) and flights operated by Turkish-licensed carriers departing from or arriving in Turkey.",
+      "Flights departing Turkish airports (any carrier) and flights operated by Turkish-licensed carriers departing from or arriving in Türkiye.",
     delayCompensationThreshold:
-      "Arrival delay >= 3 hours (180 min) due to technical/operational reasons (per Dec 2024 SHGM amendment).",
-    cancellationNoticeExemption: "No cash compensation if notified >= 14 days before scheduled departure.",
+      "Arrival delay >= 3 hours (180 min) due to technical/operational reasons (RG-10/12/2024-32748, Art. 7(3) — invokes Art. 8 & Art. 9 obligations).",
+    cancellationNoticeExemption: "No cash compensation if notified >= 14 days before scheduled departure (Art. 6(1)(c)).",
     statutoryAmounts: [
-      { band: "Domestic (Turkey)", amount: "EUR 100 (TRY equivalent at TCMB rate)" },
+      { band: "Domestic (Türkiye)", amount: "EUR 100 (TRY equivalent at TCMB rate)" },
       { band: "International <= 1,500 km", amount: "EUR 250 (TRY equivalent at TCMB rate)" },
       { band: "International 1,500 - 3,500 km", amount: "EUR 400 (TRY equivalent at TCMB rate)" },
       { band: "International > 3,500 km", amount: "EUR 600 (TRY equivalent at TCMB rate)" },
     ],
     reroutingReduction50Pct:
-      "50% reduction (Art. 8(3)) if rerouted arrival delay <= 2h (domestic or <=1500km), <= 3h (1500-3500km), or <= 4h (>3500km).",
+      "50% reduction (Art. 8(2)) if rerouted arrival delay <= 2h (domestic or <=1500km), <= 3h (1500-3500km), or <= 4h (>3500km).",
     dutyOfCare:
       "Art. 7 distance trigger thresholds: >=2h (domestic/<=1,500 km), >=3h (1,500–3,500 km), >=4h (>3,500 km). Once triggered, Art. 10 provides beverages (2–3h), meal (3–5h), extra snacks (5h+), 2 free communications, and hotel + airport transfer if overnight.",
     extraordinaryCircumstancesExemption:
       "Force majeure / extraordinary circumstances exempt cash compensation for delays and cancellations, but NOT duty of care or involuntary denied boarding.",
-    refundTrigger: "Delay >= 5 hours (full refund of unused ticket segments) or cancellation.",
+    refundTrigger: "Departure delay >= 5 hours (Art. 7(1)(c) / Art. 9(1)(a) ticket reimbursement), cancellation, or technical/operational >= 3h arrival delay (Art. 7(3) / Art. 9).",
   },
   "US-DOT": {
     regime: "US-DOT",
@@ -131,8 +131,8 @@ export const REGIME_COMPARISONS: Readonly<Record<RegimeId, RegimeComparisonEntry
     cancellationNoticeExemption:
       "No statutory cash compensation for cancellations; automatic cash refund required if passenger does not accept rebooking or voucher.",
     statutoryAmounts: [
-      { band: "Involuntary Denied Boarding (1-2h domestic / 1-4h intl)", amount: "200% of one-way fare (up to USD 1,075)" },
-      { band: "Involuntary Denied Boarding (>2h domestic / >4h intl)", amount: "400% of one-way fare (up to USD 2,150)" },
+      { band: "Involuntary Denied Boarding (>1h to <2h domestic / >1h to <4h intl)", amount: "200% of one-way fare (up to USD 1,075)" },
+      { band: "Involuntary Denied Boarding (>=2h domestic / >=4h intl)", amount: "400% of one-way fare (up to USD 2,150)" },
       { band: "Flight Delays / Cancellations", amount: "USD 0 statutory cash compensation (automatic refund right only)" },
     ],
     reroutingReduction50Pct:

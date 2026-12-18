@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [0.1.0] - 2026-12-15
 
 ### Added
-- 6 zero-dependency, read-only travel MCP servers supporting MCP `2026-07-28` (`server/discover`, per-request `_meta`) and legacy `2025-11-25` / `2025-06-18` / `2025-03-26`:
+- 6 zero-dependency, read-only travel MCP servers supporting MCP `2026-07-28` (`server/discover`, per-request `_meta`) and legacy `2025-11-25` / `2025-06-18` / `2025-03-26` / `2024-11-05`:
   - `@travelkit/catalog` (`dev.travelkit/catalog`)
   - `@travelkit/airports-mcp` (`dev.travelkit/airports-mcp`)
   - `@travelkit/codes-mcp` (`dev.travelkit/codes-mcp`)

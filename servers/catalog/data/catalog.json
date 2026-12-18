@@ -1,7 +1,7 @@
 {
   "format": 1,
   "catalogVersion": "v1",
-  "snapshotDate": "2026-12-17",
+  "snapshotDate": "2026-12-18",
   "source": "https://travelkit.dev/catalog/v1/index.json",
   "siteUrl": "https://travelkit.dev",
   "license": "CC-BY-4.0",
@@ -37003,7 +37003,7 @@
         "notes": "Authored, structurally verified, and passed live behavioural evals (3/3 on claude-opus-5-5) on 2026-12-14."
       },
       "createdAt": "2026-12-12",
-      "updatedAt": "2026-12-14",
+      "updatedAt": "2026-12-18",
       "relatedIds": [
         "skill:travel-schema-designer",
         "skill:rate-normalizer"
@@ -37012,7 +37012,7 @@
       "seo": null,
       "origin": "first-party",
       "audience": "developer",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "path": "content/skills/acriss-car-code-normalizer",
       "dependencies": [],
       "compatibility": [
@@ -37816,7 +37816,7 @@
         "notes": "Authored, structurally verified, and passed live behavioural evals (3/3 on claude-opus-5-5) on 2026-12-14."
       },
       "createdAt": "2026-12-12",
-      "updatedAt": "2026-12-14",
+      "updatedAt": "2026-12-18",
       "relatedIds": [
         "skill:travel-budget-planner",
         "skill:connection-time-checker"
@@ -37825,7 +37825,7 @@
       "seo": null,
       "origin": "first-party",
       "audience": "agent",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "path": "content/skills/cruise-itinerary-comparator",
       "dependencies": [],
       "compatibility": [
@@ -38038,7 +38038,7 @@
         "notes": "Authored, structurally verified, and passed live behavioural evals (3/3 on claude-opus-5-5) on 2026-12-14."
       },
       "createdAt": "2026-12-12",
-      "updatedAt": "2026-12-14",
+      "updatedAt": "2026-12-18",
       "relatedIds": [
         "skill:passenger-rights-advisor",
         "skill:travel-disruption"
@@ -38047,7 +38047,7 @@
       "seo": null,
       "origin": "first-party",
       "audience": "agent",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "path": "content/skills/eu261-shy-yolcu-claims",
       "dependencies": [],
       "compatibility": [
@@ -39852,7 +39852,7 @@
         "notes": "Authored, structurally verified, and passed live behavioural evals (3/3 on claude-opus-5-5) on 2026-12-14."
       },
       "createdAt": "2026-12-12",
-      "updatedAt": "2026-12-14",
+      "updatedAt": "2026-12-18",
       "relatedIds": [
         "skill:ndc-order-modeler",
         "skill:travel-api-retry-handler",
@@ -39862,7 +39862,7 @@
       "seo": null,
       "origin": "first-party",
       "audience": "developer",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "path": "content/skills/ndc-offer-order-designer",
       "dependencies": [],
       "compatibility": [
@@ -41815,7 +41815,7 @@
         "notes": null
       },
       "createdAt": "2026-11-26",
-      "updatedAt": "2026-12-13",
+      "updatedAt": "2026-12-18",
       "relatedIds": [
         "skill:destination-researcher",
         "skill:travel-disruption"
@@ -41824,7 +41824,7 @@
       "seo": null,
       "origin": "first-party",
       "audience": "agent",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "path": "content/skills/trip-planner",
       "dependencies": [],
       "compatibility": [
@@ -41978,7 +41978,7 @@
         "notes": "Verified from Adyen API Explorer, Adyen/adyen-openapi repository and Adyen travel solutions page."
       },
       "createdAt": "2026-12-08",
-      "updatedAt": "2026-12-13",
+      "updatedAt": "2026-12-18",
       "relatedIds": [
         "provider:adyen",
         "mcp:adyen-mcp",
@@ -41999,7 +41999,7 @@
       ],
       "seo": null,
       "docsUrl": "https://docs.adyen.com/api-explorer/",
-      "baseUrl": "https://checkout-test.adyen.com",
+      "baseUrl": null,
       "auth": {
         "type": "api-key",
         "notes": "Recommended: API key generated in the Adyen Customer Area (`Developers > API credentials`) sent in the `X-API-Key` header. HTTP Basic auth with web service credentials is also supported.",
@@ -42012,7 +42012,7 @@
       },
       "sandbox": {
         "available": true,
-        "notes": "Dedicated test environment domains such as `https://checkout-test.adyen.com` for Checkout API testing before live onboarding.",
+        "notes": "Dedicated test environment at https://checkout-test.adyen.com for Checkout API testing before live onboarding. Live production uses a merchant-specific prefix URL (https://{prefix}-checkout-live.adyenpayments.com/checkout).",
         "source": "https://docs.adyen.com/api-explorer/"
       },
       "sdks": [
@@ -43708,7 +43708,7 @@
         "notes": null
       },
       "createdAt": "2026-11-26",
-      "updatedAt": "2026-12-17",
+      "updatedAt": "2026-12-18",
       "relatedIds": [
         "provider:amadeus",
         "api:duffel-api",
@@ -43729,11 +43729,11 @@
       ],
       "seo": null,
       "docsUrl": "https://developers.amadeus.com",
-      "baseUrl": "https://api.amadeus.com",
+      "baseUrl": null,
       "auth": {
         "type": null,
-        "notes": null,
-        "source": null
+        "notes": "Partner-gated Enterprise authentication (SOAP/XML Web Services or Enterprise REST/NDC credentials and hosts are provisioned by Amadeus upon commercial contract and accreditation).",
+        "source": "https://amadeus.com/en/industry-messaging/statement-regarding-amadeus-for-developers-portal"
       },
       "access": {
         "model": "partner-only",
@@ -43745,25 +43745,9 @@
         "notes": null,
         "source": null
       },
-      "sdks": [
-        {
-          "language": "JavaScript / Node.js",
-          "url": "https://github.com/amadeus4dev/amadeus-node",
-          "official": true
-        },
-        {
-          "language": "Python",
-          "url": "https://github.com/amadeus4dev/amadeus-python",
-          "official": true
-        },
-        {
-          "language": "Java",
-          "url": "https://github.com/amadeus4dev/amadeus-java",
-          "official": true
-        }
-      ],
+      "sdks": [],
       "operations": [],
-      "dataCoverage": null,
+      "dataCoverage": "Full Amadeus GDS and Enterprise portfolio (flights, lodging, car rental, rail and distribution workflows) scoped per commercial agreement; detailed SOAP/XML and Enterprise REST specifications are disclosed after partner onboarding.",
       "pricing": {
         "model": "contact-sales",
         "notes": "FAQ: \"the access to Enterprise requires an implementation fee as well as monthly fees\" and \"Before we can disclose the pricing details you will need to sign an NDA.\"",
@@ -43781,125 +43765,7 @@
         "source": null
       },
       "mcpIds": [],
-      "openApiSpecUrl": null,
-      "integrationSpecs": {
-        "protocol": "REST",
-        "responseFormat": "JSON",
-        "versioning": "Per-resource URL path (/v1/..., /v2/..., /v3/...)",
-        "pagination": "meta.links (next / last) + page[offset] / page[limit]",
-        "webhooks": null,
-        "idempotency": null
-      },
-      "integrationFlow": [
-        {
-          "step": 1,
-          "title": "Obtain OAuth 2.0 Bearer token",
-          "endpoint": "POST /v1/security/oauth2/token",
-          "notes": "Exchange client_id and client_secret for a short-lived Bearer access token."
-        },
-        {
-          "step": 2,
-          "title": "Search flight or hotel offers",
-          "endpoint": "GET /v2/shopping/flight-offers",
-          "notes": "Query live GDS/NDC flight offers (or /v3/shopping/hotel-offers for hotels)."
-        },
-        {
-          "step": 3,
-          "title": "Confirm final offer price",
-          "endpoint": "POST /v1/shopping/flight-offers/pricing",
-          "notes": "Revalidate seat availability, taxes and exact fare rules before ticketing."
-        },
-        {
-          "step": 4,
-          "title": "Create flight order (PNR)",
-          "endpoint": "POST /v1/booking/flight-orders",
-          "notes": "Submit priced offer and traveler details to generate a confirmed PNR."
-        }
-      ],
-      "endpoints": [
-        {
-          "method": "POST",
-          "path": "/v1/security/oauth2/token",
-          "summary": "Authenticate via OAuth 2.0 client credentials to obtain an access token.",
-          "operation": "other",
-          "authRequired": true,
-          "keyParams": [
-            "grant_type",
-            "client_id",
-            "client_secret"
-          ],
-          "source": "https://developers.amadeus.com"
-        },
-        {
-          "method": "GET",
-          "path": "/v2/shopping/flight-offers",
-          "summary": "Search live flight itineraries, fares and cabin options across airlines.",
-          "operation": "search",
-          "authRequired": true,
-          "keyParams": [
-            "originLocationCode",
-            "destinationLocationCode",
-            "departureDate",
-            "adults",
-            "currencyCode"
-          ],
-          "source": "https://developers.amadeus.com"
-        },
-        {
-          "method": "POST",
-          "path": "/v1/shopping/flight-offers/pricing",
-          "summary": "Confirm real-time pricing, availability and baggage rules for chosen offers.",
-          "operation": "pricing",
-          "authRequired": true,
-          "keyParams": [
-            "data.flightOffers[]"
-          ],
-          "source": "https://developers.amadeus.com"
-        },
-        {
-          "method": "POST",
-          "path": "/v1/booking/flight-orders",
-          "summary": "Create a confirmed flight booking order and PNR.",
-          "operation": "booking",
-          "authRequired": true,
-          "keyParams": [
-            "data.flightOffers[]",
-            "data.travelers[]"
-          ],
-          "source": "https://developers.amadeus.com"
-        },
-        {
-          "method": "GET",
-          "path": "/v3/shopping/hotel-offers",
-          "summary": "Search hotel room availability and live rates for hotel IDs.",
-          "operation": "availability",
-          "authRequired": true,
-          "keyParams": [
-            "hotelIds",
-            "adults",
-            "checkInDate",
-            "checkOutDate"
-          ],
-          "source": "https://developers.amadeus.com"
-        }
-      ],
-      "quickStart": {
-        "headers": [
-          {
-            "name": "Authorization",
-            "value": "Bearer YOUR_AMADEUS_ACCESS_TOKEN",
-            "required": true
-          }
-        ],
-        "examples": [
-          {
-            "label": "Obtain OAuth 2.0 token (cURL)",
-            "language": "bash",
-            "code": "curl -X POST \"https://api.amadeus.com/v1/security/oauth2/token\" \\\n  -H \"Content-Type: application/x-www-form-urlencoded\" \\\n  -d \"grant_type=client_credentials&client_id=$AMADEUS_CLIENT_ID&client_secret=$AMADEUS_CLIENT_SECRET\"",
-            "source": "https://developers.amadeus.com"
-          }
-        ]
-      }
+      "openApiSpecUrl": null
     },
     {
       "id": "api:apaleo-pms-api",
@@ -44917,7 +44783,7 @@
       "type": "api",
       "name": "Booking.com Demand API",
       "summary": "REST API for Managed Affiliate Partners to search, display and book Booking.com accommodation, car rentals and attractions.",
-      "description": "Supports content-only, search-look-redirect, search-look-book, post-booking and reporting flows. Transfers search is in Beta. Current stable live version is 3.3 (Booking.com's official sandbox docs reference 3.2; TravelKit's independent mock sandbox models the v3.1 contract shape, and 3.2/3.1 remain supported for existing integrations).",
+      "description": "Supports content-only, search-look-redirect, search-look-book, post-booking and reporting flows. Transfers search is in Beta. Current stable live version is 3.3 (Booking.com supports sandbox at /3.3 and /3.2; TravelKit's independent mock sandbox models the legacy v3.1 contract shape, and 3.2/3.1 remain supported for existing integrations).",
       "categories": [
         "lodging",
         "car-rental",
@@ -44992,7 +44858,7 @@
         "notes": null
       },
       "createdAt": "2026-11-26",
-      "updatedAt": "2026-12-12",
+      "updatedAt": "2026-12-18",
       "relatedIds": [
         "mcp:booking-com-demand-mcp",
         "provider:booking-com",
@@ -45008,7 +44874,7 @@
         },
         {
           "question": "Does Booking.com Demand API provide a sandbox?",
-          "answer": "Yes. The sandbox at `https://demandapi-sandbox.booking.com/3.2` uses production credentials with test accommodation and attraction IDs (car rentals are not available in sandbox) and is limited to 50 requests per minute.",
+          "answer": "Yes. The sandbox supports `https://demandapi-sandbox.booking.com/3.3` (general sandbox docs also reference `/3.2`) using partner credentials with test accommodation and attraction IDs (car rentals are not available in sandbox) and is limited to 50 requests per minute.",
           "source": "https://developers.booking.com/demand/docs/getting-started/sandbox"
         },
         {
@@ -45032,7 +44898,7 @@
       },
       "sandbox": {
         "available": true,
-        "notes": "Sandbox base URL https://demandapi-sandbox.booking.com/3.2 uses production credentials and test accommodation and attraction IDs; car rentals are not available in sandbox; limited to 50 requests per minute.",
+        "notes": "Sandbox base URL https://demandapi-sandbox.booking.com/3.3 (getting-started docs also reference /3.2) uses partner credentials and test accommodation and attraction IDs; car rentals are not available in sandbox; limited to 50 requests per minute.",
         "source": "https://developers.booking.com/demand/docs/getting-started/sandbox"
       },
       "sdks": [],
@@ -45111,6 +44977,7 @@
           "operation": "search",
           "authRequired": true,
           "keyParams": [
+            "booker",
             "checkin",
             "checkout",
             "guests",
@@ -45195,7 +45062,7 @@
           {
             "label": "Search accommodations (cURL)",
             "language": "bash",
-            "code": "curl -X POST \"https://demandapi.booking.com/3.3/accommodations/search\" \\\n  -H \"Authorization: Bearer $BOOKING_TOKEN\" \\\n  -H \"X-Affiliate-Id: $BOOKING_AFFILIATE_ID\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"checkin\":\"2027-03-10\",\"checkout\":\"2027-03-12\",\"guests\":{\"number_of_adults\":2,\"number_of_rooms\":1},\"city\":-2140479,\"currency\":\"EUR\"}'",
+            "code": "curl -X POST \"https://demandapi.booking.com/3.3/accommodations/search\" \\\n  -H \"Authorization: Bearer $BOOKING_TOKEN\" \\\n  -H \"X-Affiliate-Id: $BOOKING_AFFILIATE_ID\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"booker\":{\"country\":\"nl\",\"platform\":\"desktop\"},\"checkin\":\"2027-03-10\",\"checkout\":\"2027-03-12\",\"guests\":{\"number_of_adults\":2,\"number_of_rooms\":1},\"city\":-2140479,\"currency\":\"EUR\"}'",
             "source": "https://developers.booking.com/demand/docs"
           }
         ]
@@ -45204,7 +45071,7 @@
         "tier": "contract-shaped",
         "providerId": "booking-com",
         "baseUrl": "https://mock.travelkit.dev/booking-com",
-        "providerVersion": "v3.1",
+        "providerVersion": "v3.1 (legacy contract-shaped)",
         "supportsStatefulFlows": true,
         "authMode": "bearer",
         "demoKey": "tk_bk_demo_token",
@@ -45753,7 +45620,7 @@
       "faq": null,
       "seo": null,
       "docsUrl": "https://docs.channex.io/api-v.1-documentation/ari",
-      "baseUrl": "https://staging.channex.io/api/v1",
+      "baseUrl": "https://app.channex.io/api/v1",
       "auth": {
         "type": "api-key",
         "notes": "API key passed via user-api-key HTTP header.",
@@ -45766,7 +45633,7 @@
       },
       "sandbox": {
         "available": true,
-        "notes": "Dedicated staging.channex.io environment for PMS developers.",
+        "notes": "Dedicated staging sandbox at https://staging.channex.io/api/v1 for PMS developers; production API uses https://app.channex.io/api/v1.",
         "source": "https://docs.channex.io/api-v.1-documentation/ari"
       },
       "sdks": [],
@@ -47196,7 +47063,7 @@
       "access": {
         "model": "self-serve",
         "applicationUrl": "https://dashboard.duffel.com/join",
-        "notes": "Pricing page: \"Sign up and start selling flights in less than 1 minute.\" Enterprise pricing is through the Sales team."
+        "notes": "Flights test mode is self-serve on signup (pricing page: \"Sign up and start selling flights in less than 1 minute\"), with KYC/business verification for live production access. Duffel Stays requires submitting a separate access request inside the Duffel dashboard (More > Developers); Enterprise pricing is through Sales."
       },
       "sandbox": {
         "available": true,
@@ -48312,7 +48179,7 @@
       "baseUrl": "https://api.ean.com",
       "auth": {
         "type": "other",
-        "notes": "Authorization header 'EAN APIKey=...,Signature=...,timestamp=...' where the signature is a SHA-512 hash of the shared secret, API key and current UNIX timestamp.",
+        "notes": "Authentication varies by vertical: Rapid Lodging API uses the Authorization header 'EAN APIKey=...,Signature=...,timestamp=...' where Signature is the lowercase hex SHA-512 hash of (APIKey + SharedSecret + current UNIX timestamp in seconds). Rapid Car, Flight, Activities, and Typeahead APIs use OAuth 2.0 client credentials (POST /identity/oauth2/v3/token) with Bearer access tokens.",
         "source": "https://developers.expediagroup.com/rapid/setup"
       },
       "access": {
@@ -48365,7 +48232,7 @@
       "integrationSpecs": {
         "protocol": "REST",
         "responseFormat": "JSON",
-        "versioning": "URL path (/v3/...)",
+        "versioning": "URL path (/v3/... for Rapid Lodging shown below; Car/Flight/Activities use separate vertical endpoints and OAuth 2.0)",
         "pagination": "Link header (next) for content files and pagination",
         "webhooks": true,
         "idempotency": true
@@ -48457,12 +48324,17 @@
         "headers": [
           {
             "name": "Authorization",
-            "value": "EAN apikey=KEY,signature=SHA512_HEX,timestamp=UNIX_SEC",
+            "value": "EAN APIKey=KEY,Signature=SHA512_HEX(apiKey+sharedSecret+unixSec),timestamp=UNIX_SEC",
             "required": true
           },
           {
             "name": "Accept",
             "value": "application/json",
+            "required": true
+          },
+          {
+            "name": "Accept-Encoding",
+            "value": "gzip",
             "required": true
           },
           {
@@ -48473,9 +48345,9 @@
         ],
         "examples": [
           {
-            "label": "Check property availability (cURL)",
+            "label": "Check Rapid Lodging property availability (cURL)",
             "language": "bash",
-            "code": "curl -G \"https://api.ean.com/v3/properties/availability\" \\\n  -H \"Authorization: EAN apikey=$EAN_API_KEY,signature=$EAN_SIGNATURE,timestamp=$EAN_TS\" \\\n  -H \"Accept: application/json\" \\\n  -H \"Customer-Ip: 203.0.113.10\" \\\n  --data-urlencode \"checkin=2027-03-10\" \\\n  --data-urlencode \"checkout=2027-03-12\" \\\n  --data-urlencode \"currency=USD\" \\\n  --data-urlencode \"country_code=US\" \\\n  --data-urlencode \"occupancy=2\" \\\n  --data-urlencode \"property_id=12345\" \\\n  --data-urlencode \"sales_channel=website\" \\\n  --data-urlencode \"sales_environment=hotel_only\"",
+            "code": "EAN_TS=$(date +%s)\nEAN_SIGNATURE=$(printf \"%s\" \"${EAN_API_KEY}${EAN_SECRET}${EAN_TS}\" | openssl dgst -sha512 -hex | awk '{print $2}')\ncurl -G \"https://api.ean.com/v3/properties/availability\" \\\n  -H \"Authorization: EAN APIKey=$EAN_API_KEY,Signature=$EAN_SIGNATURE,timestamp=$EAN_TS\" \\\n  -H \"Accept: application/json\" \\\n  -H \"Accept-Encoding: gzip\" \\\n  -H \"Customer-Ip: 203.0.113.10\" \\\n  --data-urlencode \"checkin=2027-03-10\" \\\n  --data-urlencode \"checkout=2027-03-12\" \\\n  --data-urlencode \"currency=USD\" \\\n  --data-urlencode \"country_code=US\" \\\n  --data-urlencode \"occupancy=2\" \\\n  --data-urlencode \"property_id=12345\" \\\n  --data-urlencode \"sales_channel=website\" \\\n  --data-urlencode \"sales_environment=hotel_only\"",
             "source": "https://developers.expediagroup.com/rapid"
           }
         ]
@@ -52065,7 +51937,7 @@
       ],
       "seo": null,
       "docsUrl": "https://developer.hotelbeds.com/documentation/getting-started/",
-      "baseUrl": "https://api.test.hotelbeds.com",
+      "baseUrl": "https://api.hotelbeds.com",
       "auth": {
         "type": "api-key",
         "notes": "Api-key header plus X-Signature, a hex SHA-256 hash of the API key, secret and current timestamp in seconds.",
@@ -52078,7 +51950,7 @@
       },
       "sandbox": {
         "available": true,
-        "notes": "Test environment https://api.test.hotelbeds.com; evaluation keys are limited to 50 requests per day.",
+        "notes": "Test/evaluation environment at https://api.test.hotelbeds.com (returns non-commercial test inventory; evaluation keys are limited to 50 requests/day). Production traffic uses https://api.hotelbeds.com after certification.",
         "source": "https://developer.hotelbeds.com/documentation/getting-started/"
       },
       "sdks": [
@@ -52177,7 +52049,7 @@
         {
           "method": "POST",
           "path": "/hotel-api/1.0/hotels",
-          "summary": "Search live hotel room availability and obtain rateKeys.",
+          "summary": "Search hotel room availability and obtain rateKeys (production at api.hotelbeds.com; test data at api.test.hotelbeds.com).",
           "operation": "availability",
           "authRequired": true,
           "keyParams": [
@@ -52896,7 +52768,7 @@
         "notes": null
       },
       "createdAt": "2026-11-26",
-      "updatedAt": "2026-12-13",
+      "updatedAt": "2026-12-18",
       "relatedIds": [
         "provider:kiwi-com",
         "api:duffel-api",
@@ -52916,8 +52788,8 @@
         },
         {
           "question": "Can Kiwi.com Tequila be used commercially or with AI agents?",
-          "answer": "Commercial use is invitation-only under individual Kiwi.com partner contracts. Dynamic self-transfer fares cannot be persistently cached; live booking validation is required before checkout or handoff.",
-          "source": "https://tequila.kiwi.com/portal/docs/tequila_api"
+          "answer": "Commercial use is invitation-only under individual Kiwi.com partner contracts (detailed Tequila portal docs require approved partner login). Dynamic self-transfer fares cannot be persistently cached; live booking validation is required before checkout or handoff.",
+          "source": "https://tequila.kiwi.com/"
         }
       ],
       "seo": null,
@@ -52939,7 +52811,11 @@
         "source": null
       },
       "sdks": [],
-      "operations": [],
+      "operations": [
+        "content",
+        "search",
+        "pricing"
+      ],
       "dataCoverage": null,
       "pricing": {
         "model": null,
@@ -52949,8 +52825,8 @@
       "rateLimits": null,
       "commercialUse": {
         "allowed": true,
-        "notes": "Commercial use is invitation-only under individual Kiwi.com partner contracts. Dynamic self-transfer fares cannot be persistently cached; live booking validation is required before checkout or handoff.",
-        "source": "https://tequila.kiwi.com/portal/docs/tequila_api"
+        "notes": "Commercial use is invitation-only under individual Kiwi.com partner contracts (portal docs require approved partner login). Dynamic self-transfer fares cannot be persistently cached; live booking validation is required before checkout or handoff.",
+        "source": "https://tequila.kiwi.com/"
       },
       "affiliate": {
         "available": null,
@@ -59395,8 +59271,8 @@
       "integrationSpecs": {
         "protocol": "REST",
         "responseFormat": "JSON",
-        "versioning": "URL path (/apiservices/v3/...)",
-        "pagination": "Asynchronous session polling until status = RESULT_STATUS_COMPLETE",
+        "versioning": "Per-vertical URL path (Flights: /apiservices/v3/...; Stays/Hotels Live Prices: /apiservices/v1/hotels/live/...)",
+        "pagination": "Asynchronous session polling (create -> poll until complete) for Flights v3 and Stays/Hotels v1 live prices",
         "webhooks": false,
         "idempotency": null
       },
@@ -59450,7 +59326,7 @@
         {
           "method": "POST",
           "path": "/apiservices/v3/autosuggest/flights",
-          "summary": "Resolve user text into Skyscanner entity IDs and IATA codes.",
+          "summary": "Resolve user text into Skyscanner entity IDs and IATA codes (Flights v3).",
           "operation": "content",
           "authRequired": true,
           "keyParams": [
@@ -59459,6 +59335,24 @@
             "query.locale"
           ],
           "source": "https://developers.skyscanner.net/"
+        },
+        {
+          "method": "POST",
+          "path": "/apiservices/v1/hotels/live/search/create",
+          "summary": "Create a live Stays/Hotels metasearch session and receive a session token for polling (v1).",
+          "operation": "search",
+          "authRequired": true,
+          "keyParams": [
+            "entityId",
+            "checkin",
+            "checkout",
+            "adults",
+            "rooms",
+            "market",
+            "locale",
+            "currency"
+          ],
+          "source": "https://developers.skyscanner.net/docs/hotels-live-prices/quick-start"
         }
       ],
       "quickStart": {

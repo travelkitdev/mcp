@@ -310,7 +310,7 @@ function renderLlmsTxt(origin: string): string {
     `- [TravelKit MCP Directory](https://travelkit.dev/mcp): Full directory of travel MCP servers`,
     `- [Multi-MCP Config Generator](https://travelkit.dev/tools/mcp-config): Generate mcp.json, Cursor, VS Code, Claude Code or Codex configs`,
     `- [Live MCP Telemetry Status](https://travelkit.dev/status): Reachability, uptime and latency checks`,
-    `- [Source Repository (MIT)](https://github.com/travelkitdev/mcp): Open-source server implementations`,
+    `- [Source Repository (MIT / CC BY 4.0)](https://github.com/travelkitdev/mcp): Open-source server implementations`,
   ];
   return `${lines.join("\n")}\n`;
 }
@@ -320,7 +320,7 @@ function serverCard(origin: string) {
     name: "TravelKit Remote MCP",
     homepage: "https://travelkit.dev/mcp",
     repository: "https://github.com/travelkitdev/mcp",
-    license: "MIT",
+    license: "MIT AND CC-BY-4.0",
     transport: "streamable-http",
     authentication: { type: "none" },
     protocolVersions: [...SUPPORTED_VERSIONS],
@@ -440,7 +440,7 @@ function renderLandingHtml(origin: string): string {
         <a href="https://travelkit.dev/mcp">Browse Travel MCPs</a>
         <a href="https://travelkit.dev/tools/mcp-config">Multi-MCP Config Generator</a>
         <a href="https://travelkit.dev/status">Live Telemetry Status</a>
-        <a href="https://github.com/travelkitdev/mcp">GitHub (MIT)</a>
+        <a href="https://github.com/travelkitdev/mcp">GitHub (MIT / CC BY 4.0)</a>
         <a href="/index.json">JSON Discovery Index</a>
         <a href="/llms.txt">llms.txt</a>
       </div>

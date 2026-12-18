@@ -19,6 +19,7 @@ export * from "./data.js";
 export type CarrierRegion = "eu" | "uk" | "non-eu";
 export type DisruptionType = "delay" | "cancellation" | "denied-boarding";
 export type ShyFlightType = "domestic" | "international";
+export type EligibilityStatus = "eligible" | "conditional" | "ineligible" | "unknown";
 
 export interface Eu261Input {
   readonly originCountry: string;
@@ -51,6 +52,9 @@ export interface Eu261Evaluation {
   readonly alternativeRegime: "EU261" | "UK261" | null;
   readonly inScope: boolean;
   readonly eligible: boolean;
+  readonly eligibilityStatus: EligibilityStatus;
+  readonly assumptions: readonly string[];
+  readonly missingInputs: readonly string[];
   readonly currency: "EUR" | "GBP" | null;
   readonly baseAmount: number;
   readonly amount: number;
@@ -66,23 +70,33 @@ export interface Eu261Evaluation {
 
 export interface ShyYolcuInput {
   readonly flightType: ShyFlightType;
+  /** Optional ISO 3166-1 alpha-2 origin country (e.g. 'TR') used to verify SHY-YOLCU Art. 2 scope. */
+  readonly originCountry?: string;
+  /** Optional ISO 3166-1 alpha-2 destination country (e.g. 'TR') used to verify SHY-YOLCU Art. 2 scope. */
+  readonly destinationCountry?: string;
+  /** Optional flag indicating whether the operating carrier is licensed in Türkiye (required for inbound international flights to Türkiye). */
+  readonly operatingCarrierIsTurkish?: boolean;
   readonly distanceKm: number;
   readonly arrivalDelayMinutes: number;
-  /** Expected departure delay in minutes (used for Art. 6 / Art. 9 duty of care; if omitted on delays, arrivalDelayMinutes is used as an estimate). */
+  /** Expected departure delay in minutes (used for Art. 7 / Art. 10 duty of care; if omitted on delays, arrivalDelayMinutes is used as an estimate). */
   readonly departureDelayMinutes?: number;
   readonly disruptionType: DisruptionType;
   readonly noticeDaysBeforeDeparture?: number;
   readonly extraordinaryCircumstances?: boolean;
   readonly rerouted?: boolean;
-  /** Minutes earlier than original scheduled departure when rerouted (used for Art. 5(1)(c)(ii)-(iii) exemptions). */
+  /** Minutes earlier than original scheduled departure when rerouted (used for Art. 6(1)(c) exemptions). */
   readonly reroutedDepartureEarlierMinutes?: number;
 }
 
 export interface ShyYolcuEvaluation {
-  readonly regime: "TR-SHY-YOLCU";
+  readonly regime: "TR-SHY-YOLCU" | "none";
+  readonly inScope: boolean | "unknown";
   readonly flightType: ShyFlightType;
   readonly distanceBand: "domestic" | "<=1500km" | "1500-3500km" | ">3500km";
   readonly eligible: boolean;
+  readonly eligibilityStatus: EligibilityStatus;
+  readonly assumptions: readonly string[];
+  readonly missingInputs: readonly string[];
   readonly currency: "EUR";
   readonly settlementNote: string;
   readonly baseAmountEur: number;
@@ -169,6 +183,9 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
       alternativeRegime: null,
       inScope: false,
       eligible: false,
+      eligibilityStatus: "ineligible",
+      assumptions: [],
+      missingInputs: [],
       currency: null,
       baseAmount: 0,
       amount: 0,
@@ -238,7 +255,13 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
     refundOrReroutingOption,
     thresholdMinutes: dutyThresholdMin,
     notes: isCareTriggered
-      ? `Art. 6 / Art. 9 duty of care applies (even during extraordinary circumstances)${careSourceNote}.${refundOrReroutingOption ? " Art. 8 right to refund or rerouting also applies." : ""}`
+      ? `Art. 6 / Art. 9 duty of care applies (even during extraordinary circumstances)${careSourceNote}.${
+          refundOrReroutingOption
+            ? input.disruptionType === "delay"
+              ? " Art. 6(1)(iii) / Art. 8(1)(a) right to ticket reimbursement (plus return flight if applicable) applies at >=5h departure delay when the passenger opts not to travel."
+              : " Art. 8 right to choice of refund or rerouting also applies."
+            : ""
+        }`
       : `Art. 6 / Art. 9 duty of care triggers once expected departure delay reaches ${dutyThresholdMin} minutes (${dutyThresholdMin / 60}h) for this distance band${careSourceNote}.`,
   };
 
@@ -247,7 +270,22 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
       ? "Regulation (EC) No 261/2004, Articles 4, 5, 6, 7, 8 & 9; CJEU Joined Cases C-402/07 & C-432/07 (Sturgeon)"
       : "UK261 — Air Passenger Rights and Air Travel Organisers' Licensing (Amendment) (EU Exit) Regulations 2019 (SI 2019/278), Articles 4-9";
 
+  const missingInputs: string[] = [];
+  const assumptions: string[] = [
+    "Assumes a confirmed reservation, timely check-in (Art. 3(2)), publicly available fare (Art. 3(3)), and no prior third-country compensation/benefits under Art. 3(1)(b).",
+  ];
+  if (
+    input.disruptionType !== "denied-boarding" &&
+    input.extraordinaryCircumstances === undefined
+  ) {
+    missingInputs.push("extraordinaryCircumstances");
+    assumptions.push(
+      "extraordinaryCircumstances was omitted; result assumes no proven extraordinary circumstances exemption (Art. 5(3)).",
+    );
+  }
+
   let eligible = false;
+  let eligibilityStatus: EligibilityStatus = "ineligible";
   let amount = 0;
   let reductionApplied = false;
   let reductionReason: string | null = null;
@@ -255,6 +293,10 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
 
   if (input.disruptionType === "denied-boarding") {
     eligible = true;
+    eligibilityStatus = "conditional";
+    assumptions.push(
+      "Assumes involuntary denied boarding without reasonable grounds (health, safety, security, or inadequate travel documents under Art. 2(j)/Art. 4).",
+    );
     amount = baseAmount;
     if (rerouted && input.arrivalDelayMinutes <= rerouteReductionCapMin) {
       amount = baseAmount / 2;
@@ -265,55 +307,95 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
       "Eligible under Art. 4(3) for involuntary denied boarding. Extraordinary circumstances do not exempt involuntary denied boarding compensation.";
   } else if (extraordinary) {
     eligible = false;
+    eligibilityStatus = "ineligible";
     amount = 0;
     reason =
       "Not eligible for cash compensation because extraordinary circumstances apply (Art. 5(3)). Statutory duty of care (Art. 9) and refund/rerouting rights (Art. 8) remain unaffected.";
   } else if (input.disruptionType === "delay") {
     if (input.arrivalDelayMinutes >= 180) {
       eligible = true;
+      eligibilityStatus = missingInputs.length > 0 ? "conditional" : "eligible";
       amount = baseAmount;
-      if (distanceBand === ">3500km" && input.arrivalDelayMinutes < 240) {
+      // Art. 7(2)(c) "does not exceed four hours" applied mutatis mutandis under Sturgeon/Nelson -> <= 240 min
+      if (distanceBand === ">3500km" && input.arrivalDelayMinutes <= 240) {
         amount = baseAmount / 2;
         reductionApplied = true;
         reductionReason =
-          "50% reduction applies under Art. 7(2)(c) / Sturgeon for >3,500 km non-intra-EU flights with arrival delay between 3 hours and under 4 hours.";
+          "50% reduction applies under Art. 7(2)(c) / Sturgeon for >3,500 km non-intra-EU flights with arrival delay between 3 and 4 hours (<= 240 min).";
       }
       reason = `Eligible for long-delay compensation because arrival delay (${input.arrivalDelayMinutes} min) is at least 180 minutes (3 hours).`;
     } else {
       eligible = false;
+      eligibilityStatus = "ineligible";
       amount = 0;
       reason = `Not eligible for cash compensation because arrival delay (${input.arrivalDelayMinutes} min) is below the 180-minute (3-hour) threshold.`;
     }
   } else {
     // cancellation
     const notice = input.noticeDaysBeforeDeparture;
-    const departEarlierMin = input.reroutedDepartureEarlierMinutes ?? 0;
+    const departEarlierMin = input.reroutedDepartureEarlierMinutes;
+    if (notice === undefined) {
+      missingInputs.push("noticeDaysBeforeDeparture");
+      assumptions.push(
+        "noticeDaysBeforeDeparture was omitted; assumes cancellation notice was under 14 days.",
+      );
+    }
     if (notice !== undefined && notice >= 14) {
       eligible = false;
+      eligibilityStatus = "ineligible";
       amount = 0;
       reason = `Not eligible for cash compensation because cancellation notice (${notice} days) was given at least 14 days before scheduled departure (Art. 5(1)(c)(i)).`;
     } else if (
       rerouted &&
       notice !== undefined &&
       notice >= 7 &&
+      input.arrivalDelayMinutes < 240 &&
+      departEarlierMin === undefined
+    ) {
+      missingInputs.push("reroutedDepartureEarlierMinutes");
+      eligible = false;
+      eligibilityStatus = "unknown";
+      amount = 0;
+      reason = `Cannot determine Art. 5(1)(c)(ii) exemption without reroutedDepartureEarlierMinutes: notice was ${notice} days (7–13 days) and rerouted arrival delay (${input.arrivalDelayMinutes} min) is <4h; provide how many minutes earlier the rerouted flight departed (exempt if <=120 min).`;
+    } else if (
+      rerouted &&
+      notice !== undefined &&
+      notice < 7 &&
+      input.arrivalDelayMinutes < 120 &&
+      departEarlierMin === undefined
+    ) {
+      missingInputs.push("reroutedDepartureEarlierMinutes");
+      eligible = false;
+      eligibilityStatus = "unknown";
+      amount = 0;
+      reason = `Cannot determine Art. 5(1)(c)(iii) exemption without reroutedDepartureEarlierMinutes: notice was ${notice} days (<7 days) and rerouted arrival delay (${input.arrivalDelayMinutes} min) is <2h; provide how many minutes earlier the rerouted flight departed (exempt if <=60 min).`;
+    } else if (
+      rerouted &&
+      notice !== undefined &&
+      notice >= 7 &&
+      departEarlierMin !== undefined &&
       departEarlierMin <= 120 &&
       input.arrivalDelayMinutes < 240
     ) {
       eligible = false;
+      eligibilityStatus = "ineligible";
       amount = 0;
       reason = `Not eligible for cash compensation under Art. 5(1)(c)(ii): notice was ${notice} days (7–13 days) and rerouting departed <=2h earlier (${departEarlierMin} min) and arrived <4h later (${input.arrivalDelayMinutes} min).`;
     } else if (
       rerouted &&
       notice !== undefined &&
       notice < 7 &&
+      departEarlierMin !== undefined &&
       departEarlierMin <= 60 &&
       input.arrivalDelayMinutes < 120
     ) {
       eligible = false;
+      eligibilityStatus = "ineligible";
       amount = 0;
       reason = `Not eligible for cash compensation under Art. 5(1)(c)(iii): notice was ${notice} days (<7 days) and rerouting departed <=1h earlier (${departEarlierMin} min) and arrived <2h later (${input.arrivalDelayMinutes} min).`;
     } else {
       eligible = true;
+      eligibilityStatus = missingInputs.length > 0 ? "conditional" : "eligible";
       amount = baseAmount;
       if (rerouted && input.arrivalDelayMinutes <= rerouteReductionCapMin) {
         amount = baseAmount / 2;
@@ -336,6 +418,9 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
     alternativeRegime,
     inScope: true,
     eligible,
+    eligibilityStatus,
+    assumptions,
+    missingInputs,
     currency,
     baseAmount,
     amount,
@@ -387,7 +472,98 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
       : distanceBand === "1500-3500km"
         ? 180
         : 240; // SHY-YOLCU Art. 7 distance thresholds (2h / 3h / 4h)
+
+  // Verify SHY-YOLCU Art. 2 territorial & operating-carrier scope when route/carrier inputs are provided.
+  const origin = input.originCountry ? normalizeCountry(input.originCountry) : undefined;
+  const destination = input.destinationCountry ? normalizeCountry(input.destinationCountry) : undefined;
+  const missingInputs: string[] = [];
+  const assumptions: string[] = [
+    "Assumes a confirmed reservation and timely check-in (SHY-YOLCU Art. 2(2)).",
+  ];
+
+  let inScope: boolean | "unknown" = "unknown";
+  if (input.flightType === "domestic") {
+    if ((origin && origin !== "TR") || (destination && destination !== "TR")) {
+      inScope = false;
+    } else {
+      inScope = true;
+    }
+  } else if (origin === "TR") {
+    inScope = true;
+  } else if (destination === "TR") {
+    if (input.operatingCarrierIsTurkish === true) {
+      inScope = true;
+    } else if (input.operatingCarrierIsTurkish === false) {
+      inScope = false;
+    } else {
+      inScope = "unknown";
+      missingInputs.push("operatingCarrierIsTurkish");
+      assumptions.push(
+        "operatingCarrierIsTurkish was omitted for an inbound flight to Türkiye; SHY-YOLCU Art. 2 covers inbound international flights only when operated by a Turkish-licensed carrier.",
+      );
+    }
+  } else if (origin !== undefined && destination !== undefined) {
+    inScope = false;
+  } else {
+    inScope = "unknown";
+    if (!origin) missingInputs.push("originCountry");
+    if (!destination) missingInputs.push("destinationCountry");
+    assumptions.push(
+      "originCountry/destinationCountry were omitted; SHY-YOLCU Art. 2 requires departure from Türkiye (any carrier) or arrival in Türkiye on a Turkish-licensed carrier.",
+    );
+  }
+
+  if (inScope === false) {
+    return {
+      regime: "none",
+      inScope: false,
+      flightType: input.flightType,
+      distanceBand,
+      eligible: false,
+      eligibilityStatus: "ineligible",
+      assumptions: [],
+      missingInputs: [],
+      currency: "EUR",
+      settlementNote: "Not applicable outside SHY-YOLCU scope.",
+      baseAmountEur: 0,
+      amountEur: 0,
+      formattedAmount: "€0",
+      reductionApplied: false,
+      reductionReason: null,
+      reason:
+        "Outside SHY-YOLCU Art. 2 scope: flight neither departs a Turkish airport nor arrives in Türkiye on a Turkish-licensed operating carrier.",
+      dutyOfCare: {
+        refreshments: false,
+        mealsAndRefreshments: false,
+        communications: false,
+        hotelIfOvernight: false,
+        refundOrReroutingOption: false,
+        thresholdMinutes: careThresholdMin,
+        notes: "SHY-YOLCU does not apply to this itinerary.",
+      },
+      legalCitation: "SHGM Regulation on Air Passenger Rights (SHY-YOLCU), Art. 2",
+      disclaimer: DISCLAIMER,
+    };
+  }
+
+  if (
+    input.disruptionType !== "denied-boarding" &&
+    input.extraordinaryCircumstances === undefined
+  ) {
+    missingInputs.push("extraordinaryCircumstances");
+    assumptions.push(
+      "extraordinaryCircumstances was omitted; result assumes no force majeure exemption.",
+    );
+  }
+  if (input.disruptionType === "delay") {
+    assumptions.push(
+      "RG-10/12/2024-32748 Art. 7(3) applies specifically to technical or operational delays >= 3 hours at the final destination.",
+    );
+  }
+
   const careDelayMin = input.departureDelayMinutes ?? input.arrivalDelayMinutes;
+  const careUsedEstimate =
+    input.disruptionType === "delay" && input.departureDelayMinutes === undefined;
   const careTriggered =
     input.disruptionType === "cancellation" ||
     input.disruptionType === "denied-boarding" ||
@@ -396,29 +572,39 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
     input.disruptionType === "cancellation" ||
     input.disruptionType === "denied-boarding" ||
     (careTriggered && careDelayMin >= 180);
+  const techOp3hArt9 =
+    input.disruptionType === "delay" && !extraordinary && input.arrivalDelayMinutes >= 180;
   const refundOrReroutingOption =
     input.disruptionType === "cancellation" ||
     input.disruptionType === "denied-boarding" ||
-    careDelayMin >= 300;
+    careDelayMin >= 300 ||
+    techOp3hArt9;
   const careThresholdHrs = careThresholdMin / 60;
+  const careSourceNote = careUsedEstimate
+    ? " (estimated from arrivalDelayMinutes because departureDelayMinutes was omitted; Art. 7 care triggers on expected departure delay)"
+    : "";
 
   const dutyOfCare: DutyOfCareInfo = {
     refreshments: careTriggered,
     mealsAndRefreshments: mealsTriggered,
     communications: careTriggered,
-    hotelIfOvernight: refundOrReroutingOption,
+    hotelIfOvernight: careTriggered,
     refundOrReroutingOption,
     thresholdMinutes: careThresholdMin,
-    notes: refundOrReroutingOption
-      ? "SHY-YOLCU Art. 7/10 care & Art. 9 refund/rerouting apply: beverages, meal appropriate to time of day, extra beverages & snacks (for >=5h delays), 2 free communications, hotel + airport transfer if an overnight stay is required, and refund or rerouting option."
-      : mealsTriggered
-        ? `SHY-YOLCU Art. 7/10 care applies (triggered at >=${careThresholdHrs}h for ${distanceBand}): beverages, meal appropriate to time of day (>=3h), and 2 free communications. Extra snacks, overnight hotel + transfer if required, and Art. 9 refund/rerouting trigger at >=5h (or upon cancellation/denied boarding).`
-        : careTriggered
-          ? `SHY-YOLCU Art. 7/10 refreshments & 2 free communications apply at >=${careThresholdHrs}h; full meals trigger at >=3h, and overnight hotel + transfer / Art. 9 refund or rerouting trigger at >=5h.`
-          : `SHY-YOLCU Art. 7/10 care triggers at >=${careThresholdHrs}h for ${distanceBand} (beverages/communications; meals at >=3h once triggered; extra snacks, overnight hotel + transfer if required, and Art. 9 refund or rerouting at >=5h).`,
+    notes:
+      input.disruptionType === "cancellation" || input.disruptionType === "denied-boarding" || careDelayMin >= 300
+        ? `SHY-YOLCU Art. 7/10 care & Art. 9 refund/rerouting apply${careSourceNote}: beverages, meal appropriate to time of day, extra beverages & snacks (for >=5h delays), 2 free communications, hotel + airport transfer if an overnight stay is required, and ${input.disruptionType === "delay" ? "Art. 7(1)(c)/Art. 9(1)(a) ticket reimbursement (plus return flight if applicable) when opting not to travel" : "Art. 9 choice of refund or rerouting"}.`
+        : techOp3hArt9
+          ? `SHY-YOLCU Art. 7/10 care (triggered at >=${careThresholdHrs}h for ${distanceBand})${careSourceNote}: beverages, meal appropriate to time of day (>=3h), 2 free communications, hotel + airport transfer if overnight; RG-10/12/2024-32748 Art. 7(3) also invokes Art. 8 & Art. 9 obligations for technical/operational arrival delays >=3h (general Art. 7(1)(c) reimbursement triggers at >=5h departure delay).`
+          : mealsTriggered
+            ? `SHY-YOLCU Art. 7/10 care applies (triggered at >=${careThresholdHrs}h for ${distanceBand})${careSourceNote}: beverages, meal appropriate to time of day (>=3h), 2 free communications, and hotel + transfer if an overnight stay is required. Extra snacks and general Art. 7(1)(c) ticket reimbursement trigger at >=5h departure delay.`
+            : careTriggered
+              ? `SHY-YOLCU Art. 7/10 refreshments, 2 free communications, and hotel + transfer if overnight apply at >=${careThresholdHrs}h${careSourceNote}; full meals trigger at >=3h, and general Art. 7(1)(c) reimbursement triggers at >=5h departure delay.`
+              : `SHY-YOLCU Art. 7/10 care triggers at >=${careThresholdHrs}h for ${distanceBand}${careSourceNote} (beverages/communications and overnight hotel + transfer if required; meals at >=3h once triggered; general Art. 7(1)(c) reimbursement at >=5h departure delay).`,
   };
 
   let eligible = false;
+  let eligibilityStatus: EligibilityStatus = "ineligible";
   let amountEur = 0;
   let reductionApplied = false;
   let reductionReason: string | null = null;
@@ -426,63 +612,104 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
 
   if (input.disruptionType === "denied-boarding") {
     eligible = true;
+    eligibilityStatus = missingInputs.length > 0 ? "conditional" : "eligible";
     amountEur = baseAmountEur;
     if (rerouted && input.arrivalDelayMinutes <= rerouteReductionCapMin) {
       amountEur = baseAmountEur / 2;
       reductionApplied = true;
-      reductionReason = `SHY-YOLCU Art. 8(3) 50% reduction applies because rerouted arrival delay (${input.arrivalDelayMinutes} min) is within ${rerouteReductionCapMin} min (${rerouteReductionCapMin / 60}h).`;
+      reductionReason = `SHY-YOLCU Art. 8(2) 50% reduction applies because rerouted arrival delay (${input.arrivalDelayMinutes} min) is within ${rerouteReductionCapMin} min (${rerouteReductionCapMin / 60}h).`;
     }
     reason = "Eligible under SHY-YOLCU Art. 5 & Art. 8 for involuntary denied boarding.";
   } else if (extraordinary) {
     eligible = false;
+    eligibilityStatus = "ineligible";
     amountEur = 0;
     reason =
       "Not eligible for cash compensation due to force majeure / extraordinary circumstances. Art. 10 duty of care and Art. 9 refund/rerouting still apply.";
   } else if (input.disruptionType === "delay") {
     if (input.arrivalDelayMinutes >= 180) {
       eligible = true;
+      eligibilityStatus = missingInputs.length > 0 ? "conditional" : "eligible";
       amountEur = baseAmountEur;
-      reason = `Eligible under SHY-YOLCU (as amended Dec 2024) because technical/operational arrival delay (${input.arrivalDelayMinutes} min) reached at least 180 minutes (3 hours).`;
+      reason = `Eligible under SHY-YOLCU Art. 7(3) (RG-10/12/2024-32748) assuming technical/operational arrival delay (${input.arrivalDelayMinutes} min >= 180 min) and in-scope route/carrier.`;
     } else {
       eligible = false;
+      eligibilityStatus = "ineligible";
       amountEur = 0;
       reason = `Not eligible for delay cash compensation because arrival delay (${input.arrivalDelayMinutes} min) is under 180 minutes (3 hours).`;
     }
   } else {
     const notice = input.noticeDaysBeforeDeparture;
-    const earlierDep = input.reroutedDepartureEarlierMinutes ?? 0;
+    const earlierDep = input.reroutedDepartureEarlierMinutes;
+    if (notice === undefined) {
+      missingInputs.push("noticeDaysBeforeDeparture");
+      assumptions.push(
+        "noticeDaysBeforeDeparture was omitted; assumes cancellation notice was under 14 days.",
+      );
+    }
     if (notice !== undefined && notice >= 14) {
       eligible = false;
+      eligibilityStatus = "ineligible";
       amountEur = 0;
-      reason = `Not eligible for cash compensation because cancellation notice (${notice} days) was at least 14 days before departure (SHY-YOLCU Art. 6(2)).`;
+      reason = `Not eligible for cash compensation because cancellation notice (${notice} days) was at least 14 days before departure (SHY-YOLCU Art. 6(1)(c)).`;
     } else if (
       notice !== undefined &&
       notice >= 7 &&
       notice < 14 &&
       rerouted &&
-      earlierDep <= 120 &&
-      input.arrivalDelayMinutes < 240
+      input.arrivalDelayMinutes < 240 &&
+      earlierDep === undefined
     ) {
+      missingInputs.push("reroutedDepartureEarlierMinutes");
       eligible = false;
+      eligibilityStatus = "unknown";
       amountEur = 0;
-      reason = `Not eligible for cash compensation under SHY-YOLCU Art. 6(2): notice was ${notice} days before departure and rerouting departed <=2h earlier (${earlierDep} min) and arrived <4h later (${input.arrivalDelayMinutes} min).`;
+      reason = `Cannot determine SHY-YOLCU Art. 6(1)(c) rerouting exemption without reroutedDepartureEarlierMinutes: notice was ${notice} days (7–13 days) and arrival delay (${input.arrivalDelayMinutes} min) is <4h; provide how many minutes earlier the rerouted flight departed (exempt if <=120 min).`;
     } else if (
       notice !== undefined &&
       notice < 7 &&
       rerouted &&
+      input.arrivalDelayMinutes < 120 &&
+      earlierDep === undefined
+    ) {
+      missingInputs.push("reroutedDepartureEarlierMinutes");
+      eligible = false;
+      eligibilityStatus = "unknown";
+      amountEur = 0;
+      reason = `Cannot determine SHY-YOLCU Art. 6(1)(c) rerouting exemption without reroutedDepartureEarlierMinutes: notice was ${notice} days (<7 days) and arrival delay (${input.arrivalDelayMinutes} min) is <2h; provide how many minutes earlier the rerouted flight departed (exempt if <=60 min).`;
+    } else if (
+      notice !== undefined &&
+      notice >= 7 &&
+      notice < 14 &&
+      rerouted &&
+      earlierDep !== undefined &&
+      earlierDep <= 120 &&
+      input.arrivalDelayMinutes < 240
+    ) {
+      eligible = false;
+      eligibilityStatus = "ineligible";
+      amountEur = 0;
+      reason = `Not eligible for cash compensation under SHY-YOLCU Art. 6(1)(c): notice was ${notice} days before departure and rerouting departed <=2h earlier (${earlierDep} min) and arrived <4h later (${input.arrivalDelayMinutes} min).`;
+    } else if (
+      notice !== undefined &&
+      notice < 7 &&
+      rerouted &&
+      earlierDep !== undefined &&
       earlierDep <= 60 &&
       input.arrivalDelayMinutes < 120
     ) {
       eligible = false;
+      eligibilityStatus = "ineligible";
       amountEur = 0;
-      reason = `Not eligible for cash compensation under SHY-YOLCU Art. 6(2): notice was ${notice} days before departure and rerouting departed <=1h earlier (${earlierDep} min) and arrived <2h later (${input.arrivalDelayMinutes} min).`;
+      reason = `Not eligible for cash compensation under SHY-YOLCU Art. 6(1)(c): notice was ${notice} days before departure and rerouting departed <=1h earlier (${earlierDep} min) and arrived <2h later (${input.arrivalDelayMinutes} min).`;
     } else {
       eligible = true;
+      eligibilityStatus = missingInputs.length > 0 ? "conditional" : "eligible";
       amountEur = baseAmountEur;
       if (rerouted && input.arrivalDelayMinutes <= rerouteReductionCapMin) {
         amountEur = baseAmountEur / 2;
         reductionApplied = true;
-        reductionReason = `SHY-YOLCU Art. 8(3) 50% reduction applies when rerouting arrives within ${rerouteReductionCapMin} min (${rerouteReductionCapMin / 60}h).`;
+        reductionReason = `SHY-YOLCU Art. 8(2) 50% reduction applies when rerouting arrives within ${rerouteReductionCapMin} min (${rerouteReductionCapMin / 60}h).`;
       }
       reason =
         notice !== undefined
@@ -493,12 +720,16 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
 
   return {
     regime: "TR-SHY-YOLCU",
+    inScope,
     flightType: input.flightType,
     distanceBand,
     eligible,
+    eligibilityStatus,
+    assumptions,
+    missingInputs,
     currency: "EUR",
     settlementNote:
-      "Paid in Turkish Lira (TRY) equivalent using the Central Bank of the Republic of Turkey (TCMB) foreign exchange selling rate on the date of payment.",
+      "Paid in Turkish Lira (TRY) equivalent using the Central Bank of the Republic of Türkiye (TCMB) foreign exchange selling rate on the date of payment.",
     baseAmountEur,
     amountEur,
     formattedAmount: `€${amountEur}`,
@@ -507,7 +738,7 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
     reason,
     dutyOfCare,
     legalCitation:
-      "SHGM Regulation on Air Passenger Rights (SHY-YOLCU), Official Gazette No. 28131 (3 Dec 2011) & Amendment Official Gazette No. 32748 (10 Dec 2024), Articles 5-10",
+      "SHGM Regulation on Air Passenger Rights (SHY-YOLCU), Official Gazette No. 28131 (3 Dec 2011) & Amendment Official Gazette No. 32748 (10 Dec 2024), Articles 2, 5-10",
     disclaimer: DISCLAIMER,
   };
 }

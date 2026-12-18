@@ -101,7 +101,7 @@ test("SHY-YOLCU uses departureDelayMinutes for care and supports Art. 6 reroutin
   assert.equal(careRes.dutyOfCare.refreshments, true);
   assert.equal(careRes.dutyOfCare.communications, true);
   assert.equal(careRes.dutyOfCare.mealsAndRefreshments, false);
-  assert.equal(careRes.dutyOfCare.hotelIfOvernight, false);
+  assert.equal(careRes.dutyOfCare.hotelIfOvernight, true);
   assert.equal(careRes.dutyOfCare.refundOrReroutingOption, false);
 
   const handle = createMcpHandler();
@@ -160,16 +160,38 @@ test("EU261 and SHY-YOLCU do NOT apply 50% rerouting reduction when rerouted is 
   assert.equal(shy.reductionApplied, false);
 });
 
-test("SHY-YOLCU Art. 6(2) exempts compensation when reroutedDepartureEarlierMinutes is omitted (defaults to 0)", () => {
+test("SHY-YOLCU returns eligibilityStatus='unknown' when reroutedDepartureEarlierMinutes is omitted inside Art. 6(1)(c) window", () => {
   const shy = evaluateShyYolcu({
     flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "DE",
     distanceKm: 1800,
     arrivalDelayMinutes: 180,
     disruptionType: "cancellation",
     noticeDaysBeforeDeparture: 10,
     rerouted: true,
+    extraordinaryCircumstances: false,
   });
   assert.equal(shy.eligible, false);
+  assert.equal(shy.eligibilityStatus, "unknown");
   assert.equal(shy.amountEur, 0);
-  assert.match(shy.reason, /Art\. 6\(2\)/);
+  assert.ok(shy.missingInputs.includes("reroutedDepartureEarlierMinutes"));
+  assert.match(shy.reason, /Art\. 6\(1\)\(c\)/);
+
+  // Providing explicit reroutedDepartureEarlierMinutes: 60 (<= 120) confirms Art. 6(1)(c) exemption
+  const shyExempt = evaluateShyYolcu({
+    flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "DE",
+    distanceKm: 1800,
+    arrivalDelayMinutes: 180,
+    disruptionType: "cancellation",
+    noticeDaysBeforeDeparture: 10,
+    rerouted: true,
+    reroutedDepartureEarlierMinutes: 60,
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(shyExempt.eligible, false);
+  assert.equal(shyExempt.eligibilityStatus, "ineligible");
+  assert.match(shyExempt.reason, /Art\. 6\(1\)\(c\)/);
 });
