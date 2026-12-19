@@ -162,13 +162,44 @@ test("GET / returns discovery index for JSON clients and HTML landing page for b
     }),
   );
   assert.ok(htmlZeroRes.headers.get("Content-Type")?.includes("application/json"));
+
+  // Social preview unfurlers (LinkedInBot, Slackbot, Twitterbot) often send Accept: */* or omit Accept.
+  const linkedinRes = await worker.fetch(
+    new Request(`${BASE}/`, {
+      method: "GET",
+      headers: {
+        Accept: "*/*",
+        "User-Agent": "LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)",
+      },
+    }),
+  );
+  assert.ok(linkedinRes.headers.get("Content-Type")?.includes("text/html"));
+  assert.equal(linkedinRes.headers.get("Vary"), "Accept, User-Agent");
+  assert.match(await linkedinRes.text(), /property="og:image" content="https:\/\/mcp\.travelkit\.dev\/og\.png"/);
+
+  const slackNoAccept = await worker.fetch(
+    new Request(`${BASE}/`, {
+      method: "GET",
+      headers: { "User-Agent": "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)" },
+    }),
+  );
+  assert.ok(slackNoAccept.headers.get("Content-Type")?.includes("text/html"));
+
+  // Explicit application/json still wins even for a bot UA.
+  const botJsonRes = await worker.fetch(
+    new Request(`${BASE}/`, {
+      method: "GET",
+      headers: { Accept: "application/json", "User-Agent": "LinkedInBot/1.0" },
+    }),
+  );
+  assert.ok(botJsonRes.headers.get("Content-Type")?.includes("application/json"));
 });
 
 test("HEAD supports /, /health, static text routes, discovery endpoints, and 404 with empty bodies", async () => {
   const headRootJson = await worker.fetch(new Request(`${BASE}/`, { method: "HEAD" }));
   assert.equal(headRootJson.status, 200);
   assert.ok(headRootJson.headers.get("Content-Type")?.includes("application/json"));
-  assert.equal(headRootJson.headers.get("Vary"), "Accept");
+  assert.equal(headRootJson.headers.get("Vary"), "Accept, User-Agent");
   assert.equal(await headRootJson.text(), "");
 
   const headRootHtml = await worker.fetch(

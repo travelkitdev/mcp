@@ -1262,11 +1262,24 @@ function parseAcceptQuality(acceptHeader: string, targetType: string): number | 
   return best;
 }
 
+const SOCIAL_PREVIEW_BOT_RE =
+  /\b(?:linkedinbot|slackbot|slack-imgproxy|twitterbot|facebookexternalhit|facebot|discordbot|whatsapp|telegrambot|embedly|iframely|pinterestbot|skypeuripreview|vkshare|redditbot|bluesky|mastodon|applebot|teamsbot|mattermost|opengraph|meta-externalagent)\b/i;
+
+function isSocialPreviewBot(request: Request): boolean {
+  const ua = request.headers.get("User-Agent") ?? "";
+  return SOCIAL_PREVIEW_BOT_RE.test(ua);
+}
+
 function prefersHtml(request: Request): boolean {
   const accept = request.headers.get("Accept") ?? "";
   const htmlQ = parseAcceptQuality(accept, "text/html");
-  if (htmlQ === null || htmlQ <= 0) return false;
+  if (htmlQ !== null && htmlQ <= 0) return false;
   const jsonQ = parseAcceptQuality(accept, "application/json");
+  if (htmlQ === null) {
+    // Social preview unfurlers (LinkedInBot, Slackbot, Twitterbot, Discordbot, etc.) often send
+    // Accept: */* or omit Accept; serve HTML OG metadata unless application/json was explicitly requested.
+    return !(jsonQ !== null && jsonQ > 0) && isSocialPreviewBot(request);
+  }
   if (jsonQ === null) return true;
   if (htmlQ !== jsonQ) return htmlQ > jsonQ;
   const lower = accept.toLowerCase();
@@ -1564,13 +1577,15 @@ async function handleRequestInner(
               "X-Frame-Options": "DENY",
               "Referrer-Policy": "strict-origin-when-cross-origin",
               Link: '<https://mcp.travelkit.dev/llms.txt>; rel="alternate"; type="text/plain"',
-              Vary: "Accept",
+              Vary: "Accept, User-Agent",
               ...CORS_HEADERS,
             },
           }),
         );
       }
-      return finalize(jsonResponse(discoveryIndex(url.origin), 200, { Vary: "Accept" }));
+      return finalize(
+        jsonResponse(discoveryIndex(url.origin), 200, { Vary: "Accept, User-Agent" }),
+      );
     }
     if (pathname === SANDBOX_PATH) {
       const accept = (request.headers.get("Accept") ?? "").toLowerCase();
