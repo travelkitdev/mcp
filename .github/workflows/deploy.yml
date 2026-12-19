@@ -56,40 +56,32 @@ jobs:
           node -e '
             const BASE = "https://mcp.travelkit.dev";
             const assert = require("node:assert/strict");
+            const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-            async function fetchJsonWithRetry(url, init, attempts = 5) {
-              let lastErr;
-              for (let i = 1; i <= attempts; i++) {
-                try {
-                  const res = await fetch(url, init);
-                  if (!res.ok) throw new Error(`${url} returned HTTP ${res.status}`);
-                  return await res.json();
-                } catch (err) {
-                  lastErr = err;
-                  if (i < attempts) await new Promise((r) => setTimeout(r, 2000));
-                }
-              }
-              throw lastErr;
+            async function fetchJson(url, init) {
+              const res = await fetch(url, { ...init, signal: AbortSignal.timeout(10_000) });
+              if (!res.ok) throw new Error(`${url} returned HTTP ${res.status}`);
+              return await res.json();
             }
 
-            (async () => {
-              const health = await fetchJsonWithRetry(`${BASE}/health`);
+            async function runChecks() {
+              const health = await fetchJson(`${BASE}/health`);
               assert.equal(health.status, "ok");
               assert.equal(health.unifiedEndpoint, `${BASE}/mcp`);
               assert.equal(health.serverCount, 6);
               assert.equal(health.toolCount, 18);
 
-              const index = await fetchJsonWithRetry(`${BASE}/index.json`);
+              const index = await fetchJson(`${BASE}/index.json`);
               assert.equal(index.unifiedEndpoint.path, "/mcp");
               assert.equal(index.endpoints.length, 6);
               assert.equal(index.rateLimit.requestsPerMinutePerIp, 180);
 
-              const card = await fetchJsonWithRetry(`${BASE}/.well-known/mcp/server-card.json`);
+              const card = await fetchJson(`${BASE}/.well-known/mcp/server-card.json`);
               assert.equal(card.endpoint, `${BASE}/mcp`);
               assert.equal(card.unified.tools.length, 18);
               assert.equal(card.servers.length, 6);
 
-              const init = await fetchJsonWithRetry(`${BASE}/mcp`, {
+              const init = await fetchJson(`${BASE}/mcp`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json", Accept: "application/json" },
                 body: JSON.stringify({
@@ -105,7 +97,7 @@ jobs:
               });
               assert.equal(init.result.serverInfo.name, "travelkit-mcp");
 
-              const tools = await fetchJsonWithRetry(`${BASE}/mcp`, {
+              const tools = await fetchJson(`${BASE}/mcp`, {
                 method: "POST",
                 headers: {
                   "Content-Type": "application/json",
@@ -121,7 +113,25 @@ jobs:
               });
               assert.equal(tools.result.tools.length, 18);
               assert.ok(tools.result.tools.every((t) => t.outputSchema?.type === "object"));
-              console.log("Post-deploy smoke checks passed: /health, /index.json, server-card.json, POST /mcp (initialize + tools/list).");
+            }
+
+            (async () => {
+              // Allow newly deployed Worker revision to propagate across Cloudflare edge PoPs.
+              await sleep(3_000);
+              const maxAttempts = 6;
+              let lastErr;
+              for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+                try {
+                  await runChecks();
+                  console.log(`Post-deploy smoke checks passed on attempt ${attempt}/${maxAttempts}: /health, /index.json, server-card.json, POST /mcp (initialize + tools/list).`);
+                  return;
+                } catch (err) {
+                  lastErr = err;
+                  console.warn(`Smoke check attempt ${attempt}/${maxAttempts} failed (${err.message}); ${attempt < maxAttempts ? "retrying in 3s..." : "giving up."}`);
+                  if (attempt < maxAttempts) await sleep(3_000);
+                }
+              }
+              throw lastErr;
             })().catch((err) => {
               console.error(err);
               process.exit(1);
