@@ -1,0 +1,181 @@
+# Publish TravelKit's 6 first-party MCP server manifests (`servers/*/server.json`) to the
+# Official MCP Registry (https://registry.modelcontextprotocol.io) under `dev.travelkit/*`.
+#
+# Prerequisites:
+#   1. All 6 `@travelkit/*` npm packages are already live on npmjs.com with matching `mcpName`.
+#   2. Cloudflare DNS apex (`@` / `travelkit.dev`) has TXT record:
+#        v=MCPv1; k=ed25519; p=<BASE64_32_BYTE_PUBLIC_KEY>
+#   3. Secret `MCP_REGISTRY_PRIVATE_KEY` (64-char hex Ed25519 private key) is set in
+#      GitHub Environment `mcp-registry` (recommended, main-only + required reviewer) or repo secrets.
+name: registry-publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Validate server.json manifests and DNS TXT record without publishing"
+        type: boolean
+        default: true
+      server:
+        description: "Which server manifest(s) to validate / publish"
+        type: choice
+        default: all
+        options:
+          - all
+          - catalog
+          - airports
+          - codes
+          - passenger-rights
+          - itinerary
+          - skills
+
+permissions:
+  contents: read
+
+concurrency:
+  group: registry-publish-mcp
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: mcp-registry
+      url: https://registry.modelcontextprotocol.io
+    steps:
+      - name: Enforce main branch
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Official MCP Registry publishes must run from main."
+            exit 1
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install mcp-publisher CLI
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" \
+            | tar -xz mcp-publisher
+          sudo mv mcp-publisher /usr/local/bin/mcp-publisher
+          mcp-publisher --version
+
+      - name: Validate server.json manifests and package.json parity
+        env:
+          TARGET_SERVER: ${{ inputs.server }}
+        run: |
+          set -euo pipefail
+          if [ "$TARGET_SERVER" = "all" ]; then
+            SERVERS=(catalog airports codes passenger-rights itinerary skills)
+          else
+            SERVERS=("$TARGET_SERVER")
+          fi
+
+          for dir in "${SERVERS[@]}"; do
+            echo "=== Validating servers/${dir}/server.json ==="
+            node -e '
+              const fs = require("node:fs");
+              const dir = process.argv[1];
+              const j = JSON.parse(fs.readFileSync(`servers/${dir}/server.json`, "utf8"));
+              const pkg = JSON.parse(fs.readFileSync(`servers/${dir}/package.json`, "utf8"));
+              if (typeof j.description !== "string" || j.description.trim().length === 0 || j.description.length > 100) {
+                throw new Error(`${dir}/server.json description must be 1..100 chars`);
+              }
+              if (!j.name || !pkg.mcpName || j.name !== pkg.mcpName) {
+                throw new Error(`${dir}/server.json name (${j.name}) !== package.json mcpName (${pkg.mcpName})`);
+              }
+              if (!j.version || !pkg.version || j.version !== pkg.version) {
+                throw new Error(`${dir}/server.json version (${j.version}) !== package.json version (${pkg.version})`);
+              }
+              if (!Array.isArray(j.packages) || j.packages.length === 0 || j.packages[0].identifier !== pkg.name || j.packages[0].version !== pkg.version) {
+                throw new Error(`${dir}/server.json packages[0] mismatch with package.json`);
+              }
+              console.log(`Parity OK: ${j.name}@${j.version} -> npm:${pkg.name}`);
+            ' "$dir"
+            mcp-publisher validate "servers/${dir}/server.json"
+          done
+
+      - name: Check travelkit.dev DNS TXT record (v=MCPv1)
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          TXT_RECORDS="$(dig +short TXT travelkit.dev || true)"
+          echo "TXT records on travelkit.dev:"
+          printf '%s\n' "$TXT_RECORDS"
+          if ! printf '%s\n' "$TXT_RECORDS" | grep -q 'v=MCPv1;'; then
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "::warning::No v=MCPv1; TXT record found on travelkit.dev yet. Add it in Cloudflare DNS before running with dry_run=false."
+            else
+              echo "::error::Missing v=MCPv1; TXT record on travelkit.dev apex DNS. Add it in Cloudflare DNS and wait for propagation before publishing."
+              exit 1
+            fi
+          else
+            echo "OK: v=MCPv1; DNS TXT record found on travelkit.dev."
+          fi
+
+      - name: Authenticate via DNS and publish to Official MCP Registry
+        if: inputs.dry_run == false
+        env:
+          MCP_REGISTRY_PRIVATE_KEY: ${{ secrets.MCP_REGISTRY_PRIVATE_KEY }}
+          TARGET_SERVER: ${{ inputs.server }}
+        run: |
+          set -euo pipefail
+          KEY_TRIMMED="$(printf '%s' "${MCP_REGISTRY_PRIVATE_KEY:-}" | tr -d '[:space:]')"
+          if [ -z "$KEY_TRIMMED" ]; then
+            echo "::error::MCP_REGISTRY_PRIVATE_KEY secret is not configured. Add the 64-char hex Ed25519 private key to the mcp-registry GitHub environment (or repo secrets)."
+            exit 1
+          fi
+
+          mcp-publisher login dns --domain travelkit.dev --private-key "$KEY_TRIMMED"
+
+          if [ "$TARGET_SERVER" = "all" ]; then
+            SERVERS=(catalog airports codes passenger-rights itinerary skills)
+          else
+            SERVERS=("$TARGET_SERVER")
+          fi
+
+          for dir in "${SERVERS[@]}"; do
+            name="$(node -p "require('./servers/${dir}/server.json').name")"
+            ver="$(node -p "require('./servers/${dir}/server.json').version")"
+            echo "=== Publishing ${name}@${ver} (servers/${dir}/server.json) ==="
+
+            # Idempotency check: skip if this exact name@version is already live on the registry.
+            existing="$(curl -fsSL "https://registry.modelcontextprotocol.io/v0/servers?search=${name}" \
+              | node -e '
+                  const fs = require("node:fs");
+                  const [targetName, targetVer] = process.argv.slice(1);
+                  const d = JSON.parse(fs.readFileSync(0, "utf8"));
+                  const list = Array.isArray(d.servers) ? d.servers : [];
+                  const hit = list.some((entry) => {
+                    const s = entry && (entry.server || entry);
+                    return s && s.name === targetName && s.version === targetVer;
+                  });
+                  process.stdout.write(hit ? "yes" : "no");
+                ' "$name" "$ver" || echo "no")"
+
+            if [ "$existing" = "yes" ]; then
+              echo "Skipping ${name}@${ver} (already published on Official MCP Registry)."
+            else
+              mcp-publisher publish "servers/${dir}/server.json"
+            fi
+          done
+
+      - name: Verify live Official MCP Registry listings
+        if: inputs.dry_run == false
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://registry.modelcontextprotocol.io/v0/servers?search=dev.travelkit" \
+            | node -e '
+                const fs = require("node:fs");
+                const d = JSON.parse(fs.readFileSync(0, "utf8"));
+                const list = Array.isArray(d.servers) ? d.servers : [];
+                const ours = list
+                  .map((e) => e && (e.server || e))
+                  .filter((s) => s && typeof s.name === "string" && s.name.startsWith("dev.travelkit/"));
+                console.log(`Found ${ours.length} dev.travelkit/* server(s) live on Official MCP Registry:`);
+                for (const s of ours) console.log(`  - ${s.name}@${s.version}`);
+              '
