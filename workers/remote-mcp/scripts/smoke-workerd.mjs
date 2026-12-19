@@ -113,7 +113,8 @@ async function main() {
     assert.equal(healthRes.status, 200);
     const health = await healthRes.json();
     assert.equal(health.status, "ok");
-    assert.equal(health.unifiedEndpoint, `${baseUrl}/mcp`);
+    // wrangler dev --local rewrites request.url host from wrangler.jsonc routes (e.g. mcp.travelkit.dev).
+    assert.match(health.unifiedEndpoint, /^https?:\/\/[^/]+\/mcp$/);
     assert.equal(health.serverCount, 6);
     assert.equal(health.toolCount, 18);
     assert.equal(health.auth, "none");
@@ -123,6 +124,7 @@ async function main() {
     assert.equal(indexRes.status, 200);
     const index = await indexRes.json();
     assert.equal(index.unifiedEndpoint.path, "/mcp");
+    assert.equal(index.unifiedEndpoint.url, health.unifiedEndpoint);
     assert.equal(index.unifiedEndpoint.tools.length, 18);
     assert.equal(index.endpoints.length, 6);
     assert.ok(index.endpoints.some((e) => e.path === "/skills"));
