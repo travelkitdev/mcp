@@ -4,6 +4,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  ERROR,
   EU261_COUNTRIES,
   TOOLS,
   createMcpHandler,
@@ -454,4 +455,138 @@ test("MCP handler and stdio binary work end to end", async () => {
   assert.equal(responses.length, 1);
   assert.equal(responses[0].result.isError, false);
   assert.equal(responses[0].result.structuredContent.regimes.length, 4);
+});
+
+test("country aliases (EL -> GR, UK -> GB), invalid ISO country rejection, and conditional verification flags", () => {
+  // EU Greece alias EL maps cleanly to GR and enters EU261 scope
+  const greece = evaluateEu261({
+    originCountry: "EL",
+    destinationCountry: "DE",
+    operatingCarrierRegion: "eu",
+    distanceKm: 1800,
+    arrivalDelayMinutes: 200,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(greece.regime, "EU261");
+  assert.equal(greece.inScope, true);
+  assert.equal(greece.eligible, true);
+  assert.equal(greece.unconditionallyEligible, true);
+  assert.equal(greece.requiresVerification, false);
+  assert.equal(greece.actionRequired, null);
+  assert.equal(greece.amount, 400);
+
+  // Conditional eligibility (missing extraordinaryCircumstances) sets requiresVerification=true and unconditionallyEligible=false
+  const conditional = evaluateEu261({
+    originCountry: "DE",
+    destinationCountry: "FR",
+    operatingCarrierRegion: "eu",
+    distanceKm: 500,
+    arrivalDelayMinutes: 210,
+    disruptionType: "delay",
+  });
+  assert.equal(conditional.eligible, true);
+  assert.equal(conditional.eligibilityStatus, "conditional");
+  assert.equal(conditional.unconditionallyEligible, false);
+  assert.equal(conditional.requiresVerification, true);
+  assert.match(conditional.actionRequired ?? "", /extraordinaryCircumstances/);
+
+  // Invalid country codes throw instead of silently returning regime: "none"
+  assert.throws(
+    () =>
+      evaluateEu261({
+        originCountry: "ZZ",
+        destinationCountry: "DE",
+        operatingCarrierRegion: "eu",
+        distanceKm: 1000,
+        arrivalDelayMinutes: 200,
+        disruptionType: "delay",
+      }),
+    /Invalid originCountry "ZZ"/,
+  );
+  assert.throws(
+    () =>
+      evaluateShyYolcu({
+        flightType: "international",
+        originCountry: "TR",
+        destinationCountry: "QQ",
+        distanceKm: 1000,
+        arrivalDelayMinutes: 200,
+        disruptionType: "delay",
+      }),
+    /Invalid destinationCountry "QQ"/,
+  );
+
+  // MCP handler returns isError: true for invalid country codes, supports case-insensitive enums,
+  // exposes outputSchema on all tools, and rejects invalid JSON-RPC id types
+  const handle = createMcpHandler();
+  const listRes = handle({ jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: META } });
+  for (const tool of listRes.result.tools) {
+    assert.equal(tool.outputSchema?.type, "object", `missing outputSchema on ${tool.name}`);
+  }
+
+  const badCountryRes = handle({
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/call",
+    params: {
+      _meta: META,
+      name: "evaluate_eu261",
+      arguments: {
+        originCountry: "ZZ",
+        destinationCountry: "DE",
+        operatingCarrierRegion: "eu",
+        distanceKm: 1000,
+        arrivalDelayMinutes: 200,
+        disruptionType: "delay",
+      },
+    },
+  });
+  assert.equal(badCountryRes.result.isError, true);
+  assert.match(badCountryRes.result.content[0].text, /Invalid originCountry "ZZ"/);
+
+  const upperEnumsRes = handle({
+    jsonrpc: "2.0",
+    id: 3,
+    method: "tools/call",
+    params: {
+      _meta: META,
+      name: "evaluate_eu261",
+      arguments: {
+        originCountry: "EL",
+        destinationCountry: "UK",
+        operatingCarrierRegion: "Non-EU",
+        distanceKm: 2400,
+        arrivalDelayMinutes: 210,
+        disruptionType: "DELAY",
+        extraordinaryCircumstances: false,
+      },
+    },
+  });
+  assert.equal(upperEnumsRes.result.isError, false);
+  assert.equal(upperEnumsRes.result.structuredContent.regime, "EU261");
+  assert.equal(upperEnumsRes.result.structuredContent.amount, 400);
+
+  const lowerRegimesRes = handle({
+    jsonrpc: "2.0",
+    id: 4,
+    method: "tools/call",
+    params: {
+      _meta: META,
+      name: "passenger_rights_summary",
+      arguments: { regimes: ["eu261", "tr-shy-yolcu"] },
+    },
+  });
+  assert.equal(lowerRegimesRes.result.isError, false);
+  assert.deepEqual(
+    lowerRegimesRes.result.structuredContent.regimes.map((r) => r.regime),
+    ["EU261", "TR-SHY-YOLCU"],
+  );
+
+  for (const badId of [{ bad: true }, true, [], Number.NaN]) {
+    const res = handle({ jsonrpc: "2.0", id: badId, method: "ping" });
+    assert.equal(res.id, null);
+    assert.equal(res.error.code, ERROR.invalidRequest);
+    assert.match(res.error.message, /"id"/);
+  }
 });

@@ -42,12 +42,33 @@ export type ServerInfo = { name: string; version: string };
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 
+const DUTY_OF_CARE_OUTPUT_SCHEMA = {
+  type: "object",
+  properties: {
+    refreshments: { type: "boolean" },
+    mealsAndRefreshments: { type: "boolean" },
+    communications: { type: "boolean" },
+    hotelIfOvernight: { type: "boolean" },
+    refundOrReroutingOption: { type: "boolean" },
+    thresholdMinutes: { type: "number" },
+    notes: { type: "string" },
+  },
+  required: [
+    "mealsAndRefreshments",
+    "communications",
+    "hotelIfOvernight",
+    "refundOrReroutingOption",
+    "thresholdMinutes",
+    "notes",
+  ],
+} as const;
+
 export const TOOLS = [
   {
     name: "evaluate_eu261",
     title: "Evaluate EU261 / UK261 compensation eligibility",
     description:
-      "Deterministic eligibility and statutory cash compensation calculator for EU261 (EC 261/2004) and UK261 (SI 2019/278). Returns structured eligibility, statutory amount (€250/€400/€600 or £220/£350/£520 including 50% rerouting reductions), duty-of-care triggers, legal citation, and an informational non-legal-advice disclaimer.",
+      "Deterministic eligibility and statutory cash compensation calculator for EU261 (EC 261/2004) and UK261 (SI 2019/278). Validates ISO 3166-1 alpha-2 country codes (including 'UK' -> 'GB' and 'EL' -> 'GR'). Returns structured eligibility, unconditionallyEligible/requiresVerification flags, statutory amount (€250/€400/€600 or £220/£350/£520 including 50% rerouting reductions), duty-of-care triggers, legal citation, and an informational non-legal-advice disclaimer.",
     inputSchema: {
       type: "object",
       properties: {
@@ -55,7 +76,7 @@ export const TOOLS = [
           type: "string",
           minLength: 2,
           maxLength: 2,
-          description: "Origin ISO 3166-1 alpha-2 country code, e.g. 'DE', 'GB', 'US', 'TR'",
+          description: "Origin ISO 3166-1 alpha-2 country code, e.g. 'DE', 'GB', 'GR' (or 'EL'), 'US', 'TR'",
         },
         destinationCountry: {
           type: "string",
@@ -124,13 +145,65 @@ export const TOOLS = [
       ],
       additionalProperties: false,
     },
+    outputSchema: {
+      type: "object",
+      properties: {
+        regime: { type: "string", enum: ["EU261", "UK261", "none"] },
+        alternativeRegime: { oneOf: [{ type: "string", enum: ["EU261", "UK261"] }, { type: "null" }] },
+        inScope: { type: "boolean" },
+        eligible: { type: "boolean" },
+        unconditionallyEligible: { type: "boolean" },
+        requiresVerification: { type: "boolean" },
+        eligibilityStatus: { type: "string", enum: ["eligible", "conditional", "ineligible", "unknown"] },
+        actionRequired: { type: ["string", "null"] },
+        assumptions: { type: "array", items: { type: "string" } },
+        missingInputs: { type: "array", items: { type: "string" } },
+        currency: { oneOf: [{ type: "string", enum: ["EUR", "GBP"] }, { type: "null" }] },
+        baseAmount: { type: "number" },
+        amount: { type: "number" },
+        formattedAmount: { type: "string" },
+        reductionApplied: { type: "boolean" },
+        reductionReason: { type: ["string", "null"] },
+        distanceBand: {
+          type: "string",
+          enum: ["<=1500km", "1500-3500km", ">3500km", "intra-eu>1500km"],
+        },
+        reason: { type: "string" },
+        dutyOfCare: DUTY_OF_CARE_OUTPUT_SCHEMA,
+        legalCitation: { type: "string" },
+        disclaimer: { type: "string" },
+      },
+      required: [
+        "regime",
+        "alternativeRegime",
+        "inScope",
+        "eligible",
+        "unconditionallyEligible",
+        "requiresVerification",
+        "eligibilityStatus",
+        "actionRequired",
+        "assumptions",
+        "missingInputs",
+        "currency",
+        "baseAmount",
+        "amount",
+        "formattedAmount",
+        "reductionApplied",
+        "reductionReason",
+        "distanceBand",
+        "reason",
+        "dutyOfCare",
+        "legalCitation",
+        "disclaimer",
+      ],
+    },
     annotations: READ_ONLY,
   },
   {
     name: "evaluate_shy_yolcu",
     title: "Evaluate Türkiye SHY-YOLCU passenger rights",
     description:
-      "Deterministic eligibility and statutory compensation calculator for Türkiye's SHY-YOLCU air passenger rights regulation (domestic €100 flat; international <=1500km €250, 1500-3500km €400, >3500km €600 paid in TRY equivalent at TCMB rate), including Art. 2 scope verification, duty-of-care triggers and informational disclaimer.",
+      "Deterministic eligibility and statutory compensation calculator for Türkiye's SHY-YOLCU air passenger rights regulation (domestic €100 flat; international <=1500km €250, 1500-3500km €400, >3500km €600 paid in TRY equivalent at TCMB rate), including Art. 2 scope verification, unconditionallyEligible/requiresVerification flags, duty-of-care triggers and informational disclaimer.",
     inputSchema: {
       type: "object",
       properties: {
@@ -203,6 +276,60 @@ export const TOOLS = [
       required: ["flightType", "distanceKm", "arrivalDelayMinutes", "disruptionType"],
       additionalProperties: false,
     },
+    outputSchema: {
+      type: "object",
+      properties: {
+        regime: { type: "string", enum: ["TR-SHY-YOLCU", "none"] },
+        inScope: { oneOf: [{ type: "boolean" }, { type: "string", enum: ["unknown"] }] },
+        flightType: { type: "string", enum: ["domestic", "international"] },
+        distanceBand: {
+          type: "string",
+          enum: ["domestic", "<=1500km", "1500-3500km", ">3500km"],
+        },
+        eligible: { type: "boolean" },
+        unconditionallyEligible: { type: "boolean" },
+        requiresVerification: { type: "boolean" },
+        eligibilityStatus: { type: "string", enum: ["eligible", "conditional", "ineligible", "unknown"] },
+        actionRequired: { type: ["string", "null"] },
+        assumptions: { type: "array", items: { type: "string" } },
+        missingInputs: { type: "array", items: { type: "string" } },
+        currency: { type: "string", enum: ["EUR"] },
+        settlementNote: { type: "string" },
+        baseAmountEur: { type: "number" },
+        amountEur: { type: "number" },
+        formattedAmount: { type: "string" },
+        reductionApplied: { type: "boolean" },
+        reductionReason: { type: ["string", "null"] },
+        reason: { type: "string" },
+        dutyOfCare: DUTY_OF_CARE_OUTPUT_SCHEMA,
+        legalCitation: { type: "string" },
+        disclaimer: { type: "string" },
+      },
+      required: [
+        "regime",
+        "inScope",
+        "flightType",
+        "distanceBand",
+        "eligible",
+        "unconditionallyEligible",
+        "requiresVerification",
+        "eligibilityStatus",
+        "actionRequired",
+        "assumptions",
+        "missingInputs",
+        "currency",
+        "settlementNote",
+        "baseAmountEur",
+        "amountEur",
+        "formattedAmount",
+        "reductionApplied",
+        "reductionReason",
+        "reason",
+        "dutyOfCare",
+        "legalCitation",
+        "disclaimer",
+      ],
+    },
     annotations: READ_ONLY,
   },
   {
@@ -221,6 +348,54 @@ export const TOOLS = [
       },
       additionalProperties: false,
     },
+    outputSchema: {
+      type: "object",
+      properties: {
+        regimes: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              regime: { type: "string", enum: [...REGIME_IDS] },
+              name: { type: "string" },
+              jurisdiction: { type: "string" },
+              legalCitation: { type: "string" },
+              scopeSummary: { type: "string" },
+              delayCompensationThreshold: { type: "string" },
+              cancellationNoticeExemption: { type: "string" },
+              statutoryAmounts: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: { band: { type: "string" }, amount: { type: "string" } },
+                  required: ["band", "amount"],
+                },
+              },
+              reroutingReduction50Pct: { type: "string" },
+              dutyOfCare: { type: "string" },
+              extraordinaryCircumstancesExemption: { type: "string" },
+              refundTrigger: { type: "string" },
+            },
+            required: [
+              "regime",
+              "name",
+              "jurisdiction",
+              "legalCitation",
+              "scopeSummary",
+              "delayCompensationThreshold",
+              "cancellationNoticeExemption",
+              "statutoryAmounts",
+              "reroutingReduction50Pct",
+              "dutyOfCare",
+              "extraordinaryCircumstancesExemption",
+              "refundTrigger",
+            ],
+          },
+        },
+        disclaimer: { type: "string" },
+      },
+      required: ["regimes", "disclaimer"],
+    },
     annotations: READ_ONLY,
   },
 ] as const;
@@ -229,6 +404,19 @@ class ToolInputError extends Error {}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isValidJsonRpcId(value: unknown): value is Id {
+  return (
+    value === null ||
+    typeof value === "string" ||
+    (typeof value === "number" && Number.isFinite(value))
+  );
+}
+
+function matchEnum(enumValues: readonly string[], raw: string): string | undefined {
+  const lower = raw.trim().toLowerCase();
+  return enumValues.find((v) => v.toLowerCase() === lower);
 }
 
 function readArgs(
@@ -262,10 +450,15 @@ function readArgs(
       ) {
         throw new ToolInputError(`"${key}" has an invalid length`);
       }
-      if (Array.isArray(spec.enum) && !spec.enum.includes(trimmed)) {
-        throw new ToolInputError(`"${key}" must be one of ${spec.enum.join(", ")}`);
+      if (Array.isArray(spec.enum)) {
+        const matched = matchEnum(spec.enum as readonly string[], trimmed);
+        if (!matched) {
+          throw new ToolInputError(`"${key}" must be one of ${spec.enum.join(", ")}`);
+        }
+        out[key] = matched;
+      } else {
+        out[key] = trimmed;
       }
-      out[key] = trimmed;
     } else if (spec.type === "number") {
       if (typeof value !== "number" || !Number.isFinite(value)) {
         throw new ToolInputError(`"${key}" must be a finite number`);
@@ -283,13 +476,21 @@ function readArgs(
     } else if (spec.type === "array") {
       if (!Array.isArray(value)) throw new ToolInputError(`"${key}" must be an array`);
       const itemSpec = spec.items as { enum?: readonly string[] } | undefined;
+      const normalizedItems: string[] = [];
       for (const item of value) {
         if (typeof item !== "string") throw new ToolInputError(`"${key}" items must be strings`);
-        if (itemSpec?.enum && !itemSpec.enum.includes(item)) {
-          throw new ToolInputError(`"${key}" items must be one of ${itemSpec.enum.join(", ")}`);
+        const trimmedItem = item.trim();
+        if (itemSpec?.enum) {
+          const matched = matchEnum(itemSpec.enum, trimmedItem);
+          if (!matched) {
+            throw new ToolInputError(`"${key}" items must be one of ${itemSpec.enum.join(", ")}`);
+          }
+          normalizedItems.push(matched);
+        } else {
+          normalizedItems.push(trimmedItem);
         }
       }
-      out[key] = value;
+      out[key] = normalizedItems;
     }
   }
   return out;
@@ -302,34 +503,42 @@ function runTool(name: string, rawArgs: unknown): JsonObject {
 
   switch (tool.name) {
     case "evaluate_eu261":
-      return evaluateEu261({
-        originCountry: args.originCountry as string,
-        destinationCountry: args.destinationCountry as string,
-        operatingCarrierRegion: args.operatingCarrierRegion as CarrierRegion,
-        distanceKm: args.distanceKm as number,
-        arrivalDelayMinutes: args.arrivalDelayMinutes as number,
-        departureDelayMinutes: args.departureDelayMinutes as number | undefined,
-        disruptionType: args.disruptionType as DisruptionType,
-        noticeDaysBeforeDeparture: args.noticeDaysBeforeDeparture as number | undefined,
-        extraordinaryCircumstances: args.extraordinaryCircumstances as boolean | undefined,
-        rerouted: args.rerouted as boolean,
-        reroutedDepartureEarlierMinutes: args.reroutedDepartureEarlierMinutes as number | undefined,
-      }) as unknown as JsonObject;
+      try {
+        return evaluateEu261({
+          originCountry: args.originCountry as string,
+          destinationCountry: args.destinationCountry as string,
+          operatingCarrierRegion: args.operatingCarrierRegion as CarrierRegion,
+          distanceKm: args.distanceKm as number,
+          arrivalDelayMinutes: args.arrivalDelayMinutes as number,
+          departureDelayMinutes: args.departureDelayMinutes as number | undefined,
+          disruptionType: args.disruptionType as DisruptionType,
+          noticeDaysBeforeDeparture: args.noticeDaysBeforeDeparture as number | undefined,
+          extraordinaryCircumstances: args.extraordinaryCircumstances as boolean | undefined,
+          rerouted: args.rerouted as boolean,
+          reroutedDepartureEarlierMinutes: args.reroutedDepartureEarlierMinutes as number | undefined,
+        }) as unknown as JsonObject;
+      } catch (err) {
+        throw new ToolInputError(err instanceof Error ? err.message : String(err));
+      }
     case "evaluate_shy_yolcu":
-      return evaluateShyYolcu({
-        flightType: args.flightType as ShyFlightType,
-        originCountry: args.originCountry as string | undefined,
-        destinationCountry: args.destinationCountry as string | undefined,
-        operatingCarrierIsTurkish: args.operatingCarrierIsTurkish as boolean | undefined,
-        distanceKm: args.distanceKm as number,
-        arrivalDelayMinutes: args.arrivalDelayMinutes as number,
-        departureDelayMinutes: args.departureDelayMinutes as number | undefined,
-        disruptionType: args.disruptionType as DisruptionType,
-        noticeDaysBeforeDeparture: args.noticeDaysBeforeDeparture as number | undefined,
-        extraordinaryCircumstances: args.extraordinaryCircumstances as boolean | undefined,
-        rerouted: args.rerouted as boolean,
-        reroutedDepartureEarlierMinutes: args.reroutedDepartureEarlierMinutes as number | undefined,
-      }) as unknown as JsonObject;
+      try {
+        return evaluateShyYolcu({
+          flightType: args.flightType as ShyFlightType,
+          originCountry: args.originCountry as string | undefined,
+          destinationCountry: args.destinationCountry as string | undefined,
+          operatingCarrierIsTurkish: args.operatingCarrierIsTurkish as boolean | undefined,
+          distanceKm: args.distanceKm as number,
+          arrivalDelayMinutes: args.arrivalDelayMinutes as number,
+          departureDelayMinutes: args.departureDelayMinutes as number | undefined,
+          disruptionType: args.disruptionType as DisruptionType,
+          noticeDaysBeforeDeparture: args.noticeDaysBeforeDeparture as number | undefined,
+          extraordinaryCircumstances: args.extraordinaryCircumstances as boolean | undefined,
+          rerouted: args.rerouted as boolean,
+          reroutedDepartureEarlierMinutes: args.reroutedDepartureEarlierMinutes as number | undefined,
+        }) as unknown as JsonObject;
+      } catch (err) {
+        throw new ToolInputError(err instanceof Error ? err.message : String(err));
+      }
     case "passenger_rights_summary":
       return passengerRightsSummary(
         (args.regimes as RegimeId[] | undefined) ?? REGIME_IDS,
@@ -355,14 +564,15 @@ export function createMcpHandler(
   return function handle(message: unknown): JsonRpcResponse | null {
     if (!isObject(message) || message.jsonrpc !== "2.0" || typeof message.method !== "string") {
       const id =
-        isObject(message) && ["string", "number"].includes(typeof message.id)
-          ? (message.id as Id)
-          : null;
+        isObject(message) && "id" in message && isValidJsonRpcId(message.id) ? message.id : null;
       return fail(id, ERROR.invalidRequest, "Invalid Request");
     }
     const isNotification = !("id" in message);
     if (isNotification) return null;
-    const id = message.id as Id;
+    if (!isValidJsonRpcId(message.id)) {
+      return fail(null, ERROR.invalidRequest, 'Invalid Request: "id" must be a string, number, or null');
+    }
+    const id = message.id;
     const params = isObject(message.params) ? message.params : {};
     const meta = isObject(params._meta) ? params._meta : {};
     const requested =

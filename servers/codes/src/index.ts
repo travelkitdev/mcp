@@ -17,6 +17,23 @@ import {
 
 export * from "./data.js";
 
+export interface AcrissPartialPositions {
+  readonly category: { readonly code: string; readonly label: string } | null;
+  readonly type: { readonly code: string; readonly label: string } | null;
+  readonly transmissionDrive: {
+    readonly code: string;
+    readonly transmission: string;
+    readonly drive: string;
+    readonly label: string;
+  } | null;
+  readonly fuelAc: {
+    readonly code: string;
+    readonly fuel: string;
+    readonly airConditioning: boolean;
+    readonly label: string;
+  } | null;
+}
+
 export interface AcrissDecodeResult {
   readonly code: string;
   readonly valid: boolean;
@@ -35,6 +52,7 @@ export interface AcrissDecodeResult {
     readonly airConditioning: boolean;
     readonly label: string;
   } | null;
+  readonly partialPositions?: AcrissPartialPositions;
   readonly summary: string | null;
 }
 
@@ -108,19 +126,43 @@ export function decodeAcriss(rawCode: string): AcrissDecodeResult {
   }
 
   const valid = errors.length === 0;
+  const decodedCategory = catLabel ? { code: c1, label: catLabel } : null;
+  const decodedType = typeLabel ? { code: c2, label: typeLabel } : null;
+  const decodedTrans = transEntry ? { code: c3, ...transEntry } : null;
+  const decodedFuel = fuelEntry ? { code: c4, ...fuelEntry } : null;
+
+  if (!valid) {
+    return {
+      code,
+      valid: false,
+      errors,
+      category: null,
+      type: null,
+      transmissionDrive: null,
+      fuelAc: null,
+      partialPositions: {
+        category: decodedCategory,
+        type: decodedType,
+        transmissionDrive: decodedTrans,
+        fuelAc: decodedFuel,
+      },
+      summary: null,
+    };
+  }
+
   const summary =
-    valid && catLabel && typeLabel && transEntry && fuelEntry
+    catLabel && typeLabel && transEntry && fuelEntry
       ? `${catLabel} ${typeLabel}, ${transEntry.label}, ${fuelEntry.label}`
       : null;
 
   return {
     code,
-    valid,
+    valid: true,
     errors,
-    category: catLabel ? { code: c1, label: catLabel } : null,
-    type: typeLabel ? { code: c2, label: typeLabel } : null,
-    transmissionDrive: transEntry ? { code: c3, ...transEntry } : null,
-    fuelAc: fuelEntry ? { code: c4, ...fuelEntry } : null,
+    category: decodedCategory,
+    type: decodedType,
+    transmissionDrive: decodedTrans,
+    fuelAc: decodedFuel,
     summary,
   };
 }

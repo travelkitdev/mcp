@@ -61,7 +61,7 @@
   "scripts": {
     "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.build.json --noEmit",
-    "test": "node test/smoke.mjs",
+    "test": "node test/smoke.mjs && node --test test/*.test.mjs",
     "smoke": "node test/smoke.mjs",
     "prepack": "node scripts/prepack.mjs",
     "prepublishOnly": "pnpm run build && pnpm run test"

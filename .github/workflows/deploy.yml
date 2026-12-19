@@ -50,3 +50,80 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm run deploy:worker
+
+      - name: Post-deploy HTTP smoke checks (mcp.travelkit.dev)
+        run: |
+          node -e '
+            const BASE = "https://mcp.travelkit.dev";
+            const assert = require("node:assert/strict");
+
+            async function fetchJsonWithRetry(url, init, attempts = 5) {
+              let lastErr;
+              for (let i = 1; i <= attempts; i++) {
+                try {
+                  const res = await fetch(url, init);
+                  if (!res.ok) throw new Error(`${url} returned HTTP ${res.status}`);
+                  return await res.json();
+                } catch (err) {
+                  lastErr = err;
+                  if (i < attempts) await new Promise((r) => setTimeout(r, 2000));
+                }
+              }
+              throw lastErr;
+            }
+
+            (async () => {
+              const health = await fetchJsonWithRetry(`${BASE}/health`);
+              assert.equal(health.status, "ok");
+              assert.equal(health.unifiedEndpoint, `${BASE}/mcp`);
+              assert.equal(health.serverCount, 6);
+              assert.equal(health.toolCount, 18);
+
+              const index = await fetchJsonWithRetry(`${BASE}/index.json`);
+              assert.equal(index.unifiedEndpoint.path, "/mcp");
+              assert.equal(index.endpoints.length, 6);
+              assert.equal(index.rateLimit.requestsPerMinutePerIp, 180);
+
+              const card = await fetchJsonWithRetry(`${BASE}/.well-known/mcp/server-card.json`);
+              assert.equal(card.endpoint, `${BASE}/mcp`);
+              assert.equal(card.unified.tools.length, 18);
+              assert.equal(card.servers.length, 6);
+
+              const init = await fetchJsonWithRetry(`${BASE}/mcp`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Accept: "application/json" },
+                body: JSON.stringify({
+                  jsonrpc: "2.0",
+                  id: "smoke-init",
+                  method: "initialize",
+                  params: {
+                    protocolVersion: "2025-11-25",
+                    capabilities: {},
+                    clientInfo: { name: "deploy-smoke", version: "1.0" },
+                  },
+                }),
+              });
+              assert.equal(init.result.serverInfo.name, "travelkit-mcp");
+
+              const tools = await fetchJsonWithRetry(`${BASE}/mcp`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Accept: "application/json",
+                  "MCP-Protocol-Version": "2026-07-28",
+                },
+                body: JSON.stringify({
+                  jsonrpc: "2.0",
+                  id: "smoke-tools",
+                  method: "tools/list",
+                  params: {},
+                }),
+              });
+              assert.equal(tools.result.tools.length, 18);
+              assert.ok(tools.result.tools.every((t) => t.outputSchema?.type === "object"));
+              console.log("Post-deploy smoke checks passed: /health, /index.json, server-card.json, POST /mcp (initialize + tools/list).");
+            })().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

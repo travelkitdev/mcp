@@ -6,6 +6,7 @@
 import {
   DISCLAIMER,
   EU261_COUNTRIES,
+  ISO_3166_ALPHA2_COUNTRIES,
   REGIME_COMPARISONS,
   REGIME_IDS,
   UK_COUNTRIES,
@@ -52,7 +53,10 @@ export interface Eu261Evaluation {
   readonly alternativeRegime: "EU261" | "UK261" | null;
   readonly inScope: boolean;
   readonly eligible: boolean;
+  readonly unconditionallyEligible: boolean;
+  readonly requiresVerification: boolean;
   readonly eligibilityStatus: EligibilityStatus;
+  readonly actionRequired: string | null;
   readonly assumptions: readonly string[];
   readonly missingInputs: readonly string[];
   readonly currency: "EUR" | "GBP" | null;
@@ -94,7 +98,10 @@ export interface ShyYolcuEvaluation {
   readonly flightType: ShyFlightType;
   readonly distanceBand: "domestic" | "<=1500km" | "1500-3500km" | ">3500km";
   readonly eligible: boolean;
+  readonly unconditionallyEligible: boolean;
+  readonly requiresVerification: boolean;
   readonly eligibilityStatus: EligibilityStatus;
+  readonly actionRequired: string | null;
   readonly assumptions: readonly string[];
   readonly missingInputs: readonly string[];
   readonly currency: "EUR";
@@ -115,9 +122,46 @@ export interface PassengerRightsSummaryResult {
   readonly disclaimer: string;
 }
 
-function normalizeCountry(code: string): string {
+function normalizeCountry(code: string, fieldName: string): string {
   const c = code.trim().toUpperCase();
-  return c === "UK" ? "GB" : c;
+  const mapped = c === "UK" ? "GB" : c === "EL" ? "GR" : c;
+  if (!ISO_3166_ALPHA2_COUNTRIES.has(mapped)) {
+    throw new Error(
+      `Invalid ${fieldName} "${code}": must be a valid ISO 3166-1 alpha-2 country code (e.g. 'DE', 'FR', 'GB', 'GR', 'TR', 'US'; aliases 'UK' and 'EL' are also accepted).`,
+    );
+  }
+  return mapped;
+}
+
+function buildVerificationFlags(
+  eligible: boolean,
+  eligibilityStatus: EligibilityStatus,
+  missingInputs: readonly string[],
+): {
+  unconditionallyEligible: boolean;
+  requiresVerification: boolean;
+  actionRequired: string | null;
+} {
+  const unconditionallyEligible =
+    eligible && eligibilityStatus === "eligible" && missingInputs.length === 0;
+  const requiresVerification =
+    eligibilityStatus === "conditional" ||
+    eligibilityStatus === "unknown" ||
+    missingInputs.length > 0;
+
+  let actionRequired: string | null = null;
+  if (requiresVerification) {
+    if (eligibilityStatus === "unknown") {
+      actionRequired = `Cannot determine eligibility until missing inputs are provided: ${missingInputs.join(", ")}.`;
+    } else if (missingInputs.length > 0) {
+      actionRequired = `Conditional eligibility — do not confirm payout without verifying missing inputs (${missingInputs.join(", ")}) and the stated assumptions.`;
+    } else {
+      actionRequired =
+        "Conditional eligibility — do not confirm unconditional payout without verifying the stated statutory assumptions (e.g. involuntary denied boarding without reasonable grounds, confirmed reservation, and timely check-in).";
+    }
+  }
+
+  return { unconditionallyEligible, requiresVerification, actionRequired };
 }
 
 /**
@@ -125,8 +169,8 @@ function normalizeCountry(code: string): string {
  * 50% rerouting reductions, and duty-of-care triggers.
  */
 export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
-  const origin = normalizeCountry(input.originCountry);
-  const destination = normalizeCountry(input.destinationCountry);
+  const origin = normalizeCountry(input.originCountry, "originCountry");
+  const destination = normalizeCountry(input.destinationCountry, "destinationCountry");
   const carrier = input.operatingCarrierRegion;
   const extraordinary = input.extraordinaryCircumstances ?? false;
   const rerouted = input.rerouted ?? false;
@@ -183,7 +227,10 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
       alternativeRegime: null,
       inScope: false,
       eligible: false,
+      unconditionallyEligible: false,
+      requiresVerification: false,
       eligibilityStatus: "ineligible",
+      actionRequired: null,
       assumptions: [],
       missingInputs: [],
       currency: null,
@@ -413,11 +460,14 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
     }
   }
 
+  const verificationFlags = buildVerificationFlags(eligible, eligibilityStatus, missingInputs);
+
   return {
     regime,
     alternativeRegime,
     inScope: true,
     eligible,
+    ...verificationFlags,
     eligibilityStatus,
     assumptions,
     missingInputs,
@@ -474,8 +524,12 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
         : 240; // SHY-YOLCU Art. 7 distance thresholds (2h / 3h / 4h)
 
   // Verify SHY-YOLCU Art. 2 territorial & operating-carrier scope when route/carrier inputs are provided.
-  const origin = input.originCountry ? normalizeCountry(input.originCountry) : undefined;
-  const destination = input.destinationCountry ? normalizeCountry(input.destinationCountry) : undefined;
+  const origin = input.originCountry
+    ? normalizeCountry(input.originCountry, "originCountry")
+    : undefined;
+  const destination = input.destinationCountry
+    ? normalizeCountry(input.destinationCountry, "destinationCountry")
+    : undefined;
   const missingInputs: string[] = [];
   const assumptions: string[] = [
     "Assumes a confirmed reservation and timely check-in (SHY-YOLCU Art. 2(2)).",
@@ -520,7 +574,10 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
       flightType: input.flightType,
       distanceBand,
       eligible: false,
+      unconditionallyEligible: false,
+      requiresVerification: false,
       eligibilityStatus: "ineligible",
+      actionRequired: null,
       assumptions: [],
       missingInputs: [],
       currency: "EUR",
@@ -718,12 +775,15 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
     }
   }
 
+  const verificationFlags = buildVerificationFlags(eligible, eligibilityStatus, missingInputs);
+
   return {
     regime: "TR-SHY-YOLCU",
     inScope,
     flightType: input.flightType,
     distanceBand,
     eligible,
+    ...verificationFlags,
     eligibilityStatus,
     assumptions,
     missingInputs,

@@ -5,8 +5,8 @@
  *
  * Routes:
  *   GET/HEAD /                                 -> HTML landing page (Accept: text/html) or JSON discovery index
- *   GET/HEAD /health                           -> Always JSON discovery & health index
- *   GET/HEAD /index.json                       -> Always JSON discovery & health index
+ *   GET/HEAD /health                           -> Slim operational health JSON
+ *   GET/HEAD /index.json                       -> Full JSON discovery index (endpoints, rateLimit, usageGuidance, selfHost)
  *   GET/HEAD /.well-known/mcp/server-card.json -> Well-known MCP Server Card
  *   GET/HEAD /.well-known/openai-apps-challenge -> Optional OpenAI ChatGPT Apps domain verification token (env.OPENAI_APPS_CHALLENGE)
  *   GET/HEAD /llms.txt                         -> Machine-readable LLM discovery guide
@@ -223,12 +223,13 @@ function createUnifiedMcpHandler(): JsonRpcHandler {
   return function handle(message: unknown): unknown | null {
     if (!isObject(message) || message.jsonrpc !== "2.0" || typeof message.method !== "string") {
       const id =
-        isObject(message) && (typeof message.id === "string" || typeof message.id === "number")
-          ? message.id
-          : null;
+        isObject(message) && "id" in message && isValidJsonRpcId(message.id) ? message.id : null;
       return fail(id, -32600, "Invalid Request");
     }
     if (!("id" in message)) return null;
+    if (!isValidJsonRpcId(message.id)) {
+      return fail(null, -32600, 'Invalid Request: "id" must be a string, number, or null');
+    }
 
     const id = message.id;
     const params = isObject(message.params) ? message.params : {};
@@ -353,6 +354,21 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function isValidJsonRpcId(value: unknown): value is string | number | null {
+  return (
+    value === null ||
+    typeof value === "string" ||
+    (typeof value === "number" && Number.isFinite(value))
+  );
+}
+
+function hasJsonContentType(request: Request): boolean {
+  const contentType = request.headers.get("Content-Type");
+  if (!contentType) return false;
+  const mediaType = contentType.split(";")[0]?.trim().toLowerCase();
+  return mediaType === "application/json";
+}
+
 function resolveNegotiatedVersion(rawMessage: unknown, headerVersion: string | null): string {
   if (isObject(rawMessage)) {
     const params = isObject(rawMessage.params) ? rawMessage.params : null;
@@ -399,6 +415,9 @@ function dispatchOne(
   const handle = route.createHandler();
 
   if (!isObject(rawMessage) || typeof rawMessage.method !== "string") {
+    return handle(rawMessage);
+  }
+  if ("id" in rawMessage && !isValidJsonRpcId(rawMessage.id)) {
     return handle(rawMessage);
   }
 
@@ -459,15 +478,43 @@ function dispatchOne(
   return handle(rawMessage);
 }
 
+function healthPayload(origin: string) {
+  return {
+    name: "TravelKit Remote MCP",
+    status: "ok",
+    version: UNIFIED_SERVER_INFO.version,
+    transport: "streamable-http",
+    unifiedEndpoint: `${origin}${UNIFIED_ROUTE.path}`,
+    serverCount: SERVER_ROUTES.length,
+    toolCount: UNIFIED_TOOLS.length,
+    auth: "none",
+    readOnly: true,
+  };
+}
+
 function discoveryIndex(origin: string) {
   return {
     name: "TravelKit Remote MCP",
     status: "ok",
+    version: UNIFIED_SERVER_INFO.version,
     transport: "streamable-http",
     protocolVersions: [...SUPPORTED_VERSIONS],
     auth: "none",
     readOnly: true,
     baseUrl: origin,
+    rateLimit: {
+      requestsPerMinutePerIp: RATE_LIMIT_MAX_REQUESTS,
+    },
+    usageGuidance: {
+      unified: `Use ${origin}${UNIFIED_ROUTE.path} (${UNIFIED_TOOLS.length} tools + 50 skills) for IDEs, connectors, and exploration behind one URL.`,
+      modular: `Use individual modular endpoints (${SERVER_ROUTES.map((r) => r.path).join(", ")}; 2-4 tools each) for production agents to minimize tool-definition context-window overhead.`,
+    },
+    selfHost: {
+      runtime: "Node.js >= 22.0.0",
+      command: "npx -y @travelkit/<package>",
+      packages: SERVER_ROUTES.map((r) => r.packageName),
+      repository: "https://github.com/travelkitdev/mcp",
+    },
     unifiedEndpoint: {
       path: UNIFIED_ROUTE.path,
       url: `${origin}${UNIFIED_ROUTE.path}`,
@@ -558,8 +605,16 @@ function serverCard(origin: string) {
   };
 }
 
+const BRAND_LOGO_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28" fill="none" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0f766e" /><path d="M15 20h34v6H35v22h-6V26H15v-6z" fill="#ffffff" /><circle cx="46" cy="43" r="5" fill="#5eead4" /></svg>';
+
+const BRAND_FAVICON_DATA_URI =
+  "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%20width%3D'64'%20height%3D'64'%20fill%3D'none'%3E%3Crect%20width%3D'64'%20height%3D'64'%20rx%3D'14'%20fill%3D'%230f766e'%2F%3E%3Cpath%20d%3D'M15%2020h34v6H35v22h-6V26H15v-6z'%20fill%3D'%23ffffff'%2F%3E%3Ccircle%20cx%3D'46'%20cy%3D'43'%20r%3D'5'%20fill%3D'%235eead4'%2F%3E%3C%2Fsvg%3E";
+
 function renderLandingHtml(origin: string): string {
   const canonicalOrigin = "https://mcp.travelkit.dev";
+  const ogImageUrl = "https://travelkit.dev/opengraph-image";
+  const unifiedUrl = `${origin}${UNIFIED_ROUTE.path}`;
   const pageTitle = "TravelKit Remote MCP — Free Keyless Travel MCP Servers";
   const pageDesc =
     "Unified TravelKit MCP endpoint (/mcp, 18 tools + 50 skills) and 6 modular read-only, deterministic travel MCP servers over Streamable HTTP — zero API keys, zero external network calls.";
@@ -578,39 +633,54 @@ function renderLandingHtml(origin: string): string {
       sameAs: ["https://github.com/travelkitdev"],
     },
   }).replace(/</g, "\\u003c");
-  const unifiedMcpJson = JSON.stringify(
+
+  const claudeCodeCmd = `claude mcp add --transport http travelkit ${unifiedUrl}`;
+  const cursorJson = JSON.stringify(
     {
       mcpServers: {
-        travelkit: { type: "http", url: `${origin}${UNIFIED_ROUTE.path}` },
+        travelkit: { url: unifiedUrl },
       },
     },
     null,
     2,
   );
-  const claudeCmds = [
-    `# Single unified endpoint (all ${UNIFIED_TOOLS.length} tools + 50 skills):`,
-    `claude mcp add --transport http travelkit ${origin}${UNIFIED_ROUTE.path}`,
-    "",
-    "# Or connect individual modular servers:",
-    ...SERVER_ROUTES.map(
-      (r) => `claude mcp add --transport http travelkit-${r.path.slice(1)} ${origin}${r.path}`,
-    ),
+  const vsCodeJson = JSON.stringify(
+    {
+      servers: {
+        travelkit: { type: "http", url: unifiedUrl },
+      },
+    },
+    null,
+    2,
+  );
+  const codexToml = `[mcp_servers.travelkit]\nurl = "${unifiedUrl}"`;
+  const sampleRpcCurl = [
+    `curl -sS -X POST ${unifiedUrl} \\`,
+    `  -H "Content-Type: application/json" \\`,
+    `  -H "Accept: application/json" \\`,
+    `  -H "MCP-Protocol-Version: ${MODERN_VERSION}" \\`,
+    `  -d '${JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "airport_distance", arguments: { from: "IST", to: "LHR" } },
+    })}'`,
   ].join("\n");
 
   const unifiedCard = `<article class="card card-featured">
       <div class="card-head">
-        <h2><code>POST ${escapeHtml(UNIFIED_ROUTE.path)}</code> — Unified Endpoint (Recommended)</h2>
-        <span class="pkg">${escapeHtml(UNIFIED_ROUTE.packageName)} · ${UNIFIED_TOOLS.length} tools + 50 skills</span>
+        <h3><code>POST ${escapeHtml(UNIFIED_ROUTE.path)}</code> — All ${UNIFIED_TOOLS.length} Tools + 50 Skills</h3>
+        <span class="pkg">${escapeHtml(UNIFIED_ROUTE.packageName)}</span>
       </div>
       <p>${escapeHtml(UNIFIED_ROUTE.description)}</p>
       <div class="tools">${UNIFIED_TOOLS.map((t) => `<span class="chip">${escapeHtml(t.name)}</span>`).join("")}</div>
-      <div class="url-line">Endpoint: <code>${escapeHtml(origin + UNIFIED_ROUTE.path)}</code></div>
+      <div class="url-line">Endpoint: <code>${escapeHtml(unifiedUrl)}</code></div>
     </article>`;
 
   const cards = SERVER_ROUTES.map(
     (r) => `<article class="card">
       <div class="card-head">
-        <h2><code>POST ${escapeHtml(r.path)}</code></h2>
+        <h3><code>POST ${escapeHtml(r.path)}</code></h3>
         <span class="pkg">${escapeHtml(r.packageName)}</span>
       </div>
       <p>${escapeHtml(r.description)}</p>
@@ -626,6 +696,7 @@ function renderLandingHtml(origin: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${pageTitle}</title>
   <meta name="description" content="${pageDesc}" />
+  <link rel="icon" type="image/svg+xml" href="${BRAND_FAVICON_DATA_URI}" />
   <link rel="canonical" href="${canonicalOrigin}" />
   <link rel="alternate" type="text/plain" href="${canonicalOrigin}/llms.txt" title="llms.txt" />
   <meta property="og:type" content="website" />
@@ -633,48 +704,84 @@ function renderLandingHtml(origin: string): string {
   <meta property="og:title" content="${pageTitle}" />
   <meta property="og:description" content="${pageDesc}" />
   <meta property="og:url" content="${canonicalOrigin}" />
+  <meta property="og:image" content="${ogImageUrl}" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${pageTitle}" />
   <meta name="twitter:description" content="${pageDesc}" />
+  <meta name="twitter:image" content="${ogImageUrl}" />
   <script type="application/ld+json">${jsonLd}</script>
   <style>
-    :root { color-scheme: light dark; --bg:#fff; --fg:#0f172a; --muted:#475569; --card:#f8fafc; --border:#e2e8f0; --accent:#0f766e; --code:#f1f5f9; }
+    :root { color-scheme: light dark; --bg:#ffffff; --fg:#0f172a; --muted:#475569; --card:#f8fafc; --border:#e2e8f0; --accent:#0f766e; --code:#f1f5f9; }
     @media (prefers-color-scheme: dark) {
-      :root { --bg:#0b1120; --fg:#f1f5f9; --muted:#94a3b8; --card:#111827; --border:#1f2937; --accent:#2dd4bf; --code:#0f172a; }
+      :root { --bg:#0b1220; --fg:#f1f5f9; --muted:#cbd5e1; --card:#0f172a; --border:#1e293b; --accent:#5eead4; --code:#0f172a; }
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.55; }
-    main { max-width: 960px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
-    header { margin-bottom: 2rem; }
-    .eyebrow { font-family: ui-monospace, SFMono-Regular, monospace; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin: 0 0 .5rem; }
+    body { margin: 0; font-family: Geist, Inter, -apple-system, ui-sans-serif, system-ui, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.55; }
+    .brandbar { border-bottom: 1px solid var(--border); background: var(--card); }
+    .brandbar-inner { max-width: 960px; margin: 0 auto; padding: .75rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .brand-link { display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--fg); font-weight: 600; font-size: .95rem; }
+    .brand-dev { color: var(--accent); font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace; }
+    .brand-slash { color: var(--muted); font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace; font-weight: 400; }
+    .brand-nav { display: flex; flex-wrap: wrap; gap: .9rem; font-size: .85rem; }
+    .brand-nav a { color: var(--muted); text-decoration: none; }
+    .brand-nav a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+    main { max-width: 960px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    header { margin-bottom: 1.75rem; }
+    .eyebrow { font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin: 0 0 .5rem; }
     h1 { font-size: clamp(1.75rem, 3vw, 2.35rem); margin: 0 0 .75rem; line-height: 1.2; }
-    .lead { color: var(--muted); max-width: 68ch; margin: 0 0 1.25rem; }
-    .links { display: flex; flex-wrap: wrap; gap: .75rem; font-size: .9rem; }
+    .lead { color: var(--muted); max-width: 68ch; margin: 0 0 1.1rem; }
+    .links { display: flex; flex-wrap: wrap; gap: .8rem; font-size: .88rem; }
     .links a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-    .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin: 1.5rem 0 2.5rem; }
+    .endpoint-banner { background: var(--card); border: 1px solid var(--accent); border-radius: 10px; padding: 1.15rem 1.25rem; margin: 1.25rem 0 1.5rem; }
+    .endpoint-banner-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
+    .endpoint-url { font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace; font-size: 1rem; font-weight: 600; color: var(--accent); word-break: break-all; }
+    .guidance { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: .85rem; font-size: .88rem; color: var(--muted); }
+    .guidance div { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: .75rem .9rem; }
+    .guidance strong { color: var(--fg); }
+    .qs-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-top: .85rem; }
+    .qs-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; display: flex; flex-direction: column; gap: .5rem; }
+    .qs-card h3 { margin: 0; font-size: .95rem; display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+    .qs-path { font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace; font-size: .75rem; color: var(--accent); font-weight: 400; }
+    .qs-note { margin: 0; font-size: .82rem; color: var(--muted); }
+    .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin: 1rem 0 2rem; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem; display: flex; flex-direction: column; gap: .6rem; }
-    .card-featured { border-color: var(--accent); margin: 1.25rem 0 2rem; }
+    .card-featured { border-color: var(--accent); margin: 1rem 0 1.75rem; }
     .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
-    .card h2 { margin: 0; font-size: 1rem; }
-    .pkg { font-family: ui-monospace, SFMono-Regular, monospace; font-size: .75rem; color: var(--muted); }
-    .card p { margin: 0; font-size: .9rem; color: var(--muted); }
+    .card h3 { margin: 0; font-size: .98rem; }
+    .pkg { font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace; font-size: .75rem; color: var(--muted); }
+    .card p { margin: 0; font-size: .88rem; color: var(--muted); }
     .tools { display: flex; flex-wrap: wrap; gap: .35rem; }
-    .chip { font-family: ui-monospace, SFMono-Regular, monospace; font-size: .75rem; background: var(--code); border: 1px solid var(--border); border-radius: 5px; padding: .15rem .45rem; }
+    .chip { font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace; font-size: .75rem; background: var(--code); border: 1px solid var(--border); border-radius: 5px; padding: .15rem .45rem; }
     .url-line { font-size: .78rem; color: var(--muted); word-break: break-all; margin-top: auto; padding-top: .35rem; }
     section { margin-top: 2rem; }
-    section h2 { font-size: 1.15rem; margin: 0 0 .6rem; }
-    pre { background: var(--code); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; font-size: .82rem; font-family: ui-monospace, SFMono-Regular, monospace; }
-    code { font-family: ui-monospace, SFMono-Regular, monospace; }
+    section h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+    pre { margin: 0; background: var(--code); border: 1px solid var(--border); border-radius: 8px; padding: .85rem; overflow-x: auto; font-size: .8rem; font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace; }
+    code { font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace; }
     footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); font-size: .82rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
     footer a { color: var(--accent); }
   </style>
 </head>
 <body>
+  <nav class="brandbar" aria-label="TravelKit Navigation">
+    <div class="brandbar-inner">
+      <a class="brand-link" href="https://travelkit.dev">
+        ${BRAND_LOGO_SVG}
+        <span>TravelKit<span class="brand-dev">.dev</span> <span class="brand-slash">/ mcp</span></span>
+      </a>
+      <div class="brand-nav">
+        <a href="https://travelkit.dev">Home</a>
+        <a href="https://travelkit.dev/mcp">/mcp</a>
+        <a href="https://travelkit.dev/mock">/mock</a>
+        <a href="https://travelkit.dev/status">/status</a>
+        <a href="https://github.com/travelkitdev/mcp">GitHub</a>
+      </div>
+    </div>
+  </nav>
   <main>
     <header>
-      <p class="eyebrow">TravelKit.dev · Streamable HTTP · Read-Only · Zero API Keys</p>
+      <p class="eyebrow">Streamable HTTP · Read-Only · Zero API Keys · 180 req/min per IP</p>
       <h1>TravelKit Remote MCP Host</h1>
-      <p class="lead">Six deterministic, read-only travel MCP servers hosted on Cloudflare Workers. Connect directly from Cursor, Claude Desktop, Claude Code, ChatGPT Connectors, VS Code or Codex — no signup and no API keys required.</p>
+      <p class="lead">Six deterministic, read-only travel MCP servers hosted on Cloudflare Workers. Connect directly from Claude Code, Cursor, VS Code, Codex, Claude Desktop, or ChatGPT Connectors — zero signup, zero API keys, zero outbound network calls.</p>
       <div class="links">
         <a href="https://travelkit.dev/mcp">Browse Travel MCPs</a>
         <a href="https://travelkit.dev/tools/mcp-config">Multi-MCP Config Generator</a>
@@ -685,8 +792,52 @@ function renderLandingHtml(origin: string): string {
       </div>
     </header>
 
+    <section aria-label="Unified Endpoint and Quick Start">
+      <div class="endpoint-banner">
+        <div class="endpoint-banner-top">
+          <span><strong>Unified Endpoint</strong> (<code>POST ${escapeHtml(UNIFIED_ROUTE.path)}</code>)</span>
+          <span class="pkg">Auth: None · Streamable HTTP</span>
+        </div>
+        <div class="endpoint-url">${escapeHtml(unifiedUrl)}</div>
+        <div class="guidance">
+          <div><strong>Unified <code>/mcp</code> (${UNIFIED_TOOLS.length} tools + 50 skills):</strong> Best for IDEs, Claude/ChatGPT Connectors, and interactive exploration behind a single keyless URL.</div>
+          <div><strong>Modular endpoints (2–4 tools each):</strong> Best for production agents that need minimal tool-definition context-window overhead (<code>/catalog</code>, <code>/airports</code>, <code>/codes</code>, <code>/passenger-rights</code>, <code>/itinerary</code>, <code>/skills</code>).</div>
+        </div>
+      </div>
+
+      <h2>Quick Start by Client</h2>
+      <div class="qs-grid">
+        <article class="qs-card">
+          <h3>Claude Code CLI <span class="qs-path">terminal</span></h3>
+          <pre><code>${escapeHtml(claudeCodeCmd)}</code></pre>
+        </article>
+        <article class="qs-card">
+          <h3>Cursor <span class="qs-path">.cursor/mcp.json</span></h3>
+          <pre><code>${escapeHtml(cursorJson)}</code></pre>
+        </article>
+        <article class="qs-card">
+          <h3>VS Code <span class="qs-path">.vscode/mcp.json</span></h3>
+          <pre><code>${escapeHtml(vsCodeJson)}</code></pre>
+          <p class="qs-note">VS Code uses <code>"servers"</code>. Workspace Copilot / Claude Code <code>.mcp.json</code> uses <code>"mcpServers"</code> instead.</p>
+        </article>
+        <article class="qs-card">
+          <h3>OpenAI Codex <span class="qs-path">~/.codex/config.toml</span></h3>
+          <pre><code>${escapeHtml(codexToml)}</code></pre>
+        </article>
+        <article class="qs-card">
+          <h3>Claude Desktop &amp; ChatGPT Connectors <span class="qs-path">Settings → Connectors</span></h3>
+          <p class="qs-note">Open <strong>Settings → Connectors → Add custom connector</strong>, enter <code>${escapeHtml(unifiedUrl)}</code>, and select <strong>Authentication: None</strong>.</p>
+          <p class="qs-note">Do <strong>not</strong> place remote HTTP URLs in <code>claude_desktop_config.json</code> (that file is for local <code>stdio</code> servers via <code>npx -y @travelkit/*</code> on Node.js &gt;= 22).</p>
+        </article>
+        <article class="qs-card">
+          <h3>Sample JSON-RPC Call <span class="qs-path">airport_distance (IST → LHR)</span></h3>
+          <pre><code>${escapeHtml(sampleRpcCurl)}</code></pre>
+        </article>
+      </div>
+    </section>
+
     <section aria-label="Unified TravelKit MCP Endpoint">
-      <h2>Unified Endpoint (Single URL — All ${UNIFIED_TOOLS.length} Tools + 50 Skills)</h2>
+      <h2>Unified Endpoint Tools (${UNIFIED_TOOLS.length} Tools + 50 Skills)</h2>
       ${unifiedCard}
     </section>
 
@@ -695,32 +846,47 @@ function renderLandingHtml(origin: string): string {
       <div class="grid">${cards}</div>
     </section>
 
-    <section>
-      <h2>Quick Start — Cursor / VS Code / Claude Desktop / Codex (<code>mcp.json</code>)</h2>
-      <pre><code>${escapeHtml(unifiedMcpJson)}</code></pre>
-    </section>
-
-    <section>
-      <h2>Quick Start — Claude Code CLI</h2>
-      <pre><code>${escapeHtml(claudeCmds)}</code></pre>
-    </section>
-
     <footer>
       <span>Protocols: ${escapeHtml(SUPPORTED_VERSIONS.join(", "))} · Powered by <a href="https://bobin.tech">bobin.tech</a></span>
-      <span>Health JSON: <a href="/health">/health</a> · Contact: <a href="mailto:hello@travelkit.dev">hello@travelkit.dev</a></span>
+      <span>Health: <a href="/health">/health</a> · Discovery: <a href="/index.json">/index.json</a> · Contact: <a href="mailto:hello@travelkit.dev">hello@travelkit.dev</a></span>
     </footer>
   </main>
 </body>
 </html>`;
 }
 
+function parseAcceptQuality(acceptHeader: string, targetType: string): number | null {
+  let best: number | null = null;
+  for (const rawRange of acceptHeader.split(",")) {
+    const parts = rawRange
+      .trim()
+      .toLowerCase()
+      .split(";")
+      .map((p) => p.trim());
+    if (parts[0] !== targetType) continue;
+    let q = 1;
+    for (const param of parts.slice(1)) {
+      if (param.startsWith("q=")) {
+        const parsed = Number.parseFloat(param.slice(2));
+        if (Number.isFinite(parsed)) {
+          q = Math.max(0, Math.min(1, parsed));
+        }
+      }
+    }
+    if (best === null || q > best) best = q;
+  }
+  return best;
+}
+
 function prefersHtml(request: Request): boolean {
-  const accept = (request.headers.get("Accept") ?? "").toLowerCase();
-  if (!accept.includes("text/html")) return false;
-  // Respect explicit JSON preference over HTML (e.g. "application/json, text/html;q=0.5")
-  const htmlIdx = accept.indexOf("text/html");
-  const jsonIdx = accept.indexOf("application/json");
-  return jsonIdx === -1 || htmlIdx < jsonIdx;
+  const accept = request.headers.get("Accept") ?? "";
+  const htmlQ = parseAcceptQuality(accept, "text/html");
+  if (htmlQ === null || htmlQ <= 0) return false;
+  const jsonQ = parseAcceptQuality(accept, "application/json");
+  if (jsonQ === null) return true;
+  if (htmlQ !== jsonQ) return htmlQ > jsonQ;
+  const lower = accept.toLowerCase();
+  return lower.indexOf("text/html") < lower.indexOf("application/json");
 }
 
 const MAX_BODY_BYTES = 256 * 1024;
@@ -963,7 +1129,10 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
         }),
       );
     }
-    if (pathname === "/health" || pathname === "/index.json") {
+    if (pathname === "/health") {
+      return finalize(jsonResponse(healthPayload(url.origin)));
+    }
+    if (pathname === "/index.json") {
       return finalize(jsonResponse(discoveryIndex(url.origin)));
     }
     if (pathname === "/") {
@@ -1076,6 +1245,20 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
     );
   }
 
+  if (!hasJsonContentType(request)) {
+    return jsonResponse(
+      {
+        jsonrpc: "2.0",
+        id: null,
+        error: {
+          code: -32600,
+          message: "Unsupported Media Type: Content-Type must be application/json",
+        },
+      },
+      415,
+    );
+  }
+
   const contentLength = Number(request.headers.get("Content-Length") ?? "0");
   if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
     return jsonResponse(
@@ -1142,13 +1325,29 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
     );
   }
 
+  if (isObject(body) && "id" in body && !isValidJsonRpcId(body.id)) {
+    return jsonResponse(
+      {
+        jsonrpc: "2.0",
+        id: null,
+        error: {
+          code: -32600,
+          message: 'Invalid Request: "id" must be a string, number, or null',
+        },
+      },
+      200,
+      { "MCP-Protocol-Version": resolveNegotiatedVersion(body, headerVersion) },
+    );
+  }
+
   const isInitializeRequest = isObject(body) && body.method === "initialize";
   if (
     headerVersion !== null &&
     !isInitializeRequest &&
     !(SUPPORTED_VERSIONS as readonly string[]).includes(headerVersion)
   ) {
-    const reqId = isObject(body) && "id" in body ? ((body.id as string | number | null) ?? null) : null;
+    const reqId =
+      isObject(body) && "id" in body && isValidJsonRpcId(body.id) ? body.id : null;
     return jsonResponse(
       {
         jsonrpc: "2.0",

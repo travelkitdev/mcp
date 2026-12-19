@@ -45,6 +45,99 @@ export type ServerInfo = { name: string; version: string };
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 
+const SKILL_METADATA_OUTPUT_SCHEMA = {
+  type: "object",
+  properties: {
+    license: { type: "string" },
+    version: { type: "string" },
+    homepage: { type: "string" },
+    audience: { type: "string", enum: ["agent", "developer"] },
+    category: { type: "string" },
+    categories: { type: "array", items: { type: "string" } },
+    tags: { type: "array", items: { type: "string" } },
+    compatibility: { type: "array", items: { type: "string" } },
+  },
+  required: [
+    "license",
+    "version",
+    "homepage",
+    "audience",
+    "category",
+    "categories",
+    "tags",
+    "compatibility",
+  ],
+} as const;
+
+const SKILL_SUMMARY_OUTPUT_SCHEMA = {
+  type: "object",
+  properties: {
+    slug: { type: "string" },
+    name: { type: "string" },
+    summary: { type: "string" },
+    description: { type: "string" },
+    metadata: SKILL_METADATA_OUTPUT_SCHEMA,
+    packs: { type: "array", items: { type: "string" } },
+    resourceUri: { type: "string" },
+    pageUrl: { type: "string" },
+    installCommand: { type: "string" },
+  },
+  required: [
+    "slug",
+    "name",
+    "summary",
+    "description",
+    "metadata",
+    "packs",
+    "resourceUri",
+    "pageUrl",
+    "installCommand",
+  ],
+} as const;
+
+const SKILL_PACK_OUTPUT_SCHEMA = {
+  type: "object",
+  properties: {
+    slug: { type: "string" },
+    name: { type: "string" },
+    description: { type: "string" },
+    intro: { type: "string" },
+    skills: { type: "array", items: { type: "string" } },
+    members: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          slug: { type: "string" },
+          name: { type: "string" },
+          summary: { type: "string" },
+          audience: { type: "string", enum: ["agent", "developer"] },
+          categories: { type: "array", items: { type: "string" } },
+          role: { type: "string" },
+          resourceUri: { type: "string" },
+          pageUrl: { type: "string" },
+          installCommand: { type: "string" },
+        },
+        required: ["slug", "name", "role", "resourceUri", "pageUrl", "installCommand"],
+      },
+    },
+    pageUrl: { type: "string" },
+    createdAt: { type: "string" },
+    updatedAt: { type: "string" },
+  },
+  required: [
+    "slug",
+    "name",
+    "description",
+    "intro",
+    "skills",
+    "members",
+    "pageUrl",
+    "createdAt",
+    "updatedAt",
+  ],
+} as const;
+
 export const TOOLS = [
   {
     name: "skills_search",
@@ -90,6 +183,24 @@ export const TOOLS = [
       },
       additionalProperties: false,
     },
+    outputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string" },
+        filters: {
+          type: "object",
+          properties: {
+            category: { type: ["string", "null"] },
+            audience: { oneOf: [{ type: "string", enum: ["agent", "developer"] }, { type: "null" }] },
+            pack: { type: ["string", "null"] },
+          },
+          required: ["category", "audience", "pack"],
+        },
+        total: { type: "integer" },
+        skills: { type: "array", items: SKILL_SUMMARY_OUTPUT_SCHEMA },
+      },
+      required: ["query", "filters", "total", "skills"],
+    },
     annotations: READ_ONLY,
   },
   {
@@ -110,6 +221,27 @@ export const TOOLS = [
       required: ["slug"],
       additionalProperties: false,
     },
+    outputSchema: {
+      type: "object",
+      properties: {
+        ...SKILL_SUMMARY_OUTPUT_SCHEMA.properties,
+        markdown: { type: "string" },
+        references: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              name: { type: "string" },
+              path: { type: "string" },
+              uri: { type: "string" },
+              content: { type: "string" },
+            },
+            required: ["name", "path", "uri", "content"],
+          },
+        },
+      },
+      required: [...SKILL_SUMMARY_OUTPUT_SCHEMA.required, "markdown", "references"],
+    },
     annotations: READ_ONLY,
   },
   {
@@ -129,6 +261,14 @@ export const TOOLS = [
       },
       additionalProperties: false,
     },
+    outputSchema: {
+      type: "object",
+      properties: {
+        total: { type: "integer" },
+        packs: { type: "array", items: SKILL_PACK_OUTPUT_SCHEMA },
+        pack: SKILL_PACK_OUTPUT_SCHEMA,
+      },
+    },
     annotations: READ_ONLY,
   },
 ] as const;
@@ -137,6 +277,19 @@ class ToolInputError extends Error {}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isValidJsonRpcId(value: unknown): value is Id {
+  return (
+    value === null ||
+    typeof value === "string" ||
+    (typeof value === "number" && Number.isFinite(value))
+  );
+}
+
+function matchEnum(enumValues: readonly string[], raw: string): string | undefined {
+  const lower = raw.trim().toLowerCase();
+  return enumValues.find((v) => v.toLowerCase() === lower);
 }
 
 function readArgs(
@@ -170,10 +323,15 @@ function readArgs(
         throw new ToolInputError(`"${key}" has an invalid length`);
       }
       const allowed = spec.enum as readonly string[] | undefined;
-      if (allowed && !allowed.includes(trimmed)) {
-        throw new ToolInputError(`"${key}" must be one of: ${allowed.join(", ")}`);
+      if (allowed) {
+        const matched = matchEnum(allowed, trimmed);
+        if (!matched) {
+          throw new ToolInputError(`"${key}" must be one of: ${allowed.join(", ")}`);
+        }
+        out[key] = matched;
+      } else {
+        out[key] = trimmed;
       }
-      out[key] = trimmed;
     } else if (spec.type === "integer") {
       if (typeof value !== "number" || !Number.isInteger(value)) {
         throw new ToolInputError(`"${key}" must be an integer`);
@@ -228,7 +386,7 @@ const RESOURCES = SKILLS.map((skill) => ({
   uri: skillResourceUri(skill.slug),
   name: skill.slug,
   title: skill.name,
-  description: skill.description,
+  description: skill.summary,
   mimeType: "text/markdown",
 }));
 
@@ -253,7 +411,7 @@ const RESOURCE_TEMPLATES = [
 const PROMPTS = SKILLS.map((skill) => ({
   name: skill.slug,
   title: skill.name,
-  description: skill.description,
+  description: skill.summary,
   arguments: [
     {
       name: "task",
@@ -284,14 +442,15 @@ export function createMcpHandler(
   return function handle(message: unknown): JsonRpcResponse | null {
     if (!isObject(message) || message.jsonrpc !== "2.0" || typeof message.method !== "string") {
       const id =
-        isObject(message) && ["string", "number"].includes(typeof message.id)
-          ? (message.id as Id)
-          : null;
+        isObject(message) && "id" in message && isValidJsonRpcId(message.id) ? message.id : null;
       return fail(id, ERROR.invalidRequest, "Invalid Request");
     }
     const isNotification = !("id" in message);
     if (isNotification) return null;
-    const id = message.id as Id;
+    if (!isValidJsonRpcId(message.id)) {
+      return fail(null, ERROR.invalidRequest, 'Invalid Request: "id" must be a string, number, or null');
+    }
+    const id = message.id;
     const params = isObject(message.params) ? message.params : {};
     const meta = isObject(params._meta) ? params._meta : {};
     const requested =

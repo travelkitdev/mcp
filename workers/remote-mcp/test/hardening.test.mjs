@@ -223,3 +223,46 @@ test("IP rate limiter ignores spoofed X-Forwarded-For and normalizes IPv6 to /64
   assert.equal(seenKeys[1], "mcp:2001:db8:cafe:5678::/64");
   assert.equal(seenKeys[2], "mcp:2001:db8:cafe:5678::/64");
 });
+
+test("POST rejects non-JSON Content-Type with 415 and rejects invalid JSON-RPC id types with -32600", async () => {
+  const plainTextRes = await handleRequest(
+    new Request("https://mcp.travelkit.dev/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    }),
+  );
+  assert.equal(plainTextRes.status, 415);
+  assert.equal((await plainTextRes.json()).error.code, -32600);
+
+  const missingCtRes = await handleRequest(
+    new Request("https://mcp.travelkit.dev/airports", {
+      method: "POST",
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    }),
+  );
+  assert.equal(missingCtRes.status, 415);
+
+  const charsetJsonRes = await handleRequest(
+    new Request("https://mcp.travelkit.dev/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    }),
+  );
+  assert.equal(charsetJsonRes.status, 200);
+
+  for (const badId of [{ bad: true }, true, []]) {
+    const res = await handleRequest(
+      new Request("https://mcp.travelkit.dev/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: badId, method: "ping" }),
+      }),
+    );
+    const json = await res.json();
+    assert.equal(json.id, null);
+    assert.equal(json.error.code, -32600);
+    assert.match(json.error.message, /"id"/);
+  }
+});

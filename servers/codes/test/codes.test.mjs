@@ -4,6 +4,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  ERROR,
   createMcpHandler,
   decodeAcriss,
   listCodeSystems,
@@ -44,6 +45,23 @@ test("decode_acriss decodes valid codes and explains invalid positions clearly",
   assert.ok(invalidPos.errors.some((e) => e.includes("Position 2")));
   assert.ok(invalidPos.errors.some((e) => e.includes("Position 3")));
   assert.ok(invalidPos.errors.some((e) => e.includes("Position 4")));
+  assert.equal(invalidPos.category, null);
+  assert.equal(invalidPos.type, null);
+  assert.equal(invalidPos.transmissionDrive, null);
+  assert.equal(invalidPos.fuelAc, null);
+  assert.equal(invalidPos.summary, null);
+  assert.equal(invalidPos.partialPositions?.category?.label, "Economy");
+
+  // ZZZZ must not expose partial decoded fields at top level when valid === false
+  const zzzz = decodeAcriss("ZZZZ");
+  assert.equal(zzzz.valid, false);
+  assert.equal(zzzz.category, null);
+  assert.equal(zzzz.type, null);
+  assert.equal(zzzz.transmissionDrive, null);
+  assert.equal(zzzz.fuelAc, null);
+  assert.equal(zzzz.summary, null);
+  assert.equal(zzzz.partialPositions?.type?.label, "Special Offer Car");
+  assert.equal(zzzz.partialPositions?.fuelAc?.fuel, "Petrol");
 
   const wrongLen = decodeAcriss("ECM");
   assert.equal(wrongLen.valid, false);
@@ -132,6 +150,29 @@ test("MCP handler supports dual-era protocol and input validation", () => {
   });
   assert.equal(protoCtorRes.result.isError, true);
   assert.match(protoCtorRes.result.content[0].text, /unknown argument "constructor"/);
+
+  // outputSchema present on all tools
+  for (const tool of toolsRes.result.tools) {
+    assert.equal(tool.outputSchema?.type, "object", `missing outputSchema on ${tool.name}`);
+  }
+
+  // Case-insensitive enum support for system
+  const upperSystemRes = handle({
+    jsonrpc: "2.0",
+    id: 6,
+    method: "tools/call",
+    params: { _meta: META, name: "lookup_travel_code", arguments: { code: "VGML", system: "MEALS" } },
+  });
+  assert.equal(upperSystemRes.result.isError, false);
+  assert.equal(upperSystemRes.result.structuredContent.matches[0].code, "VGML");
+
+  // Strict JSON-RPC id validation
+  for (const badId of [{ bad: true }, true, [], Number.NaN]) {
+    const res = handle({ jsonrpc: "2.0", id: badId, method: "ping" });
+    assert.equal(res.id, null);
+    assert.equal(res.error.code, ERROR.invalidRequest);
+    assert.match(res.error.message, /"id"/);
+  }
 });
 
 test("stdio binary responds to JSON-RPC end to end", async () => {

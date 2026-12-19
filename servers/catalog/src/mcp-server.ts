@@ -7,7 +7,13 @@
  * statelessly as 2026-07-28; an `initialize` request selects legacy semantics (2025-11-25 and
  * earlier) for the rest of the process.
  */
-import type { Catalog } from "./catalog.js";
+import {
+  AUTH_FILTERS,
+  HOSTING_FILTERS,
+  type AuthFilter,
+  type Catalog,
+  type HostingFilter,
+} from "./catalog.js";
 import { RESOURCE_TYPES, type CatalogRecord, type ResourceType } from "./types.js";
 
 export const MODERN_VERSION = "2026-07-28";
@@ -36,15 +42,32 @@ export type JsonRpcResponse =
 export type ServerInfo = { name: string; version: string };
 
 const typeEnum = { type: "string", enum: [...RESOURCE_TYPES] } as const;
+const authEnum = { type: "string", enum: [...AUTH_FILTERS] } as const;
+const hostingEnum = { type: "string", enum: [...HOSTING_FILTERS] } as const;
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
+
+const SUMMARY_ITEM_OUTPUT_SCHEMA = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    type: { type: "string", enum: [...RESOURCE_TYPES] },
+    name: { type: "string" },
+    summary: { type: "string" },
+    provider: { type: ["string", "null"] },
+    categories: { type: "array", items: { type: "string" } },
+    verification: { type: "string" },
+    url: { type: ["string", "null"] },
+  },
+  required: ["id", "type", "name", "summary", "provider", "categories", "verification", "url"],
+} as const;
 
 export const TOOLS = [
   {
     name: "catalog_search",
     title: "Search the TravelKit catalog",
     description:
-      "Search the bundled TravelKit catalog snapshot (travel MCP servers, APIs, agent skills, agent templates and providers) by keywords. Returns short summaries with record ids; call catalog_get for the full record. Offline: data is as of the snapshot date in catalog_info.",
+      "Search the bundled TravelKit catalog snapshot (travel MCP servers, APIs, agent skills, agent templates and providers) by English keywords and natural-language intent phrases (e.g. 'duffel sandbox', 'flight search no key', 'hotel booking no api key'). Supports optional filters for type, auth, category, and hosting. Returns total match count plus short summaries with record ids; call catalog_get for the full record. Note: the catalog is indexed in English and offline as of the snapshot date in catalog_info.",
     inputSchema: {
       type: "object",
       properties: {
@@ -52,13 +75,39 @@ export const TOOLS = [
           type: "string",
           minLength: 1,
           maxLength: 200,
-          description: "Keywords, e.g. 'hotel booking'",
+          description: "English keywords or phrases, e.g. 'duffel sandbox' or 'flight search no key'",
         },
         type: { ...typeEnum, description: "Only records of this type" },
+        auth: {
+          ...authEnum,
+          description: "Filter by authentication type ('none' for keyless servers, 'api-key', 'oauth2', 'basic', 'other')",
+        },
+        category: {
+          type: "string",
+          minLength: 1,
+          maxLength: 60,
+          description: "Filter by category id (e.g. 'flights', 'lodging', 'car-rental')",
+        },
+        hosting: {
+          ...hostingEnum,
+          description: "Filter MCP servers by hosting mode ('remote'/'hosted', 'local', or 'both')",
+        },
         limit: { type: "integer", minimum: 1, maximum: 50, default: 10 },
       },
       required: ["query"],
       additionalProperties: false,
+    },
+    outputSchema: {
+      type: "object",
+      properties: {
+        total: { type: "integer" },
+        items: { type: "array", items: SUMMARY_ITEM_OUTPUT_SCHEMA },
+        hint: { type: "string" },
+        snapshotDate: { type: ["string", "null"] },
+        license: { type: "string" },
+        attribution: { type: "string" },
+      },
+      required: ["total", "items", "snapshotDate", "license", "attribution"],
     },
     annotations: READ_ONLY,
   },
@@ -82,6 +131,18 @@ export const TOOLS = [
       },
       additionalProperties: false,
     },
+    outputSchema: {
+      type: "object",
+      properties: {
+        total: { type: "integer" },
+        offset: { type: "integer" },
+        items: { type: "array", items: SUMMARY_ITEM_OUTPUT_SCHEMA },
+        snapshotDate: { type: ["string", "null"] },
+        license: { type: "string" },
+        attribution: { type: "string" },
+      },
+      required: ["total", "offset", "items", "snapshotDate", "license", "attribution"],
+    },
     annotations: READ_ONLY,
   },
   {
@@ -95,6 +156,16 @@ export const TOOLS = [
       required: ["id"],
       additionalProperties: false,
     },
+    outputSchema: {
+      type: "object",
+      properties: {
+        record: { type: "object" },
+        url: { type: ["string", "null"] },
+        attribution: { type: "string" },
+        snapshotDate: { type: ["string", "null"] },
+      },
+      required: ["record", "url", "attribution", "snapshotDate"],
+    },
     annotations: READ_ONLY,
   },
   {
@@ -103,6 +174,40 @@ export const TOOLS = [
     description:
       "Snapshot date, record counts per type, the category taxonomy, licence (CC BY 4.0) and the attribution line to use.",
     inputSchema: { type: "object", additionalProperties: false },
+    outputSchema: {
+      type: "object",
+      properties: {
+        catalogVersion: { type: "string" },
+        source: { type: "string" },
+        counts: { type: "object" },
+        categories: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              label: { type: "string" },
+              definition: { type: "string" },
+            },
+            required: ["id", "label", "definition"],
+          },
+        },
+        licenseUrl: { type: "string" },
+        snapshotDate: { type: ["string", "null"] },
+        license: { type: "string" },
+        attribution: { type: "string" },
+      },
+      required: [
+        "catalogVersion",
+        "source",
+        "counts",
+        "categories",
+        "licenseUrl",
+        "snapshotDate",
+        "license",
+        "attribution",
+      ],
+    },
     annotations: READ_ONLY,
   },
 ] as const;
@@ -111,6 +216,19 @@ class ToolInputError extends Error {}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isValidJsonRpcId(value: unknown): value is Id {
+  return (
+    value === null ||
+    typeof value === "string" ||
+    (typeof value === "number" && Number.isFinite(value))
+  );
+}
+
+function matchEnum(enumValues: readonly string[], raw: string): string | undefined {
+  const lower = raw.trim().toLowerCase();
+  return enumValues.find((v) => v.toLowerCase() === lower);
 }
 
 /** Validate arguments against the (small) input schemas above. Throws ToolInputError. */
@@ -143,9 +261,15 @@ function readArgs(
         trimmed.length > (spec.maxLength as number)
       )
         throw new ToolInputError(`"${key}" has an invalid length`);
-      if (Array.isArray(spec.enum) && !spec.enum.includes(trimmed))
-        throw new ToolInputError(`"${key}" must be one of ${spec.enum.join(", ")}`);
-      out[key] = trimmed;
+      if (Array.isArray(spec.enum)) {
+        const matched = matchEnum(spec.enum as readonly string[], trimmed);
+        if (!matched) {
+          throw new ToolInputError(`"${key}" must be one of ${spec.enum.join(", ")}`);
+        }
+        out[key] = matched;
+      } else {
+        out[key] = trimmed;
+      }
     } else {
       if (typeof value !== "number" || !Number.isInteger(value))
         throw new ToolInputError(`"${key}" must be an integer`);
@@ -183,11 +307,26 @@ function runTool(catalog: Catalog, name: string, rawArgs: unknown): JsonObject {
 
   switch (tool.name) {
     case "catalog_search": {
-      const hits = catalog.search(args.query as string, {
+      const allHits = catalog.search(args.query as string, {
         types: args.type ? [args.type as ResourceType] : undefined,
-        limit: args.limit as number,
+        auth: args.auth as AuthFilter | undefined,
+        category: args.category as string | undefined,
+        hosting: args.hosting as HostingFilter | undefined,
+        limit: catalog.records.length,
       });
-      return { items: hits.map((h) => summary(catalog, h.record)), ...footer };
+      const limit = args.limit as number;
+      const items = allHits.slice(0, limit).map((h) => summary(catalog, h.record));
+      const total = allHits.length;
+      return {
+        total,
+        items,
+        ...(total === 0
+          ? {
+              hint: "No matching records found. The TravelKit catalog is indexed in English — try shorter English keywords (e.g. 'flights', 'hotel', 'duffel') or combine with filters: type, auth ('none', 'api-key', 'oauth2', 'basic', 'other'), category, or hosting ('remote', 'local', 'both'). Call catalog_info to view valid category ids.",
+            }
+          : {}),
+        ...footer,
+      };
     }
     case "catalog_list": {
       let list: readonly CatalogRecord[] = catalog.records;
@@ -253,14 +392,15 @@ export function createMcpHandler(catalog: Catalog, info: ServerInfo) {
   return function handle(message: unknown): JsonRpcResponse | null {
     if (!isObject(message) || message.jsonrpc !== "2.0" || typeof message.method !== "string") {
       const id =
-        isObject(message) && ["string", "number"].includes(typeof message.id)
-          ? (message.id as Id)
-          : null;
+        isObject(message) && "id" in message && isValidJsonRpcId(message.id) ? message.id : null;
       return fail(id, ERROR.invalidRequest, "Invalid Request");
     }
     const isNotification = !("id" in message);
     if (isNotification) return null; // initialized, cancelled, …: nothing to do for a stateless reader.
-    const id = message.id as Id;
+    if (!isValidJsonRpcId(message.id)) {
+      return fail(null, ERROR.invalidRequest, 'Invalid Request: "id" must be a string, number, or null');
+    }
+    const id = message.id;
     const params = isObject(message.params) ? message.params : {};
     const meta = isObject(params._meta) ? params._meta : {};
     const requested =

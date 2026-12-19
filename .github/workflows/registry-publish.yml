@@ -1,8 +1,10 @@
-# Publish TravelKit's 6 first-party MCP server manifests (`servers/*/server.json`) to the
-# Official MCP Registry (https://registry.modelcontextprotocol.io) under `dev.travelkit/*`.
+# Publish TravelKit's 7 first-party MCP server manifests (unified `workers/remote-mcp/server.json`
+# plus the 6 modular `servers/*/server.json` manifests) to the Official MCP Registry
+# (https://registry.modelcontextprotocol.io) under `dev.travelkit/*`.
 #
 # Prerequisites:
-#   1. All 6 `@travelkit/*` npm packages are already live on npmjs.com with matching `mcpName`.
+#   1. All 6 `@travelkit/*` npm packages are already live on npmjs.com with matching `mcpName`,
+#      and the unified Streamable HTTP worker is live at `https://mcp.travelkit.dev/mcp`.
 #   2. Cloudflare DNS apex (`@` / `travelkit.dev`) has TXT record:
 #        v=MCPv1; k=ed25519; p=<BASE64_32_BYTE_PUBLIC_KEY>
 #   3. Secret `MCP_REGISTRY_PRIVATE_KEY` (64-char hex Ed25519 private key) is set in
@@ -22,6 +24,7 @@ on:
         default: all
         options:
           - all
+          - travelkit-mcp
           - catalog
           - airports
           - codes
@@ -55,11 +58,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install mcp-publisher CLI
+      - name: Install mcp-publisher CLI (pinned v1.8.21 + SHA-256 verified)
         run: |
           set -euo pipefail
-          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" \
-            | tar -xz mcp-publisher
+          MCP_PUBLISHER_VERSION="v1.8.21"
+          MCP_PUBLISHER_SHA256="ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59"
+          TARBALL="mcp-publisher_linux_amd64.tar.gz"
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/${TARBALL}" -o "${TARBALL}"
+          printf '%s  %s\n' "${MCP_PUBLISHER_SHA256}" "${TARBALL}" | sha256sum -c -
+          tar -xzf "${TARBALL}" mcp-publisher
+          rm -f "${TARBALL}"
           sudo mv mcp-publisher /usr/local/bin/mcp-publisher
           mcp-publisher --version
 
@@ -69,33 +77,58 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$TARGET_SERVER" = "all" ]; then
-            SERVERS=(catalog airports codes passenger-rights itinerary skills)
+            TARGETS=(travelkit-mcp catalog airports codes passenger-rights itinerary skills)
           else
-            SERVERS=("$TARGET_SERVER")
+            TARGETS=("$TARGET_SERVER")
           fi
 
-          for dir in "${SERVERS[@]}"; do
-            echo "=== Validating servers/${dir}/server.json ==="
-            node -e '
-              const fs = require("node:fs");
-              const dir = process.argv[1];
-              const j = JSON.parse(fs.readFileSync(`servers/${dir}/server.json`, "utf8"));
-              const pkg = JSON.parse(fs.readFileSync(`servers/${dir}/package.json`, "utf8"));
-              if (typeof j.description !== "string" || j.description.trim().length === 0 || j.description.length > 100) {
-                throw new Error(`${dir}/server.json description must be 1..100 chars`);
-              }
-              if (!j.name || !pkg.mcpName || j.name !== pkg.mcpName) {
-                throw new Error(`${dir}/server.json name (${j.name}) !== package.json mcpName (${pkg.mcpName})`);
-              }
-              if (!j.version || !pkg.version || j.version !== pkg.version) {
-                throw new Error(`${dir}/server.json version (${j.version}) !== package.json version (${pkg.version})`);
-              }
-              if (!Array.isArray(j.packages) || j.packages.length === 0 || j.packages[0].identifier !== pkg.name || j.packages[0].version !== pkg.version) {
-                throw new Error(`${dir}/server.json packages[0] mismatch with package.json`);
-              }
-              console.log(`Parity OK: ${j.name}@${j.version} -> npm:${pkg.name}`);
-            ' "$dir"
-            mcp-publisher validate "servers/${dir}/server.json"
+          for target in "${TARGETS[@]}"; do
+            if [ "$target" = "travelkit-mcp" ]; then
+              manifest="workers/remote-mcp/server.json"
+              echo "=== Validating ${manifest} ==="
+              node -e '
+                const fs = require("node:fs");
+                const j = JSON.parse(fs.readFileSync("workers/remote-mcp/server.json", "utf8"));
+                const pkg = JSON.parse(fs.readFileSync("workers/remote-mcp/package.json", "utf8"));
+                if (typeof j.description !== "string" || j.description.trim().length === 0 || j.description.length > 100) {
+                  throw new Error(`workers/remote-mcp/server.json description must be 1..100 chars (${j.description?.length})`);
+                }
+                if (j.name !== "dev.travelkit/travelkit-mcp") {
+                  throw new Error(`workers/remote-mcp/server.json unexpected name: ${j.name}`);
+                }
+                if (!j.version || !pkg.version || j.version !== pkg.version) {
+                  throw new Error(`workers/remote-mcp/server.json version (${j.version}) !== package.json version (${pkg.version})`);
+                }
+                if (!Array.isArray(j.remotes) || j.remotes.length === 0 || j.remotes[0].type !== "streamable-http" || j.remotes[0].url !== "https://mcp.travelkit.dev/mcp") {
+                  throw new Error("workers/remote-mcp/server.json remotes[0] must target https://mcp.travelkit.dev/mcp over streamable-http");
+                }
+                console.log(`Parity OK: ${j.name}@${j.version} -> ${j.remotes[0].url}`);
+              '
+              mcp-publisher validate "${manifest}"
+            else
+              manifest="servers/${target}/server.json"
+              echo "=== Validating ${manifest} ==="
+              node -e '
+                const fs = require("node:fs");
+                const dir = process.argv[1];
+                const j = JSON.parse(fs.readFileSync(`servers/${dir}/server.json`, "utf8"));
+                const pkg = JSON.parse(fs.readFileSync(`servers/${dir}/package.json`, "utf8"));
+                if (typeof j.description !== "string" || j.description.trim().length === 0 || j.description.length > 100) {
+                  throw new Error(`${dir}/server.json description must be 1..100 chars`);
+                }
+                if (!j.name || !pkg.mcpName || j.name !== pkg.mcpName) {
+                  throw new Error(`${dir}/server.json name (${j.name}) !== package.json mcpName (${pkg.mcpName})`);
+                }
+                if (!j.version || !pkg.version || j.version !== pkg.version) {
+                  throw new Error(`${dir}/server.json version (${j.version}) !== package.json version (${pkg.version})`);
+                }
+                if (!Array.isArray(j.packages) || j.packages.length === 0 || j.packages[0].identifier !== pkg.name || j.packages[0].version !== pkg.version) {
+                  throw new Error(`${dir}/server.json packages[0] mismatch with package.json`);
+                }
+                console.log(`Parity OK: ${j.name}@${j.version} -> npm:${pkg.name}`);
+              ' "$target"
+              mcp-publisher validate "${manifest}"
+            fi
           done
 
       - name: Check travelkit.dev DNS TXT record (v=MCPv1)
@@ -133,15 +166,20 @@ jobs:
           mcp-publisher login dns --domain travelkit.dev --private-key "$KEY_TRIMMED"
 
           if [ "$TARGET_SERVER" = "all" ]; then
-            SERVERS=(catalog airports codes passenger-rights itinerary skills)
+            TARGETS=(travelkit-mcp catalog airports codes passenger-rights itinerary skills)
           else
-            SERVERS=("$TARGET_SERVER")
+            TARGETS=("$TARGET_SERVER")
           fi
 
-          for dir in "${SERVERS[@]}"; do
-            name="$(node -p "require('./servers/${dir}/server.json').name")"
-            ver="$(node -p "require('./servers/${dir}/server.json').version")"
-            echo "=== Publishing ${name}@${ver} (servers/${dir}/server.json) ==="
+          for target in "${TARGETS[@]}"; do
+            if [ "$target" = "travelkit-mcp" ]; then
+              manifest="workers/remote-mcp/server.json"
+            else
+              manifest="servers/${target}/server.json"
+            fi
+            name="$(node -p "require('./${manifest}').name")"
+            ver="$(node -p "require('./${manifest}').version")"
+            echo "=== Publishing ${name}@${ver} (${manifest}) ==="
 
             # Idempotency check: skip if this exact name@version is already live on the registry.
             existing="$(curl -fsSL "https://registry.modelcontextprotocol.io/v0/servers?search=${name}" \
@@ -160,7 +198,7 @@ jobs:
             if [ "$existing" = "yes" ]; then
               echo "Skipping ${name}@${ver} (already published on Official MCP Registry)."
             else
-              mcp-publisher publish "servers/${dir}/server.json"
+              mcp-publisher publish "${manifest}"
             fi
           done
 

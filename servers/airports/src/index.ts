@@ -43,6 +43,7 @@ export interface AirportLookupResult {
   readonly metro: MetroArea | null;
   readonly airports: readonly Airport[];
   readonly total: number;
+  readonly note?: string;
 }
 
 export interface AirportDistanceResult {
@@ -125,13 +126,29 @@ function formatDuration(minutes: number): string {
 }
 
 /**
+ * Normalize text for accent- and Turkish-case-insensitive matching
+ * (`İ`, `I`, `ı` -> `i`; NFKD + diacritic stripping + lowercase).
+ */
+export function normalizeText(str: string): string {
+  return str
+    .replace(/İ/g, "i")
+    .replace(/I/g, "i")
+    .replace(/ı/g, "i")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+const UPPERCASE_IATA_RE = /^[A-Z]{3}$/;
+
+/**
  * Lookup airports by IATA (3-letter), ICAO (4-letter), metro area code (e.g. LON, NYC, IST),
  * or free-text search across city, airport name, and country.
  */
 export function lookupAirports(query: string, limit = 10): AirportLookupResult {
   const trimmed = query.trim();
   const upper = trimmed.toUpperCase();
-  const lower = trimmed.toLowerCase();
+  const normalizedQuery = normalizeText(trimmed);
 
   // Exact metro code (some codes like IST, SFO, DXB are also IATA airport codes).
   const metro = upper.length === 3 ? BY_METRO.get(upper) : undefined;
@@ -183,21 +200,34 @@ export function lookupAirports(query: string, limit = 10): AirportLookupResult {
     };
   }
 
-  // Scored text search across city, country, airport name, and codes.
+  // If the query looks like a 3-letter uppercase IATA code and missed exact IATA/metro lookup,
+  // do NOT fall back to substring matching across city/country/name (which causes false hits like "ADA" -> "Canada").
+  if (UPPERCASE_IATA_RE.test(trimmed)) {
+    return {
+      query: trimmed,
+      matchType: "none",
+      metro: null,
+      airports: [],
+      total: 0,
+      note: `Code "${trimmed}" is not in the bundled offline dataset (${AIRPORTS.length} major global airports, ${METRO_AREAS.length} metro areas). Substring fallback is skipped for 3-letter uppercase IATA codes to prevent false matches; try a city name, country name, or nearby coordinates with airports_nearby.`,
+    };
+  }
+
+  // Scored text search across city, country, airport name, and codes (with Turkish/Unicode normalization).
   const scored: Array<{ airport: Airport; score: number }> = [];
   for (const airport of AIRPORTS) {
-    const cityL = airport.city.toLowerCase();
-    const countryNameL = airport.countryName.toLowerCase();
-    const nameL = airport.name.toLowerCase();
+    const cityN = normalizeText(airport.city);
+    const countryNameN = normalizeText(airport.countryName);
+    const nameN = normalizeText(airport.name);
     let score = 0;
 
-    if (cityL === lower) score = 100;
+    if (cityN === normalizedQuery) score = 100;
     else if (airport.country === upper && upper.length === 2) score = 90;
-    else if (countryNameL === lower) score = 85;
-    else if (cityL.startsWith(lower)) score = 75;
-    else if (nameL.includes(lower)) score = 60;
-    else if (cityL.includes(lower)) score = 55;
-    else if (countryNameL.includes(lower)) score = 45;
+    else if (countryNameN === normalizedQuery) score = 85;
+    else if (cityN.startsWith(normalizedQuery)) score = 75;
+    else if (nameN.includes(normalizedQuery)) score = 60;
+    else if (cityN.includes(normalizedQuery)) score = 55;
+    else if (countryNameN.includes(normalizedQuery)) score = 45;
 
     if (score > 0) scored.push({ airport, score });
   }
@@ -205,7 +235,7 @@ export function lookupAirports(query: string, limit = 10): AirportLookupResult {
   scored.sort((a, b) => b.score - a.score || a.airport.iata.localeCompare(b.airport.iata));
   const matched = scored.map((s) => s.airport);
   const matchingMetro =
-    METRO_AREAS.find((m) => m.name.toLowerCase() === lower) ?? null;
+    METRO_AREAS.find((m) => normalizeText(m.name) === normalizedQuery) ?? null;
 
   return {
     query: trimmed,

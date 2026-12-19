@@ -60,7 +60,34 @@ jobs:
                 throw new Error(`${s}/server.json packages[0].identifier (${j.packages[0].identifier}) !== package.json name (${pkg.name})`);
               }
             }
-            console.log(`All ${servers.length} server.json manifests valid.`);
+            const unified = JSON.parse(fs.readFileSync("workers/remote-mcp/server.json", "utf8"));
+            const workerPkg = JSON.parse(fs.readFileSync("workers/remote-mcp/package.json", "utf8"));
+            if (typeof unified.description !== "string" || unified.description.trim().length === 0 || unified.description.length > 100) {
+              throw new Error(`workers/remote-mcp/server.json description must be non-empty and <= 100 chars (${unified.description?.length})`);
+            }
+            if (unified.name !== "dev.travelkit/travelkit-mcp") {
+              throw new Error(`workers/remote-mcp/server.json unexpected name (${unified.name})`);
+            }
+            if (!unified.version || unified.version !== workerPkg.version) {
+              throw new Error(`workers/remote-mcp/server.json version (${unified.version}) !== package.json version (${workerPkg.version})`);
+            }
+            if (!Array.isArray(unified.remotes) || unified.remotes.length === 0 || unified.remotes[0].type !== "streamable-http" || unified.remotes[0].url !== "https://mcp.travelkit.dev/mcp") {
+              throw new Error("workers/remote-mcp/server.json remotes[0] must target https://mcp.travelkit.dev/mcp over streamable-http");
+            }
+            console.log(`All ${servers.length + 1} server.json manifests valid.`);
           '
       - name: Smoke test Cloudflare workerd runtime
         run: pnpm test:workerd
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: TruffleHog secret scan
+        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+        with:
+          extra_args: --results=verified,unknown

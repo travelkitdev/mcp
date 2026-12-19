@@ -74,6 +74,8 @@ export interface IcsEventInput {
 export interface ItineraryToIcsInput {
   readonly calendarName?: string;
   readonly prodId?: string;
+  /** Optional ISO 8601 timestamp for RFC 5545 DTSTAMP (defaults deterministically to earliest event start in UTC). */
+  readonly generatedAt?: string;
   readonly events: readonly IcsEventInput[];
 }
 
@@ -82,6 +84,8 @@ export interface ItineraryToIcsResult {
   readonly eventCount: number;
   readonly byteLength: number;
   readonly filename: string;
+  readonly dtstamp: string;
+  readonly dtstampNote: string;
 }
 
 const UTC_TIMEZONE_NAMES = new Set([
@@ -432,16 +436,20 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
         const sameMetro = Boolean(prevRef?.metro && nextRef?.metro && prevRef.metro === nextRef.metro);
 
         if (sameMetro && gapMinutes < MCT_MINUTES.sameMetroAirportChange) {
+          const isImpossible = gapMinutes < MCT_MINUTES.impossibleCrossAirportTransfer;
           issues.push({
-            severity: "warning",
+            severity: isImpossible ? "error" : "warning",
             code: "airport_change_tight_connection",
-            message: `Same-metro airport change (${prevDest} -> ${nextOrig} in ${prevRef!.metro}) between "${prev.title}" and "${next.title}" has only ${gapMinutes} min (recommended minimum: ${MCT_MINUTES.sameMetroAirportChange} min).`,
+            message: isImpossible
+              ? `Impossible same-metro airport transfer (${prevDest} -> ${nextOrig} in ${prevRef!.metro}) between "${prev.title}" and "${next.title}": only ${gapMinutes} min (minimum feasible cross-airport transfer: ${MCT_MINUTES.impossibleCrossAirportTransfer} min; recommended: ${MCT_MINUTES.sameMetroAirportChange} min).`
+              : `Same-metro airport change (${prevDest} -> ${nextOrig} in ${prevRef!.metro}) between "${prev.title}" and "${next.title}" has only ${gapMinutes} min (recommended minimum: ${MCT_MINUTES.sameMetroAirportChange} min).`,
             segmentIndices: [prev.index, next.index],
             details: {
               fromCode: prevDest,
               toCode: nextOrig,
               metro: prevRef!.metro,
               actualMinutes: gapMinutes,
+              minimumFeasibleMinutes: MCT_MINUTES.impossibleCrossAirportTransfer,
               recommendedMinMinutes: MCT_MINUTES.sameMetroAirportChange,
             },
           });
@@ -454,12 +462,19 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
               e.endMs <= next.startMs,
           );
           if (!hasTransfer) {
+            const isImpossible = gapMinutes < MCT_MINUTES.impossibleCrossAirportTransfer;
             issues.push({
-              severity: "warning",
+              severity: isImpossible ? "error" : "warning",
               code: "disjoint_location",
-              message: `Arrival at ${prevDest} ("${prev.title}") does not match next departure from ${nextOrig} ("${next.title}") with no transfer segment in between.`,
+              message: isImpossible
+                ? `Impossible cross-airport transfer between ${prevDest} ("${prev.title}") and ${nextOrig} ("${next.title}") in ${gapMinutes} min with no transfer segment.`
+                : `Arrival at ${prevDest} ("${prev.title}") does not match next departure from ${nextOrig} ("${next.title}") with no transfer segment in between.`,
               segmentIndices: [prev.index, next.index],
-              details: { arrivalCode: prevDest, nextDepartureCode: nextOrig },
+              details: {
+                arrivalCode: prevDest,
+                nextDepartureCode: nextOrig,
+                actualMinutes: gapMinutes,
+              },
             });
           }
         }
@@ -493,21 +508,29 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
 
   // 4b. Check hotel check-in/check-out alignment against arriving/departing transport
   for (const hotel of hotels) {
-    // Find latest transport ending before hotel checkout (arriving into stay)
-    const arrival = [...transports]
+    // Detect if the arriving transport into this stay lands AFTER hotel check-in starts.
+    const priorArrival = [...transports]
       .reverse()
-      .find((t) => t.endMs <= hotel.endMs && t.endMs >= hotel.startMs - 24 * 3_600_000);
-    if (arrival) {
-      const checkInBeforeArrivalHours = (arrival.endMs - hotel.startMs) / 3_600_000;
-      if (checkInBeforeArrivalHours >= 12) {
-        issues.push({
-          severity: "warning",
-          code: "hotel_checkin_alignment",
-          message: `Hotel "${hotel.title}" check-in starts ${Math.round(checkInBeforeArrivalHours)} hours before "${arrival.title}" arrives — verify check-in date or late-arrival hold.`,
-          segmentIndices: [arrival.index, hotel.index],
-          details: { hoursBeforeArrival: Math.round(checkInBeforeArrivalHours) },
-        });
-      }
+      .find((t) => t.endMs <= hotel.startMs && t.endMs >= hotel.startMs - 24 * 3_600_000);
+    const lateArrival = transports.find(
+      (t) =>
+        t.endMs > hotel.startMs &&
+        t.endMs <= hotel.endMs &&
+        (t.startMs < hotel.startMs ||
+          (!priorArrival &&
+            t.endMs <= hotel.startMs + 24 * 3_600_000 &&
+            t.startMs < hotel.endMs - 6 * 3_600_000)),
+    );
+    if (lateArrival) {
+      const minutesBeforeArrival = Math.round((lateArrival.endMs - hotel.startMs) / 60_000);
+      const hoursBeforeArrival = Math.round((minutesBeforeArrival / 60) * 10) / 10;
+      issues.push({
+        severity: "warning",
+        code: "hotel_checkin_before_arrival",
+        message: `Hotel "${hotel.title}" check-in starts ${minutesBeforeArrival >= 60 ? `${hoursBeforeArrival} hours` : `${minutesBeforeArrival} minutes`} before "${lateArrival.title}" arrives — verify check-in time or request a late-arrival hold.`,
+        segmentIndices: [lateArrival.index, hotel.index],
+        details: { minutesBeforeArrival, hoursBeforeArrival },
+      });
     }
 
     // Find earliest transport departing after hotel check-in
@@ -746,8 +769,24 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
     return { ev, idx, startMs, endMs };
   });
 
-  // Deterministic DTSTAMP anchored to earliest event start in UTC
-  const dtstamp = formatUtcIcs(Math.min(...parsedEvents.map((p) => p.startMs)));
+  // RFC 5545 DTSTAMP: use caller-supplied generatedAt (UTC) when provided, otherwise
+  // anchor deterministically to the earliest event start in UTC so repeated calls are reproducible.
+  let dtstamp: string;
+  let dtstampNote: string;
+  if (input.generatedAt !== undefined && input.generatedAt.trim() !== "") {
+    const genMs = parseIsoToUtcMs(input.generatedAt);
+    if (!Number.isFinite(genMs)) {
+      throw new Error(
+        `Invalid generatedAt timestamp "${input.generatedAt}": expected an ISO 8601 timestamp (e.g. "2026-07-01T12:00:00Z").`,
+      );
+    }
+    dtstamp = formatUtcIcs(genMs);
+    dtstampNote = "RFC 5545 DTSTAMP set from caller-supplied generatedAt in UTC.";
+  } else {
+    dtstamp = formatUtcIcs(Math.min(...parsedEvents.map((p) => p.startMs)));
+    dtstampNote =
+      "RFC 5545 DTSTAMP defaulted deterministically to earliest event start in UTC; pass generatedAt (ISO 8601) to set an explicit creation timestamp.";
+  }
 
   // Collect distinct non-UTC TZIDs referenced by VEVENTs so every TZID has a matching VTIMEZONE (RFC 5545 §3.2.19)
   const referencedTimezones = new Map<string, number[]>();
@@ -838,6 +877,8 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
     eventCount: parsedEvents.length,
     byteLength: utf8Encoder.encode(ics).length,
     filename: sanitizeFilename(calendarName),
+    dtstamp,
+    dtstampNote,
   };
 }
 

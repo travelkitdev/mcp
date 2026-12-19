@@ -4,10 +4,14 @@
  * `import snapshot from "@travelkit/catalog/data/catalog.json" with { type: "json" }`.
  */
 export {
+  AUTH_FILTERS,
+  HOSTING_FILTERS,
   createCatalog,
   tokenize,
+  type AuthFilter,
   type Catalog,
   type FilterOptions,
+  type HostingFilter,
   type SearchHit,
   type SearchOptions,
 } from "./catalog.js";

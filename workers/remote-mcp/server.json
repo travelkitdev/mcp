@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.travelkit/travelkit-mcp",
+  "title": "TravelKit MCP (Unified)",
+  "description": "Zero-key read-only travel MCP: catalog, airports, ACRISS/IATA codes, EU261, itinerary & 50 skills.",
+  "websiteUrl": "https://mcp.travelkit.dev",
+  "repository": {
+    "url": "https://github.com/travelkitdev/mcp",
+    "source": "github",
+    "subfolder": "workers/remote-mcp"
+  },
+  "version": "0.1.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.travelkit.dev/mcp"
+    }
+  ]
+}

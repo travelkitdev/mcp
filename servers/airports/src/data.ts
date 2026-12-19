@@ -1,5 +1,5 @@
 /**
- * Curated offline reference dataset of 134 major global airports and 27 metropolitan area groupings
+ * Curated offline reference dataset of 163 major global airports and 27 metropolitan area groupings
  * (25 official IATA metro codes + 2 TravelKit multi-airport convenience groupings: SFO, MIA).
  * Provenance: Independently curated factual reference subset using public-domain aeronautical /
  * OurAirports-compatible WGS84 decimal degrees (rounded to 4 decimals; NOT derived from ODbL OpenFlights)
@@ -17,6 +17,7 @@ export interface Airport {
   readonly lon: number;
   readonly tz: string;
   readonly metro?: string;
+  readonly note?: string;
 }
 
 export interface MetroArea {
@@ -56,8 +57,12 @@ export const AIRPORTS: readonly Airport[] = [
   { iata: "BCN", icao: "LEBL", name: "Josep Tarradellas Barcelona-El Prat Airport", city: "Barcelona", country: "ES", countryName: "Spain", lat: 41.2974, lon: 2.0833, tz: "Europe/Madrid" },
   { iata: "PMI", icao: "LEPA", name: "Palma de Mallorca Airport", city: "Palma de Mallorca", country: "ES", countryName: "Spain", lat: 39.5517, lon: 2.7388, tz: "Europe/Madrid" },
   { iata: "AGP", icao: "LEMG", name: "Malaga-Costa del Sol Airport", city: "Malaga", country: "ES", countryName: "Spain", lat: 36.6749, lon: -4.4991, tz: "Europe/Madrid" },
+  { iata: "LPA", icao: "GCLP", name: "Gran Canaria Airport", city: "Las Palmas", country: "ES", countryName: "Spain", lat: 27.9319, lon: -15.3866, tz: "Atlantic/Canary" },
+  { iata: "TFS", icao: "GCTS", name: "Tenerife South Airport", city: "Tenerife", country: "ES", countryName: "Spain", lat: 28.0445, lon: -16.5725, tz: "Atlantic/Canary" },
   { iata: "LIS", icao: "LPPT", name: "Humberto Delgado Airport", city: "Lisbon", country: "PT", countryName: "Portugal", lat: 38.7742, lon: -9.1342, tz: "Europe/Lisbon" },
   { iata: "OPO", icao: "LPPR", name: "Francisco Sa Carneiro Airport", city: "Porto", country: "PT", countryName: "Portugal", lat: 41.2481, lon: -8.6814, tz: "Europe/Lisbon" },
+  { iata: "FAO", icao: "LPFR", name: "Faro Airport", city: "Faro", country: "PT", countryName: "Portugal", lat: 37.0144, lon: -7.9659, tz: "Europe/Lisbon" },
+  { iata: "FNC", icao: "LPMA", name: "Cristiano Ronaldo Madeira International Airport", city: "Funchal", country: "PT", countryName: "Portugal", lat: 32.6979, lon: -16.7745, tz: "Atlantic/Madeira" },
   { iata: "FCO", icao: "LIRF", name: "Leonardo da Vinci-Fiumicino Airport", city: "Rome", country: "IT", countryName: "Italy", lat: 41.8003, lon: 12.2389, tz: "Europe/Rome", metro: "ROM" },
   { iata: "CIA", icao: "LIRA", name: "Ciampino-G. B. Pastine International Airport", city: "Rome", country: "IT", countryName: "Italy", lat: 41.7994, lon: 12.5949, tz: "Europe/Rome", metro: "ROM" },
   { iata: "MXP", icao: "LIMC", name: "Milan Malpensa Airport", city: "Milan", country: "IT", countryName: "Italy", lat: 45.6306, lon: 8.7281, tz: "Europe/Rome", metro: "MIL" },
@@ -65,11 +70,35 @@ export const AIRPORTS: readonly Airport[] = [
   { iata: "BGY", icao: "LIME", name: "Il Caravaggio International Airport (Bergamo)", city: "Milan", country: "IT", countryName: "Italy", lat: 45.6739, lon: 9.7042, tz: "Europe/Rome", metro: "MIL" },
   { iata: "VCE", icao: "LIPZ", name: "Venice Marco Polo Airport", city: "Venice", country: "IT", countryName: "Italy", lat: 45.5053, lon: 12.3519, tz: "Europe/Rome" },
   { iata: "ATH", icao: "LGAV", name: "Athens International Airport", city: "Athens", country: "GR", countryName: "Greece", lat: 37.9364, lon: 23.9445, tz: "Europe/Athens" },
+  { iata: "RHO", icao: "LGRP", name: "Rhodes International Airport (Diagoras)", city: "Rhodes", country: "GR", countryName: "Greece", lat: 36.4054, lon: 28.0862, tz: "Europe/Athens" },
+  { iata: "CFU", icao: "LGKR", name: "Corfu International Airport (Ioannis Kapodistrias)", city: "Corfu", country: "GR", countryName: "Greece", lat: 39.6019, lon: 19.9117, tz: "Europe/Athens" },
+  { iata: "SPU", icao: "LDSP", name: "Split Airport", city: "Split", country: "HR", countryName: "Croatia", lat: 43.5389, lon: 16.298, tz: "Europe/Zagreb" },
+  { iata: "DBV", icao: "LDDU", name: "Dubrovnik Airport", city: "Dubrovnik", country: "HR", countryName: "Croatia", lat: 42.5614, lon: 18.2682, tz: "Europe/Zagreb" },
   { iata: "IST", icao: "LTFM", name: "Istanbul Airport", city: "Istanbul", country: "TR", countryName: "Türkiye", lat: 41.2753, lon: 28.7519, tz: "Europe/Istanbul", metro: "IST" },
   { iata: "SAW", icao: "LTFJ", name: "Istanbul Sabiha Gokcen International Airport", city: "Istanbul", country: "TR", countryName: "Türkiye", lat: 40.8986, lon: 29.3092, tz: "Europe/Istanbul", metro: "IST" },
   { iata: "AYT", icao: "LTAI", name: "Antalya Airport", city: "Antalya", country: "TR", countryName: "Türkiye", lat: 36.8987, lon: 30.8005, tz: "Europe/Istanbul" },
   { iata: "ESB", icao: "LTAC", name: "Ankara Esenboga Airport", city: "Ankara", country: "TR", countryName: "Türkiye", lat: 40.1281, lon: 32.9951, tz: "Europe/Istanbul" },
   { iata: "ADB", icao: "LTBJ", name: "Izmir Adnan Menderes Airport", city: "Izmir", country: "TR", countryName: "Türkiye", lat: 38.2924, lon: 27.157, tz: "Europe/Istanbul" },
+  { iata: "DLM", icao: "LTBS", name: "Dalaman Airport", city: "Dalaman", country: "TR", countryName: "Türkiye", lat: 36.7131, lon: 28.7925, tz: "Europe/Istanbul" },
+  { iata: "BJV", icao: "LTFE", name: "Milas-Bodrum Airport", city: "Bodrum", country: "TR", countryName: "Türkiye", lat: 37.2506, lon: 27.6643, tz: "Europe/Istanbul" },
+  { iata: "TZX", icao: "LTCG", name: "Trabzon Airport", city: "Trabzon", country: "TR", countryName: "Türkiye", lat: 40.9951, lon: 39.7897, tz: "Europe/Istanbul" },
+  { iata: "GZT", icao: "LTAJ", name: "Gaziantep Oguzeli International Airport", city: "Gaziantep", country: "TR", countryName: "Türkiye", lat: 36.9472, lon: 37.4787, tz: "Europe/Istanbul" },
+  { iata: "ASR", icao: "LTAU", name: "Kayseri Erkilet Airport", city: "Kayseri", country: "TR", countryName: "Türkiye", lat: 38.7704, lon: 35.4954, tz: "Europe/Istanbul" },
+  { iata: "COV", icao: "LTDB", name: "Çukurova International Airport", city: "Adana / Mersin", country: "TR", countryName: "Türkiye", lat: 36.8983, lon: 35.07, tz: "Europe/Istanbul", note: "Opened August 2024 as the primary commercial airport serving Adana, Mersin, and the Çukurova region (replacing ADA)." },
+  { iata: "ADA", icao: "LTAF", name: "Adana Şakirpaşa Airport (Legacy)", city: "Adana", country: "TR", countryName: "Türkiye", lat: 36.9822, lon: 35.2804, tz: "Europe/Istanbul", note: "Closed to scheduled commercial passenger flights in August 2024; commercial traffic moved to Çukurova International Airport (COV)." },
+  { iata: "NAV", icao: "LTAZ", name: "Nevşehir Kapadokya Airport", city: "Nevşehir", country: "TR", countryName: "Türkiye", lat: 38.7719, lon: 34.5345, tz: "Europe/Istanbul" },
+  { iata: "GZP", icao: "LTFG", name: "Gazipaşa-Alanya Airport", city: "Alanya", country: "TR", countryName: "Türkiye", lat: 36.2992, lon: 32.3006, tz: "Europe/Istanbul" },
+  { iata: "KYA", icao: "LTAN", name: "Konya Airport", city: "Konya", country: "TR", countryName: "Türkiye", lat: 37.979, lon: 32.5619, tz: "Europe/Istanbul" },
+  { iata: "SZF", icao: "LTFH", name: "Samsun-Çarşamba Airport", city: "Samsun", country: "TR", countryName: "Türkiye", lat: 41.2545, lon: 36.5671, tz: "Europe/Istanbul" },
+  { iata: "DIY", icao: "LTCC", name: "Diyarbakır Airport", city: "Diyarbakır", country: "TR", countryName: "Türkiye", lat: 37.8939, lon: 40.201, tz: "Europe/Istanbul" },
+  { iata: "ERZ", icao: "LTCE", name: "Erzurum Airport", city: "Erzurum", country: "TR", countryName: "Türkiye", lat: 39.9565, lon: 41.1702, tz: "Europe/Istanbul" },
+  { iata: "VAN", icao: "LTCI", name: "Van Ferit Melen Airport", city: "Van", country: "TR", countryName: "Türkiye", lat: 38.4682, lon: 43.3323, tz: "Europe/Istanbul" },
+  { iata: "ECN", icao: "LCEN", name: "Ercan International Airport", city: "Nicosia", country: "CY", countryName: "Cyprus", lat: 35.1547, lon: 33.4961, tz: "Asia/Nicosia" },
+  { iata: "SVO", icao: "UUEE", name: "Sheremetyevo International Airport", city: "Moscow", country: "RU", countryName: "Russia", lat: 55.9726, lon: 37.4146, tz: "Europe/Moscow" },
+  // ---- EU Outermost Regions (French Overseas Departments, TFEU Art. 355(1)) -------------------
+  { iata: "RUN", icao: "FMEE", name: "Roland Garros Airport", city: "Saint-Denis", country: "RE", countryName: "Réunion (France)", lat: -20.8871, lon: 55.5103, tz: "Indian/Reunion" },
+  { iata: "PTP", icao: "TFFR", name: "Pointe-à-Pitre International Airport", city: "Pointe-à-Pitre", country: "GP", countryName: "Guadeloupe (France)", lat: 16.2653, lon: -61.5318, tz: "America/Guadeloupe" },
+  { iata: "FDF", icao: "TFFF", name: "Martinique Aimé Césaire International Airport", city: "Fort-de-France", country: "MQ", countryName: "Martinique (France)", lat: 14.591, lon: -61.0032, tz: "America/Martinique" },
   { iata: "CPH", icao: "EKCH", name: "Copenhagen Airport", city: "Copenhagen", country: "DK", countryName: "Denmark", lat: 55.618, lon: 12.656, tz: "Europe/Copenhagen" },
   { iata: "ARN", icao: "ESSA", name: "Stockholm Arlanda Airport", city: "Stockholm", country: "SE", countryName: "Sweden", lat: 59.6519, lon: 17.9186, tz: "Europe/Stockholm", metro: "STO" },
   { iata: "OSL", icao: "ENGM", name: "Oslo Gardermoen Airport", city: "Oslo", country: "NO", countryName: "Norway", lat: 60.1939, lon: 11.1004, tz: "Europe/Oslo" },
@@ -125,6 +154,8 @@ export const AIRPORTS: readonly Airport[] = [
   { iata: "RUH", icao: "OERK", name: "King Khalid International Airport", city: "Riyadh", country: "SA", countryName: "Saudi Arabia", lat: 24.9576, lon: 46.6988, tz: "Asia/Riyadh" },
   { iata: "JED", icao: "OEJN", name: "King Abdulaziz International Airport", city: "Jeddah", country: "SA", countryName: "Saudi Arabia", lat: 21.6796, lon: 39.1565, tz: "Asia/Riyadh" },
   { iata: "CAI", icao: "HECA", name: "Cairo International Airport", city: "Cairo", country: "EG", countryName: "Egypt", lat: 30.1219, lon: 31.4056, tz: "Africa/Cairo" },
+  { iata: "SSH", icao: "HESH", name: "Sharm El Sheikh International Airport", city: "Sharm El Sheikh", country: "EG", countryName: "Egypt", lat: 27.9773, lon: 34.395, tz: "Africa/Cairo" },
+  { iata: "HRG", icao: "HEGN", name: "Hurghada International Airport", city: "Hurghada", country: "EG", countryName: "Egypt", lat: 27.1783, lon: 33.7994, tz: "Africa/Cairo" },
   { iata: "TLV", icao: "LLBG", name: "Ben Gurion Airport", city: "Tel Aviv", country: "IL", countryName: "Israel", lat: 32.0114, lon: 34.8867, tz: "Asia/Jerusalem" },
   { iata: "AMM", icao: "OJAI", name: "Queen Alia International Airport", city: "Amman", country: "JO", countryName: "Jordan", lat: 31.7226, lon: 35.9932, tz: "Asia/Amman" },
   { iata: "JNB", icao: "FAOR", name: "O. R. Tambo International Airport", city: "Johannesburg", country: "ZA", countryName: "South Africa", lat: -26.1392, lon: 28.246, tz: "Africa/Johannesburg" },

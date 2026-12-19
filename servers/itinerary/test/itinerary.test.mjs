@@ -4,6 +4,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  ERROR,
   createMcpHandler,
   escapeIcsText,
   foldIcsLine,
@@ -418,4 +419,184 @@ test("itinerary_to_ics treats date-only inputs as all-day VALUE=DATE events and 
   assert.ok(result.ics.includes("PRODID:-//TravelKit//Itinerary MCP//EN\r\n"));
   assert.ok(result.ics.includes("DTSTART;VALUE=DATE:20260910\r\nDTEND;VALUE=DATE:20260911\r\n"));
   assert.ok(result.ics.includes("DTSTART;VALUE=DATE:20260910\r\nDTEND;VALUE=DATE:20260913\r\n"));
+});
+
+test("validate_itinerary escalates impossible cross-airport transfers (<60m) to error and flags hotel check-in before arrival", () => {
+  // IST -> SAW with 35m gap -> error (valid: false)
+  const istSaw35 = validateItinerary([
+    {
+      type: "flight",
+      originCode: "LHR",
+      destinationCode: "IST",
+      startTime: "2026-07-10T06:00:00Z",
+      endTime: "2026-07-10T10:00:00Z",
+    },
+    {
+      type: "flight",
+      originCode: "SAW",
+      destinationCode: "AYT",
+      startTime: "2026-07-10T10:35:00Z",
+      endTime: "2026-07-10T11:50:00Z",
+    },
+  ]);
+  assert.equal(istSaw35.valid, false);
+  const istIssue = istSaw35.issues.find((i) => i.code === "airport_change_tight_connection");
+  assert.ok(istIssue);
+  assert.equal(istIssue.severity, "error");
+
+  // LHR -> LGW with 40m gap -> error (valid: false)
+  const lhrLgw40 = validateItinerary([
+    {
+      type: "flight",
+      originCode: "IST",
+      destinationCode: "LHR",
+      startTime: "2026-07-10T06:00:00Z",
+      endTime: "2026-07-10T10:00:00Z",
+    },
+    {
+      type: "flight",
+      originCode: "LGW",
+      destinationCode: "BCN",
+      startTime: "2026-07-10T10:40:00Z",
+      endTime: "2026-07-10T12:50:00Z",
+    },
+  ]);
+  assert.equal(lhrLgw40.valid, false);
+  assert.equal(
+    lhrLgw40.issues.find((i) => i.code === "airport_change_tight_connection")?.severity,
+    "error",
+  );
+
+  // LHR -> LGW with 120m gap remains warning (valid: true)
+  const lhrLgw120 = validateItinerary([
+    {
+      type: "flight",
+      originCode: "IST",
+      destinationCode: "LHR",
+      startTime: "2026-07-10T06:00:00Z",
+      endTime: "2026-07-10T10:00:00Z",
+    },
+    {
+      type: "flight",
+      originCode: "LGW",
+      destinationCode: "BCN",
+      startTime: "2026-07-10T12:00:00Z",
+      endTime: "2026-07-10T14:10:00Z",
+    },
+  ]);
+  assert.equal(lhrLgw120.valid, true);
+  assert.equal(
+    lhrLgw120.issues.find((i) => i.code === "airport_change_tight_connection")?.severity,
+    "warning",
+  );
+
+  // Hotel check-in (15:00) before flight lands (18:00, 3h before arrival) -> warning hotel_checkin_before_arrival
+  const earlyCheckin = validateItinerary([
+    {
+      type: "flight",
+      title: "TK1985 IST-LHR",
+      originCode: "IST",
+      destinationCode: "LHR",
+      startTime: "2026-07-10T14:00:00Z",
+      endTime: "2026-07-10T18:00:00Z",
+    },
+    {
+      type: "hotel",
+      title: "London Hotel",
+      startTime: "2026-07-10T15:00:00Z",
+      endTime: "2026-07-12T11:00:00Z",
+    },
+  ]);
+  assert.equal(earlyCheckin.valid, true);
+  const checkinIssue = earlyCheckin.issues.find((i) => i.code === "hotel_checkin_before_arrival");
+  assert.ok(checkinIssue, "expected hotel_checkin_before_arrival warning");
+  assert.equal(checkinIssue.severity, "warning");
+  assert.equal(checkinIssue.details?.minutesBeforeArrival, 180);
+});
+
+test("itinerary_to_ics supports optional generatedAt DTSTAMP, outputSchema, case-insensitive enums, and strict JSON-RPC id", () => {
+  const customStamp = itineraryToIcs({
+    generatedAt: "2026-07-01T12:34:56Z",
+    events: [
+      {
+        type: "flight",
+        summary: "IST-LHR",
+        startTime: "2026-07-10T06:00:00Z",
+        endTime: "2026-07-10T10:00:00Z",
+      },
+    ],
+  });
+  assert.equal(customStamp.dtstamp, "20260701T123456Z");
+  assert.ok(customStamp.ics.includes("DTSTAMP:20260701T123456Z\r\n"));
+  assert.match(customStamp.dtstampNote, /generatedAt/);
+
+  const defaultStamp = itineraryToIcs({
+    events: [
+      {
+        summary: "IST-LHR",
+        startTime: "2026-07-10T06:00:00Z",
+        endTime: "2026-07-10T10:00:00Z",
+      },
+    ],
+  });
+  assert.equal(defaultStamp.dtstamp, "20260710T060000Z");
+  assert.match(defaultStamp.dtstampNote, /deterministic/i);
+
+  const handle = createMcpHandler();
+  const listRes = handle({ jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: META } });
+  for (const tool of listRes.result.tools) {
+    assert.equal(tool.outputSchema?.type, "object", `missing outputSchema on ${tool.name}`);
+  }
+
+  // Case-insensitive enum inputs
+  const ciValidate = handle({
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/call",
+    params: {
+      _meta: META,
+      name: "validate_itinerary",
+      arguments: {
+        segments: [
+          {
+            type: "FLIGHT",
+            startTime: "2026-07-10T06:00:00Z",
+            endTime: "2026-07-10T10:00:00Z",
+          },
+        ],
+      },
+    },
+  });
+  assert.equal(ciValidate.result.isError, false);
+  assert.equal(ciValidate.result.structuredContent.valid, true);
+
+  const ciIcs = handle({
+    jsonrpc: "2.0",
+    id: 3,
+    method: "tools/call",
+    params: {
+      _meta: META,
+      name: "itinerary_to_ics",
+      arguments: {
+        events: [
+          {
+            type: "Hotel",
+            status: "tentative",
+            summary: "Test Stay",
+            startTime: "2026-07-10T15:00:00Z",
+            endTime: "2026-07-11T11:00:00Z",
+          },
+        ],
+      },
+    },
+  });
+  assert.equal(ciIcs.result.isError, false);
+  assert.ok(ciIcs.result.structuredContent.ics.includes("STATUS:TENTATIVE\r\n"));
+
+  for (const badId of [{ bad: true }, true, [], Number.NaN]) {
+    const res = handle({ jsonrpc: "2.0", id: badId, method: "ping" });
+    assert.equal(res.id, null);
+    assert.equal(res.error.code, ERROR.invalidRequest);
+    assert.match(res.error.message, /"id"/);
+  }
 });

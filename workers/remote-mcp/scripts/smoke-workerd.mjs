@@ -113,10 +113,20 @@ async function main() {
     assert.equal(healthRes.status, 200);
     const health = await healthRes.json();
     assert.equal(health.status, "ok");
-    assert.equal(health.unifiedEndpoint.path, "/mcp");
-    assert.equal(health.unifiedEndpoint.tools.length, 18);
-    assert.equal(health.endpoints.length, 6);
-    assert.ok(health.endpoints.some((e) => e.path === "/skills"));
+    assert.equal(health.unifiedEndpoint, `${baseUrl}/mcp`);
+    assert.equal(health.serverCount, 6);
+    assert.equal(health.toolCount, 18);
+    assert.equal(health.auth, "none");
+    assert.equal(health.readOnly, true);
+
+    const indexRes = await fetch(`${baseUrl}/index.json`);
+    assert.equal(indexRes.status, 200);
+    const index = await indexRes.json();
+    assert.equal(index.unifiedEndpoint.path, "/mcp");
+    assert.equal(index.unifiedEndpoint.tools.length, 18);
+    assert.equal(index.endpoints.length, 6);
+    assert.ok(index.endpoints.some((e) => e.path === "/skills"));
+    assert.equal(index.rateLimit.requestsPerMinutePerIp, 180);
 
     const meta = {
       "io.modelcontextprotocol/protocolVersion": "2026-07-28",

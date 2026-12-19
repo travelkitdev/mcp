@@ -39,6 +39,38 @@ export type ServerInfo = { name: string; version: string };
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 
+const AIRPORT_OUTPUT_SCHEMA = {
+  type: "object",
+  properties: {
+    iata: { type: "string" },
+    icao: { type: "string" },
+    name: { type: "string" },
+    city: { type: "string" },
+    country: { type: "string" },
+    countryName: { type: "string" },
+    lat: { type: "number" },
+    lon: { type: "number" },
+    tz: { type: "string" },
+    metro: { type: "string" },
+    note: { type: "string" },
+  },
+  required: ["iata", "icao", "name", "city", "country", "countryName", "lat", "lon", "tz"],
+} as const;
+
+const METRO_OUTPUT_SCHEMA = {
+  type: "object",
+  properties: {
+    code: { type: "string" },
+    codeType: { type: "string", enum: ["iata-metro", "travelkit-metro-group"] },
+    name: { type: "string" },
+    country: { type: "string" },
+    countryName: { type: "string" },
+    tz: { type: "string" },
+    airports: { type: "array", items: { type: "string" } },
+  },
+  required: ["code", "codeType", "name", "country", "countryName", "tz", "airports"],
+} as const;
+
 export const TOOLS = [
   {
     name: "airport_lookup",
@@ -65,6 +97,18 @@ export const TOOLS = [
       required: ["query"],
       additionalProperties: false,
     },
+    outputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string" },
+        matchType: { type: "string", enum: ["iata", "icao", "metro", "search", "none"] },
+        metro: { oneOf: [METRO_OUTPUT_SCHEMA, { type: "null" }] },
+        airports: { type: "array", items: AIRPORT_OUTPUT_SCHEMA },
+        total: { type: "integer" },
+        note: { type: "string" },
+      },
+      required: ["query", "matchType", "metro", "airports", "total"],
+    },
     annotations: READ_ONLY,
   },
   {
@@ -90,6 +134,32 @@ export const TOOLS = [
       },
       required: ["from", "to"],
       additionalProperties: false,
+    },
+    outputSchema: {
+      type: "object",
+      properties: {
+        from: AIRPORT_OUTPUT_SCHEMA,
+        to: AIRPORT_OUTPUT_SCHEMA,
+        distanceKm: { type: "number" },
+        distanceNm: { type: "number" },
+        distanceMiles: { type: "number" },
+        estimatedFlightMinutes: { type: "integer" },
+        estimatedFlightDuration: { type: "string" },
+        eu261Band: {
+          type: "string",
+          enum: ["<=1500km", "1500-3500km", ">3500km", "intra-eu>1500km"],
+        },
+      },
+      required: [
+        "from",
+        "to",
+        "distanceKm",
+        "distanceNm",
+        "distanceMiles",
+        "estimatedFlightMinutes",
+        "estimatedFlightDuration",
+        "eu261Band",
+      ],
     },
     annotations: READ_ONLY,
   },
@@ -131,6 +201,31 @@ export const TOOLS = [
       required: ["lat", "lon"],
       additionalProperties: false,
     },
+    outputSchema: {
+      type: "object",
+      properties: {
+        origin: {
+          type: "object",
+          properties: { lat: { type: "number" }, lon: { type: "number" } },
+          required: ["lat", "lon"],
+        },
+        radiusKm: { type: "number" },
+        total: { type: "integer" },
+        airports: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              ...AIRPORT_OUTPUT_SCHEMA.properties,
+              distanceKm: { type: "number" },
+              distanceNm: { type: "number" },
+            },
+            required: [...AIRPORT_OUTPUT_SCHEMA.required, "distanceKm", "distanceNm"],
+          },
+        },
+      },
+      required: ["origin", "radiusKm", "total", "airports"],
+    },
     annotations: READ_ONLY,
   },
 ] as const;
@@ -139,6 +234,19 @@ class ToolInputError extends Error {}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isValidJsonRpcId(value: unknown): value is Id {
+  return (
+    value === null ||
+    typeof value === "string" ||
+    (typeof value === "number" && Number.isFinite(value))
+  );
+}
+
+function matchEnum(enumValues: readonly string[], raw: string): string | undefined {
+  const lower = raw.trim().toLowerCase();
+  return enumValues.find((v) => v.toLowerCase() === lower);
 }
 
 function readArgs(
@@ -172,7 +280,15 @@ function readArgs(
       ) {
         throw new ToolInputError(`"${key}" has an invalid length`);
       }
-      out[key] = trimmed;
+      if (Array.isArray(spec.enum)) {
+        const matched = matchEnum(spec.enum as readonly string[], trimmed);
+        if (!matched) {
+          throw new ToolInputError(`"${key}" must be one of ${spec.enum.join(", ")}`);
+        }
+        out[key] = matched;
+      } else {
+        out[key] = trimmed;
+      }
     } else if (spec.type === "integer") {
       if (typeof value !== "number" || !Number.isInteger(value)) {
         throw new ToolInputError(`"${key}" must be an integer`);
@@ -245,14 +361,15 @@ export function createMcpHandler(
   return function handle(message: unknown): JsonRpcResponse | null {
     if (!isObject(message) || message.jsonrpc !== "2.0" || typeof message.method !== "string") {
       const id =
-        isObject(message) && ["string", "number"].includes(typeof message.id)
-          ? (message.id as Id)
-          : null;
+        isObject(message) && "id" in message && isValidJsonRpcId(message.id) ? message.id : null;
       return fail(id, ERROR.invalidRequest, "Invalid Request");
     }
     const isNotification = !("id" in message);
     if (isNotification) return null;
-    const id = message.id as Id;
+    if (!isValidJsonRpcId(message.id)) {
+      return fail(null, ERROR.invalidRequest, 'Invalid Request: "id" must be a string, number, or null');
+    }
+    const id = message.id;
     const params = isObject(message.params) ? message.params : {};
     const meta = isObject(params._meta) ? params._meta : {};
     const requested =

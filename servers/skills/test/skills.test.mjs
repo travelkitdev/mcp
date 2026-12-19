@@ -346,3 +346,42 @@ test("stdio binary responds to JSON-RPC end to end", async () => {
   assert.equal(responses[1].result.structuredContent.slug, "hotel-mapping");
   assert.equal(responses[2].result.resources.length, 50);
 });
+
+test("resources/list and prompts/list use concise summaries, tools expose outputSchema, enums are case-insensitive, and invalid JSON-RPC ids fail cleanly", () => {
+  const handle = createMcpHandler();
+  const toolsRes = handle({ jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: META } });
+  for (const tool of toolsRes.result.tools) {
+    assert.equal(tool.outputSchema?.type, "object", `missing outputSchema on ${tool.name}`);
+  }
+
+  const resList = handle({ jsonrpc: "2.0", id: 2, method: "resources/list", params: { _meta: META } });
+  const promptsList = handle({ jsonrpc: "2.0", id: 3, method: "prompts/list", params: { _meta: META } });
+  const sampleSkill = SKILLS.find((s) => s.slug === "gtfs-realtime-reconciler");
+  assert.ok(sampleSkill);
+
+  const sampleResource = resList.result.resources.find((r) => r.name === sampleSkill.slug);
+  const samplePrompt = promptsList.result.prompts.find((p) => p.name === sampleSkill.slug);
+  assert.equal(sampleResource.description, sampleSkill.summary);
+  assert.equal(samplePrompt.description, sampleSkill.summary);
+  assert.ok(
+    sampleResource.description.length < sampleSkill.description.length,
+    "listing description should use concise summary rather than full description",
+  );
+
+  // Case-insensitive audience enum
+  const upperAudience = handle({
+    jsonrpc: "2.0",
+    id: 4,
+    method: "tools/call",
+    params: { _meta: META, name: "skills_search", arguments: { audience: "AGENT", limit: 5 } },
+  });
+  assert.equal(upperAudience.result.isError, false);
+  assert.equal(upperAudience.result.structuredContent.total, 21);
+
+  for (const badId of [{ bad: true }, true, [], Number.NaN]) {
+    const res = handle({ jsonrpc: "2.0", id: badId, method: "ping" });
+    assert.equal(res.id, null);
+    assert.equal(res.error.code, ERROR.invalidRequest);
+    assert.match(res.error.message, /"id"/);
+  }
+});

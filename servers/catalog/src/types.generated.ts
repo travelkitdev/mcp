@@ -34,7 +34,7 @@ export type McpRecord = {
     lastVerifiedAt: string | null;
     verifiedBy: string | null;
     evidence: Array<{
-      kind: "pr" | "test-run";
+      kind: "pr" | "test-run" | "source-check";
       url: string;
       date: string;
     }>;
@@ -168,7 +168,7 @@ export type SkillRecord = {
     lastVerifiedAt: string | null;
     verifiedBy: string | null;
     evidence: Array<{
-      kind: "pr" | "test-run";
+      kind: "pr" | "test-run" | "source-check";
       url: string;
       date: string;
     }>;
@@ -252,7 +252,7 @@ export type ApiRecord = {
     lastVerifiedAt: string | null;
     verifiedBy: string | null;
     evidence: Array<{
-      kind: "pr" | "test-run";
+      kind: "pr" | "test-run" | "source-check";
       url: string;
       date: string;
     }>;
@@ -437,7 +437,7 @@ export type ProviderRecord = {
     lastVerifiedAt: string | null;
     verifiedBy: string | null;
     evidence: Array<{
-      kind: "pr" | "test-run";
+      kind: "pr" | "test-run" | "source-check";
       url: string;
       date: string;
     }>;
@@ -523,7 +523,7 @@ export type AgentRecord = {
     lastVerifiedAt: string | null;
     verifiedBy: string | null;
     evidence: Array<{
-      kind: "pr" | "test-run";
+      kind: "pr" | "test-run" | "source-check";
       url: string;
       date: string;
     }>;

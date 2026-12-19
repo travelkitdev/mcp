@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   AIRPORTS,
+  ERROR,
   EU261_COUNTRIES,
   METRO_AREAS,
   calculateAirportDistance,
@@ -12,6 +13,7 @@ import {
   eu261DistanceBand,
   findNearbyAirports,
   lookupAirports,
+  normalizeText,
   resolveAirport,
 } from "../dist/index.js";
 
@@ -280,4 +282,98 @@ test("metro areas explicitly distinguish official IATA metro codes from TravelKi
   assert.equal(mia?.codeType, "travelkit-metro-group");
   assert.equal(nyc?.codeType, "iata-metro");
   assert.equal(lon?.codeType, "iata-metro");
+});
+
+test("Turkish Unicode normalization matches Istanbul, Izmir, Cukurova, Nevsehir, and Diyarbakir", () => {
+  assert.equal(normalizeText("İstanbul"), "istanbul");
+  assert.equal(normalizeText("İSTANBUL"), "istanbul");
+  assert.equal(normalizeText("Diyarbakır"), "diyarbakir");
+
+  for (const variant of ["İstanbul", "Istanbul", "istanbul", "İSTANBUL"]) {
+    const res = lookupAirports(variant);
+    assert.equal(res.matchType, "search", `variant ${variant}`);
+    assert.deepEqual(
+      res.airports.map((a) => a.iata),
+      ["IST", "SAW"],
+      `expected exact [IST, SAW] for "${variant}"`,
+    );
+    assert.equal(res.metro?.code, "IST");
+  }
+
+  assert.equal(lookupAirports("İzmir").airports[0]?.iata, "ADB");
+  assert.equal(lookupAirports("Çukurova").airports[0]?.iata, "COV");
+  assert.equal(lookupAirports("Cukurova").airports[0]?.iata, "COV");
+  assert.equal(lookupAirports("Nevşehir").airports[0]?.iata, "NAV");
+  assert.equal(lookupAirports("Diyarbakır").airports[0]?.iata, "DIY");
+});
+
+test("expanded dataset includes Turkish regional, European holiday, and EU outermost-region airports", () => {
+  assert.ok(AIRPORTS.length >= 160, `expected >= 160 airports, got ${AIRPORTS.length}`);
+
+  for (const code of [
+    "DLM", "BJV", "TZX", "GZT", "ASR", "COV", "ADA", "NAV", "GZP", "ECN",
+    "KYA", "SZF", "DIY", "ERZ", "VAN",
+    "RUN", "PTP", "FDF", "LPA", "TFS", "FNC", "SVO", "RHO", "CFU", "SPU",
+    "DBV", "FAO", "SSH", "HRG",
+  ]) {
+    const res = lookupAirports(code);
+    assert.equal(res.matchType, "iata", `expected IATA match for ${code}`);
+    assert.equal(res.airports[0]?.iata, code);
+  }
+
+  // COV and ADA include clear notes distinguishing 2024 commercial transition
+  const cov = resolveAirport("COV");
+  const ada = resolveAirport("ADA");
+  assert.ok(cov?.note?.includes("2024"));
+  assert.ok(ada?.note?.includes("COV"));
+
+  // CDG <-> RUN (>9,000 km intra-EU outermost region -> intra-eu>1500km)
+  const cdgRun = calculateAirportDistance("CDG", "RUN");
+  assert.ok(cdgRun.distanceKm > 9000 && cdgRun.distanceKm < 9600);
+  assert.equal(cdgRun.eu261Band, "intra-eu>1500km");
+
+  // CDG <-> PTP and CDG <-> FDF (>6,500 km intra-EU outermost regions -> intra-eu>1500km)
+  assert.equal(calculateAirportDistance("CDG", "PTP").eu261Band, "intra-eu>1500km");
+  assert.equal(calculateAirportDistance("CDG", "FDF").eu261Band, "intra-eu>1500km");
+
+  // Marmaris nearby search finds DLM and BJV within 150 km
+  const marmaris = findNearbyAirports(36.85, 28.27, 150, 10);
+  const nearbyCodes = marmaris.airports.map((a) => a.iata);
+  assert.ok(nearbyCodes.includes("DLM"), `expected DLM near Marmaris, got ${nearbyCodes}`);
+  assert.ok(nearbyCodes.includes("BJV"), `expected BJV near Marmaris, got ${nearbyCodes}`);
+});
+
+test("unknown 3-letter uppercase IATA codes return 0 results with note instead of substring matches", () => {
+  for (const code of ["QQQ", "ZZZ", "XZY"]) {
+    const res = lookupAirports(code);
+    assert.equal(res.matchType, "none", `expected none for ${code}`);
+    assert.equal(res.total, 0);
+    assert.deepEqual(res.airports, []);
+    assert.equal(typeof res.note, "string");
+    assert.ok(res.note.includes(code));
+  }
+
+  // Lowercase/mixed-case city or country queries still use substring search
+  const canada = lookupAirports("canada");
+  assert.equal(canada.matchType, "search");
+  assert.ok(canada.airports.some((a) => a.iata === "YYZ"));
+
+  const vancouver = lookupAirports("vanc");
+  assert.equal(vancouver.matchType, "search");
+  assert.ok(vancouver.airports.some((a) => a.iata === "YVR"));
+});
+
+test("MCP handler exposes outputSchema on all tools and rejects invalid JSON-RPC id types", () => {
+  const handle = createMcpHandler();
+  const listRes = handle({ jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: META } });
+  for (const tool of listRes.result.tools) {
+    assert.equal(tool.outputSchema?.type, "object", `missing outputSchema on ${tool.name}`);
+  }
+
+  for (const badId of [{ bad: true }, true, [], Number.NaN]) {
+    const res = handle({ jsonrpc: "2.0", id: badId, method: "ping" });
+    assert.equal(res.id, null);
+    assert.equal(res.error.code, ERROR.invalidRequest);
+    assert.match(res.error.message, /"id"/);
+  }
 });

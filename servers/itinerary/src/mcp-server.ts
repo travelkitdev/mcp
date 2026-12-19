@@ -65,7 +65,7 @@ export const TOOLS = [
     name: "validate_itinerary",
     title: "Validate a multi-segment travel itinerary",
     description:
-      "Validate a multi-segment travel itinerary (flights, trains, hotels, activities, transfers) with ISO 8601 timestamps, IANA timezones, and IATA/station codes for chronological order, impossible overlaps, tight/insufficient connection times (<45m domestic, <90m international, <180m same-metro airport changes like LHR->LGW or IST->SAW), and hotel check-in/check-out alignment.",
+      "Validate a multi-segment travel itinerary (flights, trains, hotels, activities, transfers) with ISO 8601 timestamps, IANA timezones, and IATA/station codes for chronological order, impossible overlaps, tight/insufficient connection times (<45m domestic, <90m international, <60m impossible cross-airport transfers as error, 60-180m same-metro airport changes like LHR->LGW or IST->SAW as warning), and hotel check-in/check-out alignment (including check-in before flight arrival).",
     inputSchema: {
       type: "object",
       properties: {
@@ -99,13 +99,60 @@ export const TOOLS = [
       required: ["segments"],
       additionalProperties: false,
     },
+    outputSchema: {
+      type: "object",
+      properties: {
+        valid: { type: "boolean" },
+        summary: {
+          type: "object",
+          properties: {
+            totalSegments: { type: "integer" },
+            errorCount: { type: "integer" },
+            warningCount: { type: "integer" },
+            infoCount: { type: "integer" },
+          },
+          required: ["totalSegments", "errorCount", "warningCount", "infoCount"],
+        },
+        issues: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              severity: { type: "string", enum: ["error", "warning", "info"] },
+              code: { type: "string" },
+              message: { type: "string" },
+              segmentIndices: { type: "array", items: { type: "integer" } },
+              details: { type: "object" },
+            },
+            required: ["severity", "code", "message", "segmentIndices"],
+          },
+        },
+        normalizedTimeline: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              index: { type: "integer" },
+              id: { type: "string" },
+              type: { type: "string", enum: [...SEGMENT_TYPES] },
+              title: { type: "string" },
+              startUtc: { type: "string" },
+              endUtc: { type: "string" },
+              durationMinutes: { type: "integer" },
+            },
+            required: ["index", "id", "type", "title", "startUtc", "endUtc", "durationMinutes"],
+          },
+        },
+      },
+      required: ["valid", "summary", "issues", "normalizedTimeline"],
+    },
     annotations: READ_ONLY,
   },
   {
     name: "itinerary_to_ics",
     title: "Convert travel itinerary to RFC 5545 .ics calendar",
     description:
-      "Convert a structured travel itinerary (flights, hotels, rail, activities) into a valid RFC 5545 .ics iCalendar string with CRLF line endings, 75-octet folding, RFC 5545 text escaping, deterministic UIDs, UTC or TZID DTSTART/DTEND (with matching VTIMEZONE components), SUMMARY, LOCATION, and DESCRIPTION.",
+      "Convert a structured travel itinerary (flights, hotels, rail, activities) into a valid RFC 5545 .ics iCalendar string with CRLF line endings, 75-octet folding, RFC 5545 text escaping, deterministic UIDs, UTC or TZID DTSTART/DTEND (with matching VTIMEZONE components), SUMMARY, LOCATION, and DESCRIPTION. RFC 5545 DTSTAMP defaults deterministically to the earliest event start in UTC unless `generatedAt` is provided.",
     inputSchema: {
       type: "object",
       properties: {
@@ -118,6 +165,12 @@ export const TOOLS = [
           type: "string",
           maxLength: 120,
           description: "Optional PRODID override",
+        },
+        generatedAt: {
+          type: "string",
+          maxLength: 64,
+          description:
+            "Optional ISO 8601 timestamp for RFC 5545 DTSTAMP in UTC (defaults deterministically to earliest event start in UTC when omitted)",
         },
         events: {
           type: "array",
@@ -148,6 +201,18 @@ export const TOOLS = [
       required: ["events"],
       additionalProperties: false,
     },
+    outputSchema: {
+      type: "object",
+      properties: {
+        ics: { type: "string" },
+        eventCount: { type: "integer" },
+        byteLength: { type: "integer" },
+        filename: { type: "string" },
+        dtstamp: { type: "string" },
+        dtstampNote: { type: "string" },
+      },
+      required: ["ics", "eventCount", "byteLength", "filename", "dtstamp", "dtstampNote"],
+    },
     annotations: READ_ONLY,
   },
 ] as const;
@@ -156,6 +221,19 @@ class ToolInputError extends Error {}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isValidJsonRpcId(value: unknown): value is Id {
+  return (
+    value === null ||
+    typeof value === "string" ||
+    (typeof value === "number" && Number.isFinite(value))
+  );
+}
+
+function matchEnum<T extends string>(enumValues: readonly T[], raw: string): T | undefined {
+  const lower = raw.trim().toLowerCase();
+  return enumValues.find((v) => v.toLowerCase() === lower);
 }
 
 function optionalString(
@@ -214,8 +292,9 @@ function parseSegments(raw: unknown): ItinerarySegment[] {
         throw new ToolInputError(`unknown property "${ctx}.${k}"`);
       }
     }
-    const type = requiredString(item, "type", ctx) as SegmentType;
-    if (!SEGMENT_TYPES.includes(type)) {
+    const rawType = requiredString(item, "type", ctx);
+    const type = matchEnum(SEGMENT_TYPES, rawType);
+    if (!type) {
       throw new ToolInputError(`${ctx}.type must be one of ${SEGMENT_TYPES.join(", ")}`);
     }
     const isInternational = item.isInternational;
@@ -268,6 +347,7 @@ function parseSegments(raw: unknown): ItinerarySegment[] {
 function parseIcsArgs(raw: unknown): {
   calendarName?: string;
   prodId?: string;
+  generatedAt?: string;
   events: IcsEventInput[];
 } {
   if (!isObject(raw)) throw new ToolInputError("arguments must be an object");
@@ -291,15 +371,21 @@ function parseIcsArgs(raw: unknown): {
         throw new ToolInputError(`unknown property "${ctx}.${k}"`);
       }
     }
-    const type = optionalString(item, "type", ctx) as IcsEventType | undefined;
-    if (type !== undefined && !ICS_EVENT_TYPES.includes(type)) {
-      throw new ToolInputError(`${ctx}.type must be one of ${ICS_EVENT_TYPES.join(", ")}`);
+    const rawType = optionalString(item, "type", ctx);
+    let type: IcsEventType | undefined;
+    if (rawType !== undefined) {
+      type = matchEnum(ICS_EVENT_TYPES, rawType);
+      if (!type) {
+        throw new ToolInputError(`${ctx}.type must be one of ${ICS_EVENT_TYPES.join(", ")}`);
+      }
     }
-    const status = optionalString(item, "status", ctx) as
-      | (typeof ICS_STATUSES)[number]
-      | undefined;
-    if (status !== undefined && !ICS_STATUSES.includes(status)) {
-      throw new ToolInputError(`${ctx}.status must be one of ${ICS_STATUSES.join(", ")}`);
+    const rawStatus = optionalString(item, "status", ctx);
+    let status: (typeof ICS_STATUSES)[number] | undefined;
+    if (rawStatus !== undefined) {
+      status = matchEnum(ICS_STATUSES, rawStatus);
+      if (!status) {
+        throw new ToolInputError(`${ctx}.status must be one of ${ICS_STATUSES.join(", ")}`);
+      }
     }
     const allDay = item.allDay;
     if (allDay !== undefined && typeof allDay !== "boolean") {
@@ -335,6 +421,12 @@ function parseIcsArgs(raw: unknown): {
       ICS_TOP_PROPS.calendarName.maxLength,
     ),
     prodId: optionalString(raw, "prodId", "arguments", ICS_TOP_PROPS.prodId.maxLength),
+    generatedAt: optionalString(
+      raw,
+      "generatedAt",
+      "arguments",
+      ICS_TOP_PROPS.generatedAt.maxLength,
+    ),
     events,
   };
 }
@@ -376,14 +468,15 @@ export function createMcpHandler(
   return function handle(message: unknown): JsonRpcResponse | null {
     if (!isObject(message) || message.jsonrpc !== "2.0" || typeof message.method !== "string") {
       const id =
-        isObject(message) && ["string", "number"].includes(typeof message.id)
-          ? (message.id as Id)
-          : null;
+        isObject(message) && "id" in message && isValidJsonRpcId(message.id) ? message.id : null;
       return fail(id, ERROR.invalidRequest, "Invalid Request");
     }
     const isNotification = !("id" in message);
     if (isNotification) return null;
-    const id = message.id as Id;
+    if (!isValidJsonRpcId(message.id)) {
+      return fail(null, ERROR.invalidRequest, 'Invalid Request: "id" must be a string, number, or null');
+    }
+    const id = message.id;
     const params = isObject(message.params) ? message.params : {};
     const meta = isObject(params._meta) ? params._meta : {};
     const requested =

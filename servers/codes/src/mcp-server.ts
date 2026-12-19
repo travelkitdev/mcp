@@ -39,12 +39,55 @@ export type ServerInfo = { name: string; version: string };
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 
+const ACRISS_CATEGORY_SCHEMA = {
+  oneOf: [
+    {
+      type: "object",
+      properties: { code: { type: "string" }, label: { type: "string" } },
+      required: ["code", "label"],
+    },
+    { type: "null" },
+  ],
+} as const;
+
+const ACRISS_TRANS_SCHEMA = {
+  oneOf: [
+    {
+      type: "object",
+      properties: {
+        code: { type: "string" },
+        transmission: { type: "string" },
+        drive: { type: "string" },
+        label: { type: "string" },
+      },
+      required: ["code", "transmission", "drive", "label"],
+    },
+    { type: "null" },
+  ],
+} as const;
+
+const ACRISS_FUEL_SCHEMA = {
+  oneOf: [
+    {
+      type: "object",
+      properties: {
+        code: { type: "string" },
+        fuel: { type: "string" },
+        airConditioning: { type: "boolean" },
+        label: { type: "string" },
+      },
+      required: ["code", "fuel", "airConditioning", "label"],
+    },
+    { type: "null" },
+  ],
+} as const;
+
 export const TOOLS = [
   {
     name: "decode_acriss",
     title: "Decode 4-letter ACRISS / SIPP car rental code",
     description:
-      "Decode any valid 4-letter ACRISS / SIPP car rental code (e.g. 'ECMR', 'CDAR', 'SFAR', 'IFAE') into Category, Type, Transmission/Drive, Fuel/AC, and a plain-English summary. Validates each position and clearly explains any invalid characters.",
+      "Decode any valid 4-letter ACRISS / SIPP car rental code (e.g. 'ECMR', 'CDAR', 'SFAR', 'IFAE') into Category, Type, Transmission/Drive, Fuel/AC, and a plain-English summary. Validates each position and clearly explains any invalid characters; when invalid, top-level decoded fields are null and individually valid characters appear under partialPositions.",
     inputSchema: {
       type: "object",
       properties: {
@@ -57,6 +100,39 @@ export const TOOLS = [
       },
       required: ["code"],
       additionalProperties: false,
+    },
+    outputSchema: {
+      type: "object",
+      properties: {
+        code: { type: "string" },
+        valid: { type: "boolean" },
+        errors: { type: "array", items: { type: "string" } },
+        category: ACRISS_CATEGORY_SCHEMA,
+        type: ACRISS_CATEGORY_SCHEMA,
+        transmissionDrive: ACRISS_TRANS_SCHEMA,
+        fuelAc: ACRISS_FUEL_SCHEMA,
+        partialPositions: {
+          type: "object",
+          properties: {
+            category: ACRISS_CATEGORY_SCHEMA,
+            type: ACRISS_CATEGORY_SCHEMA,
+            transmissionDrive: ACRISS_TRANS_SCHEMA,
+            fuelAc: ACRISS_FUEL_SCHEMA,
+          },
+          required: ["category", "type", "transmissionDrive", "fuelAc"],
+        },
+        summary: { type: ["string", "null"] },
+      },
+      required: [
+        "code",
+        "valid",
+        "errors",
+        "category",
+        "type",
+        "transmissionDrive",
+        "fuelAc",
+        "summary",
+      ],
     },
     annotations: READ_ONLY,
   },
@@ -95,6 +171,30 @@ export const TOOLS = [
       },
       additionalProperties: false,
     },
+    outputSchema: {
+      type: "object",
+      properties: {
+        system: { type: "string" },
+        code: { type: ["string", "null"] },
+        query: { type: ["string", "null"] },
+        total: { type: "integer" },
+        matches: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              system: { type: "string" },
+              code: { type: "string" },
+              name: { type: "string" },
+              description: { type: "string" },
+              metadata: { type: "object" },
+            },
+            required: ["system", "code", "name", "description"],
+          },
+        },
+      },
+      required: ["system", "code", "query", "total", "matches"],
+    },
     annotations: READ_ONLY,
   },
   {
@@ -105,6 +205,28 @@ export const TOOLS = [
       type: "object",
       additionalProperties: false,
     },
+    outputSchema: {
+      type: "object",
+      properties: {
+        totalSystems: { type: "integer" },
+        totalLookupEntries: { type: "integer" },
+        systems: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              name: { type: "string" },
+              description: { type: "string" },
+              entryCount: { type: "integer" },
+              examples: { type: "array", items: { type: "string" } },
+            },
+            required: ["id", "name", "description", "entryCount", "examples"],
+          },
+        },
+      },
+      required: ["totalSystems", "totalLookupEntries", "systems"],
+    },
     annotations: READ_ONLY,
   },
 ] as const;
@@ -113,6 +235,19 @@ class ToolInputError extends Error {}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isValidJsonRpcId(value: unknown): value is Id {
+  return (
+    value === null ||
+    typeof value === "string" ||
+    (typeof value === "number" && Number.isFinite(value))
+  );
+}
+
+function matchEnum(enumValues: readonly string[], raw: string): string | undefined {
+  const lower = raw.trim().toLowerCase();
+  return enumValues.find((v) => v.toLowerCase() === lower);
 }
 
 function readArgs(
@@ -146,10 +281,15 @@ function readArgs(
       ) {
         throw new ToolInputError(`"${key}" has an invalid length`);
       }
-      if (Array.isArray(spec.enum) && !spec.enum.includes(trimmed)) {
-        throw new ToolInputError(`"${key}" must be one of ${spec.enum.join(", ")}`);
+      if (Array.isArray(spec.enum)) {
+        const matched = matchEnum(spec.enum as readonly string[], trimmed);
+        if (!matched) {
+          throw new ToolInputError(`"${key}" must be one of ${spec.enum.join(", ")}`);
+        }
+        out[key] = matched;
+      } else {
+        out[key] = trimmed;
       }
-      out[key] = trimmed;
     } else if (spec.type === "integer") {
       if (typeof value !== "number" || !Number.isInteger(value)) {
         throw new ToolInputError(`"${key}" must be an integer`);
@@ -208,14 +348,15 @@ export function createMcpHandler(
   return function handle(message: unknown): JsonRpcResponse | null {
     if (!isObject(message) || message.jsonrpc !== "2.0" || typeof message.method !== "string") {
       const id =
-        isObject(message) && ["string", "number"].includes(typeof message.id)
-          ? (message.id as Id)
-          : null;
+        isObject(message) && "id" in message && isValidJsonRpcId(message.id) ? message.id : null;
       return fail(id, ERROR.invalidRequest, "Invalid Request");
     }
     const isNotification = !("id" in message);
     if (isNotification) return null;
-    const id = message.id as Id;
+    if (!isValidJsonRpcId(message.id)) {
+      return fail(null, ERROR.invalidRequest, 'Invalid Request: "id" must be a string, number, or null');
+    }
+    const id = message.id;
     const params = isObject(message.params) ? message.params : {};
     const meta = isObject(params._meta) ? params._meta : {};
     const requested =

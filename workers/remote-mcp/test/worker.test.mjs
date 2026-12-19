@@ -58,6 +58,68 @@ test("GET / returns discovery index for JSON clients and HTML landing page for b
   );
   assert.equal(healthRes.status, 200);
   assert.ok(healthRes.headers.get("Content-Type")?.includes("application/json"));
+  const health = await healthRes.json();
+  assert.equal(health.status, "ok");
+  assert.equal(health.version, "0.1.0");
+  assert.equal(health.unifiedEndpoint, `${BASE}/mcp`);
+  assert.equal(health.serverCount, 6);
+  assert.equal(health.toolCount, 18);
+  assert.equal(health.auth, "none");
+  assert.equal(health.readOnly, true);
+  assert.equal("endpoints" in health, false, "/health should be slim without full endpoints array");
+
+  const indexRes = await worker.fetch(new Request(`${BASE}/index.json`, { method: "GET" }));
+  assert.equal(indexRes.status, 200);
+  const indexJson = await indexRes.json();
+  assert.equal(indexJson.endpoints.length, 6);
+  assert.equal(indexJson.rateLimit.requestsPerMinutePerIp, 180);
+  assert.ok(indexJson.usageGuidance.unified.includes("/mcp"));
+  assert.ok(indexJson.usageGuidance.modular.includes("/airports"));
+  assert.ok(indexJson.selfHost.command.includes("npx -y @travelkit/"));
+
+  // HTML landing page brand header, favicon, OG image, client-specific quick starts above tool chips, sample call
+  assert.ok(html.includes('href="data:image/svg+xml,'));
+  assert.ok(html.includes('property="og:image" content="https://travelkit.dev/opengraph-image"'));
+  assert.ok(html.includes('name="twitter:image" content="https://travelkit.dev/opengraph-image"'));
+  assert.ok(html.includes("--bg:#0b1220"));
+  assert.ok(html.includes("--accent:#5eead4"));
+  assert.ok(html.includes(".cursor/mcp.json"));
+  assert.ok(html.includes(".vscode/mcp.json"));
+  assert.ok(html.includes('"servers"'));
+  assert.ok(html.includes("~/.codex/config.toml"));
+  assert.ok(html.includes("[mcp_servers.travelkit]"));
+  assert.ok(html.includes("claude mcp add --transport http travelkit"));
+  assert.ok(html.includes("Settings → Connectors → Add custom connector"));
+  assert.ok(html.includes("claude_desktop_config.json"));
+  assert.ok(html.includes("airport_distance"));
+  const qsIdx = html.indexOf("Quick Start by Client");
+  const chipsIdx = html.indexOf('<span class="chip">');
+  assert.ok(qsIdx > 0 && chipsIdx > 0 && qsIdx < chipsIdx, "Quick Start blocks must appear above tool chips");
+
+  // RFC Accept q= quality value negotiation
+  const jsonPreferredRes = await worker.fetch(
+    new Request(`${BASE}/`, {
+      method: "GET",
+      headers: { Accept: "text/html;q=0.5, application/json;q=0.9" },
+    }),
+  );
+  assert.ok(jsonPreferredRes.headers.get("Content-Type")?.includes("application/json"));
+
+  const htmlPreferredRes = await worker.fetch(
+    new Request(`${BASE}/`, {
+      method: "GET",
+      headers: { Accept: "application/json;q=0.5, text/html;q=1.0" },
+    }),
+  );
+  assert.ok(htmlPreferredRes.headers.get("Content-Type")?.includes("text/html"));
+
+  const htmlZeroRes = await worker.fetch(
+    new Request(`${BASE}/`, {
+      method: "GET",
+      headers: { Accept: "text/html;q=0, application/json" },
+    }),
+  );
+  assert.ok(htmlZeroRes.headers.get("Content-Type")?.includes("application/json"));
 });
 
 test("HEAD supports /, /health, static text routes, discovery endpoints, and 404 with empty bodies", async () => {
@@ -582,7 +644,8 @@ test("Unified GET/POST /mcp exposes all 18 tools, 50 skill resources & prompts a
       (t) =>
         t.annotations?.readOnlyHint === true &&
         t.annotations?.destructiveHint === false &&
-        t.annotations?.openWorldHint === false,
+        t.annotations?.openWorldHint === false &&
+        t.outputSchema?.type === "object",
     ),
   );
 
