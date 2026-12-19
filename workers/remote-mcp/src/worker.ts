@@ -1,17 +1,21 @@
 /**
  * Cloudflare Worker hosting TravelKit's 6 first-party read-only MCP servers
  * over Streamable HTTP (JSON-RPC 2.0 POST + CORS + GET / HTML landing or JSON discovery),
- * both as a single unified endpoint (`POST /mcp`) and as 6 modular per-server endpoints.
+ * both as a single unified endpoint (`POST /mcp`) and as 6 modular per-server endpoints,
+ * plus a clearly separated stateful synthetic booking sandbox (`POST /sandbox`, 20 tools across 9 mock providers).
  *
  * Routes:
  *   GET/HEAD /                                 -> HTML landing page (Accept: text/html) or JSON discovery index
  *   GET/HEAD /health                           -> Slim operational health JSON
- *   GET/HEAD /index.json                       -> Full JSON discovery index (endpoints, rateLimit, usageGuidance, selfHost)
+ *   GET/HEAD /index.json                       -> Full JSON discovery index (endpoints, sandboxEndpoint, rateLimit, usageGuidance, selfHost)
  *   GET/HEAD /.well-known/mcp/server-card.json -> Well-known MCP Server Card
  *   GET/HEAD /.well-known/openai-apps-challenge -> Optional OpenAI ChatGPT Apps domain verification token (env.OPENAI_APPS_CHALLENGE)
  *   GET/HEAD /llms.txt                         -> Machine-readable LLM discovery guide
  *   GET/HEAD /robots.txt                       -> Crawler rules
- *   POST     /mcp                              -> Unified TravelKit MCP (all 6 servers: 18 tools + 50 skill resources & prompts)
+ *   GET/HEAD /og.png                           -> Dedicated 1200x630 PNG Open Graph card for mcp.travelkit.dev
+ *   GET/HEAD /copy.js                          -> Zero-dependency CSP-safe clipboard copy helper for landing page
+ *   POST     /mcp                              -> Unified Read-Only TravelKit MCP (all 6 servers: 18 tools + 50 skill resources & prompts)
+ *   POST     /sandbox                          -> Stateful Synthetic Booking Sandbox MCP (20 tools · all 9 mock providers · readOnly: false)
  *   POST     /catalog                          -> @travelkit/catalog
  *   POST     /airports                         -> @travelkit/airports-mcp
  *   POST     /codes                            -> @travelkit/codes-mcp
@@ -52,14 +56,37 @@ import codesPkg from "@travelkit/codes-mcp/package.json" with { type: "json" };
 import passengerRightsPkg from "@travelkit/passenger-rights-mcp/package.json" with { type: "json" };
 import itineraryPkg from "@travelkit/itinerary-mcp/package.json" with { type: "json" };
 import skillsPkg from "@travelkit/skills-mcp/package.json" with { type: "json" };
+import {
+  SANDBOX_PROVIDER_IDS,
+  SANDBOX_SERVER_INFO,
+  SANDBOX_TOOL_NAMES,
+  SANDBOX_TOOLS,
+  dispatchSandboxRpc,
+  resolveSandboxProviderForAnalytics,
+  type ServiceBindingFetcher,
+} from "./sandbox.js";
+import { getOgImagePngBytes } from "./og-image.generated.js";
 
 export interface RateLimitBinding {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
+export interface AnalyticsEngineDataPoint {
+  blobs?: string[];
+  doubles?: number[];
+  indexes?: string[];
+}
+
+export interface AnalyticsEngineDataset {
+  writeDataPoint(event?: AnalyticsEngineDataPoint): void;
+}
+
 export interface McpWorkerEnv {
   MCP_IP_LIMITER?: RateLimitBinding;
   OPENAI_APPS_CHALLENGE?: string;
+  MOCK_API?: ServiceBindingFetcher;
+  MOCK_API_BASE_URL?: string;
+  MCP_ANALYTICS?: AnalyticsEngineDataset;
 }
 
 const MODERN_VERSION = "2026-07-28";
@@ -331,11 +358,141 @@ const UNIFIED_ROUTE: RouteDef = {
 const ALL_ROUTES: readonly RouteDef[] = [UNIFIED_ROUTE, ...SERVER_ROUTES];
 const ROUTE_MAP = new Map<string, RouteDef>(ALL_ROUTES.map((r) => [r.path, r]));
 
+const SANDBOX_PATH = "/sandbox";
+const SANDBOX_DESCRIPTION =
+  "Stateful synthetic booking sandbox MCP server covering all 9 TravelKit mock providers (Duffel Air v2, Expedia Rapid v3, Booking.com Demand v3.3, Hotelbeds 1.0, GetYourGuide v1, Apaleo PMS v1, Airwallex Issuing v1, Rail Europe ERA v1, Avis Budget v2) — 20 tools, 100% synthetic data, ~30-minute session TTL, readOnly: false.";
+const AVAILABLE_MCP_ENDPOINTS: readonly string[] = [
+  ...ALL_ROUTES.map((r) => r.path),
+  SANDBOX_PATH,
+];
+
+const KNOWN_ANALYTICS_ENDPOINTS = new Set<string>([
+  "/",
+  "/health",
+  "/index.json",
+  "/llms.txt",
+  "/robots.txt",
+  "/og.png",
+  "/copy.js",
+  "/.well-known/mcp/server-card.json",
+  "/.well-known/mcp.json",
+  "/.well-known/openai-apps-challenge",
+  SANDBOX_PATH,
+  ...ALL_ROUTES.map((r) => r.path),
+]);
+
+const KNOWN_RPC_METHODS = new Set<string>([
+  "initialize",
+  "server/discover",
+  "ping",
+  "tools/list",
+  "tools/call",
+  "resources/list",
+  "resources/templates/list",
+  "resources/read",
+  "prompts/list",
+  "prompts/get",
+  "notifications/initialized",
+]);
+
+const KNOWN_TOOL_NAMES = new Set<string>([
+  ...UNIFIED_TOOLS.map((t) => t.name),
+  ...SANDBOX_TOOL_NAMES,
+]);
+
+interface AnalyticsContext {
+  endpoint: string;
+  rpcMethod: string;
+  toolName: string;
+  outcome: string;
+  clientName: string;
+  sandboxProvider: string;
+}
+
+function normalizeAnalyticsEndpoint(pathname: string): string {
+  return KNOWN_ANALYTICS_ENDPOINTS.has(pathname) ? pathname : "/other";
+}
+
+function sanitizeClientLabel(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]/g, "")
+    .slice(0, 40);
+}
+
+function resolveAnalyticsClientName(request: Request, body?: unknown): string {
+  const headerClient = sanitizeClientLabel(request.headers.get("X-TravelKit-Client"));
+  if (headerClient) return headerClient;
+  if (isObject(body) && isObject(body.params)) {
+    const params = body.params;
+    if (isObject(params.clientInfo)) {
+      const fromInit = sanitizeClientLabel(params.clientInfo.name);
+      if (fromInit) return fromInit;
+    }
+    const meta = isObject(params._meta) ? params._meta : null;
+    const metaClientInfo = meta ? meta["io.modelcontextprotocol/clientInfo"] : null;
+    if (isObject(metaClientInfo)) {
+      const fromMeta = sanitizeClientLabel(metaClientInfo.name);
+      if (fromMeta) return fromMeta;
+    }
+  }
+  return "unknown";
+}
+
+function classifyRpcOutcome(rpcResponse: unknown): string {
+  if (isObject(rpcResponse)) {
+    if ("error" in rpcResponse && rpcResponse.error !== undefined) return "rpc_error";
+    if (isObject(rpcResponse.result) && rpcResponse.result.isError === true) return "tool_error";
+  }
+  return "ok";
+}
+
+function classifyHttpOutcome(status: number, currentOutcome: string): string {
+  if (status === 429) return "rate_limited";
+  if (status >= 500) return "server_error";
+  if (status >= 400) return "client_error";
+  return currentOutcome || "ok";
+}
+
+/**
+ * Privacy-first Workers Analytics Engine telemetry:
+ * writes 1 anonymous data point per non-OPTIONS request.
+ * Never logs IP addresses, session IDs, argument values, or search queries.
+ */
+function recordMcpAnalytics(
+  env: McpWorkerEnv,
+  ctx: AnalyticsContext,
+  latencyMs: number,
+  httpStatus: number,
+): void {
+  if (!env.MCP_ANALYTICS) return;
+  const finalOutcome = classifyHttpOutcome(httpStatus, ctx.outcome);
+  try {
+    env.MCP_ANALYTICS.writeDataPoint({
+      blobs: [
+        ctx.endpoint,
+        ctx.rpcMethod,
+        ctx.toolName,
+        finalOutcome,
+        ctx.clientName,
+        ctx.sandboxProvider,
+      ],
+      doubles: [Math.max(0, Math.round(latencyMs)), httpStatus],
+      indexes: [ctx.endpoint],
+    });
+  } catch {
+    // Analytics must never interrupt MCP request handling.
+  }
+}
+
 const CORS_HEADERS: Readonly<Record<string, string>> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Accept, MCP-Protocol-Version, Mcp-Session-Id, Mcp-Method, Mcp-Name",
-  "Access-Control-Expose-Headers": "MCP-Protocol-Version",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Accept, MCP-Protocol-Version, Mcp-Session-Id, Mcp-Method, Mcp-Name, X-TravelKit-Client, X-TravelKit-Session",
+  "Access-Control-Expose-Headers": "MCP-Protocol-Version, Mcp-Session-Id",
   "Access-Control-Max-Age": "86400",
 };
 
@@ -487,6 +644,8 @@ function healthPayload(origin: string) {
     unifiedEndpoint: `${origin}${UNIFIED_ROUTE.path}`,
     serverCount: SERVER_ROUTES.length,
     toolCount: UNIFIED_TOOLS.length,
+    sandboxEndpoint: `${origin}${SANDBOX_PATH}`,
+    sandboxToolCount: SANDBOX_TOOLS.length,
     auth: "none",
     readOnly: true,
   };
@@ -508,6 +667,7 @@ function discoveryIndex(origin: string) {
     usageGuidance: {
       unified: `Use ${origin}${UNIFIED_ROUTE.path} (${UNIFIED_TOOLS.length} tools + 50 skills) for IDEs, connectors, and exploration behind one URL.`,
       modular: `Use individual modular endpoints (${SERVER_ROUTES.map((r) => r.path).join(", ")}; 2-4 tools each) for production agents to minimize tool-definition context-window overhead.`,
+      sandbox: `Use ${origin}${SANDBOX_PATH} (${SANDBOX_TOOLS.length} stateful synthetic booking tools across all ${SANDBOX_PROVIDER_IDS.length} TravelKit mock providers; readOnly: false) to test end-to-end search, price check, book, folio, virtual card, and failure-scenario flows without live credentials.`,
     },
     selfHost: {
       runtime: "Node.js >= 22.0.0",
@@ -522,6 +682,18 @@ function discoveryIndex(origin: string) {
       description: UNIFIED_ROUTE.description,
       capabilities: UNIFIED_ROUTE.capabilities,
       tools: UNIFIED_ROUTE.tools.map((t) => t.name),
+    },
+    sandboxEndpoint: {
+      path: SANDBOX_PATH,
+      url: `${origin}${SANDBOX_PATH}`,
+      name: SANDBOX_SERVER_INFO.name,
+      description: SANDBOX_DESCRIPTION,
+      readOnly: false,
+      stateful: true,
+      synthetic: true,
+      providers: [...SANDBOX_PROVIDER_IDS],
+      capabilities: ["tools"],
+      tools: SANDBOX_TOOLS.map((t) => t.name),
     },
     endpoints: SERVER_ROUTES.map((r) => ({
       path: r.path,
@@ -549,13 +721,17 @@ function renderLlmsTxt(origin: string): string {
   const lines = [
     "# TravelKit Remote MCP (mcp.travelkit.dev)",
     "",
-    `> Six free, read-only, deterministic travel MCP servers hosted over Streamable HTTP at ${origin} by TravelKit (https://travelkit.dev) — available as a single unified endpoint (\`${origin}/mcp\`) or 6 modular per-server endpoints. Zero API keys, zero signup, zero external network calls.`,
+    `> Six free, read-only, deterministic travel MCP servers hosted over Streamable HTTP at ${origin} by TravelKit (https://travelkit.dev) — available as a single unified endpoint (\`${origin}/mcp\`) or 6 modular per-server endpoints (zero API keys, zero signup, zero external network calls) — plus a clearly separated Stateful Synthetic Booking Sandbox (\`${origin}/sandbox\`, ${SANDBOX_TOOLS.length} tools across all ${SANDBOX_PROVIDER_IDS.length} TravelKit mock providers, \`readOnly: false\`).`,
     "",
-    "## Unified Endpoint (Recommended — All 6 Servers, 18 Tools + 50 Skills)",
+    "## Unified Read-Only Endpoint (Recommended — All 6 Servers, 18 Tools + 50 Skills)",
     "",
     `- [travelkit-mcp](${origin}${UNIFIED_ROUTE.path}): ${UNIFIED_ROUTE.description} Tools (${UNIFIED_TOOLS.length}): ${UNIFIED_TOOLS.map((t) => `\`${t.name}\``).join(", ")}.`,
     "",
-    "## Modular Per-Server Endpoints (POST JSON-RPC 2.0, Streamable HTTP)",
+    `## Stateful Synthetic Booking Sandbox (\`${origin}${SANDBOX_PATH}\` — ${SANDBOX_TOOLS.length} Tools · All ${SANDBOX_PROVIDER_IDS.length} Mock Providers · readOnly: false)`,
+    "",
+    `- [${SANDBOX_SERVER_INFO.name}](${origin}${SANDBOX_PATH}): ${SANDBOX_DESCRIPTION} Providers (${SANDBOX_PROVIDER_IDS.length}): ${SANDBOX_PROVIDER_IDS.map((p) => `\`${p}\``).join(", ")}. Tools (${SANDBOX_TOOLS.length}): ${SANDBOX_TOOLS.map((t) => `\`${t.name}\``).join(", ")}.`,
+    "",
+    "## Modular Read-Only Per-Server Endpoints (POST JSON-RPC 2.0, Streamable HTTP)",
     "",
     ...SERVER_ROUTES.map(
       (r) =>
@@ -566,6 +742,7 @@ function renderLlmsTxt(origin: string): string {
     "",
     `- [JSON Discovery Index](${origin}/index.json): Machine-readable endpoint and tool list`,
     `- [MCP Server Card](${origin}/.well-known/mcp/server-card.json): Well-known MCP metadata manifest`,
+    `- [Interactive MCP Playground](https://travelkit.dev/tools/mcp-playground): Browser tool runner for /mcp and /sandbox`,
     `- [TravelKit MCP Directory](https://travelkit.dev/mcp): Full directory of travel MCP servers`,
     `- [Multi-MCP Config Generator](https://travelkit.dev/tools/mcp-config): Generate mcp.json, Cursor, VS Code, Claude Code or Codex configs`,
     `- [Live MCP Telemetry Status](https://travelkit.dev/status): Reachability, uptime and latency checks`,
@@ -594,6 +771,18 @@ function serverCard(origin: string) {
       capabilities: UNIFIED_ROUTE.capabilities,
       tools: UNIFIED_ROUTE.tools.map((t) => ({ name: t.name, title: t.title ?? t.name })),
     },
+    sandbox: {
+      id: "travelkit-sandbox",
+      name: SANDBOX_SERVER_INFO.name,
+      endpoint: `${origin}${SANDBOX_PATH}`,
+      description: SANDBOX_DESCRIPTION,
+      readOnly: false,
+      stateful: true,
+      synthetic: true,
+      providers: [...SANDBOX_PROVIDER_IDS],
+      capabilities: ["tools"],
+      tools: SANDBOX_TOOLS.map((t) => ({ name: t.name, title: t.title })),
+    },
     servers: SERVER_ROUTES.map((r) => ({
       id: `travelkit-${r.path.slice(1)}`,
       package: r.packageName,
@@ -611,13 +800,133 @@ const BRAND_LOGO_SVG =
 const BRAND_FAVICON_DATA_URI =
   "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%20width%3D'64'%20height%3D'64'%20fill%3D'none'%3E%3Crect%20width%3D'64'%20height%3D'64'%20rx%3D'14'%20fill%3D'%230f766e'%2F%3E%3Cpath%20d%3D'M15%2020h34v6H35v22h-6V26H15v-6z'%20fill%3D'%23ffffff'%2F%3E%3Ccircle%20cx%3D'46'%20cy%3D'43'%20r%3D'5'%20fill%3D'%235eead4'%2F%3E%3C%2Fsvg%3E";
 
+const COPY_SCRIPT_JS = `(() => {
+  const RESET_MS = 1800;
+  const timers = new WeakMap();
+
+  function getLiveStatusNode() {
+    let node = document.getElementById("copy-live-status");
+    if (!node) {
+      node = document.createElement("span");
+      node.id = "copy-live-status";
+      node.className = "sr-only";
+      node.setAttribute("role", "status");
+      node.setAttribute("aria-live", "polite");
+      node.setAttribute("aria-atomic", "true");
+      document.body.appendChild(node);
+    }
+    return node;
+  }
+
+  function announce(message) {
+    const node = getLiveStatusNode();
+    node.textContent = "";
+    window.setTimeout(() => {
+      node.textContent = message;
+    }, 20);
+  }
+
+  function fallbackCopy(text) {
+    const active = document.activeElement;
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.setAttribute("aria-hidden", "true");
+    textarea.tabIndex = -1;
+    textarea.className = "copy-fallback";
+    document.body.appendChild(textarea);
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    document.body.removeChild(textarea);
+    if (active && typeof active.focus === "function") {
+      try {
+        active.focus({ preventScroll: true });
+      } catch {
+        active.focus();
+      }
+    }
+    return ok;
+  }
+
+  async function copyText(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // Fall back to execCommand when Clipboard API is blocked or unavailable.
+      }
+    }
+    return fallbackCopy(text);
+  }
+
+  function getCopyText(btn) {
+    const direct = btn.getAttribute("data-copy");
+    if (direct !== null) return direct;
+    const wrap = btn.closest(".code-wrap");
+    const code = wrap ? wrap.querySelector("pre code") : null;
+    return code ? code.textContent || "" : "";
+  }
+
+  function markCopied(btn) {
+    if (!btn.dataset.copyLabel) {
+      btn.dataset.copyLabel = (btn.textContent || "Copy").trim();
+    }
+    const prevTimer = timers.get(btn);
+    if (prevTimer) window.clearTimeout(prevTimer);
+
+    btn.textContent = "Copied ✓";
+    btn.classList.add("is-copied");
+    const targetLabel = btn.getAttribute("aria-label") || "Snippet";
+    announce(targetLabel + " copied to clipboard.");
+
+    const timerId = window.setTimeout(() => {
+      btn.textContent = btn.dataset.copyLabel || "Copy";
+      btn.classList.remove("is-copied");
+      timers.delete(btn);
+    }, RESET_MS);
+    timers.set(btn, timerId);
+  }
+
+  function bindCopyButtons() {
+    const buttons = document.querySelectorAll("[data-copy], [data-copy-code]");
+    for (const btn of buttons) {
+      btn.addEventListener("click", async () => {
+        const text = getCopyText(btn);
+        if (!text) return;
+        const ok = await copyText(text);
+        if (ok) {
+          markCopied(btn);
+        } else {
+          announce("Copy failed. Please select and copy manually.");
+        }
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindCopyButtons, { once: true });
+  } else {
+    bindCopyButtons();
+  }
+})();
+`;
+
 function renderLandingHtml(origin: string): string {
   const canonicalOrigin = "https://mcp.travelkit.dev";
-  const ogImageUrl = "https://travelkit.dev/opengraph-image";
+  const ogImageUrl = `${canonicalOrigin}/og.png`;
+  const ogImageAlt = "TravelKit Remote MCP — Keyless Streamable HTTP MCP endpoints (/mcp and /sandbox)";
   const unifiedUrl = `${origin}${UNIFIED_ROUTE.path}`;
+  const sandboxUrl = `${origin}${SANDBOX_PATH}`;
   const pageTitle = "TravelKit Remote MCP — Free Keyless Travel MCP Servers";
   const pageDesc =
-    "Unified TravelKit MCP endpoint (/mcp, 18 tools + 50 skills) and 6 modular read-only, deterministic travel MCP servers over Streamable HTTP — zero API keys, zero external network calls.";
+    "Unified read-only TravelKit MCP endpoint (/mcp, 18 tools + 50 skills), 6 modular read-only travel MCP servers, and a dedicated Stateful Synthetic Booking Sandbox (/sandbox, 20 tools across 9 mock providers) over Streamable HTTP — zero API keys.";
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "WebAPI",
@@ -670,11 +979,27 @@ function renderLandingHtml(origin: string): string {
   const unifiedCard = `<article class="card card-featured">
       <div class="card-head">
         <h3><code>POST ${escapeHtml(UNIFIED_ROUTE.path)}</code> — All ${UNIFIED_TOOLS.length} Tools + 50 Skills</h3>
-        <span class="pkg">${escapeHtml(UNIFIED_ROUTE.packageName)}</span>
+        <span class="pkg">${escapeHtml(UNIFIED_ROUTE.packageName)} · readOnly: true</span>
       </div>
       <p>${escapeHtml(UNIFIED_ROUTE.description)}</p>
       <div class="tools">${UNIFIED_TOOLS.map((t) => `<span class="chip">${escapeHtml(t.name)}</span>`).join("")}</div>
-      <div class="url-line">Endpoint: <code>${escapeHtml(unifiedUrl)}</code></div>
+      <div class="url-line">
+        <span class="url-text">Endpoint: <code>${escapeHtml(unifiedUrl)}</code></span>
+        <button type="button" class="copy-btn" data-copy="${escapeHtml(unifiedUrl)}" aria-label="Copy ${escapeHtml(UNIFIED_ROUTE.path)} endpoint URL">Copy</button>
+      </div>
+    </article>`;
+
+  const sandboxCard = `<article class="card card-sandbox">
+      <div class="card-head">
+        <h3><code>POST ${escapeHtml(SANDBOX_PATH)}</code> — Stateful Synthetic Booking Sandbox (${SANDBOX_TOOLS.length} Tools · ${SANDBOX_PROVIDER_IDS.length} Mock Providers)</h3>
+        <span class="badge-stateful">${escapeHtml(SANDBOX_SERVER_INFO.name)} · readOnly: false</span>
+      </div>
+      <p>${escapeHtml(SANDBOX_DESCRIPTION)}</p>
+      <div class="tools">${SANDBOX_TOOLS.map((t) => `<span class="chip">${escapeHtml(t.name)}</span>`).join("")}</div>
+      <div class="url-line">
+        <span class="url-text">Endpoint: <code>${escapeHtml(sandboxUrl)}</code> · Providers: ${SANDBOX_PROVIDER_IDS.map((p) => `<code>${escapeHtml(p)}</code>`).join(", ")}</span>
+        <button type="button" class="copy-btn" data-copy="${escapeHtml(sandboxUrl)}" aria-label="Copy ${escapeHtml(SANDBOX_PATH)} endpoint URL">Copy</button>
+      </div>
     </article>`;
 
   const cards = SERVER_ROUTES.map(
@@ -685,7 +1010,10 @@ function renderLandingHtml(origin: string): string {
       </div>
       <p>${escapeHtml(r.description)}</p>
       <div class="tools">${r.tools.map((t) => `<span class="chip">${escapeHtml(t.name)}</span>`).join("")}</div>
-      <div class="url-line">Endpoint: <code>${escapeHtml(origin + r.path)}</code></div>
+      <div class="url-line">
+        <span class="url-text">Endpoint: <code>${escapeHtml(origin + r.path)}</code></span>
+        <button type="button" class="copy-btn" data-copy="${escapeHtml(origin + r.path)}" aria-label="Copy ${escapeHtml(r.path)} endpoint URL">Copy</button>
+      </div>
     </article>`,
   ).join("\n");
 
@@ -705,15 +1033,20 @@ function renderLandingHtml(origin: string): string {
   <meta property="og:description" content="${pageDesc}" />
   <meta property="og:url" content="${canonicalOrigin}" />
   <meta property="og:image" content="${ogImageUrl}" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:alt" content="${ogImageAlt}" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${pageTitle}" />
   <meta name="twitter:description" content="${pageDesc}" />
   <meta name="twitter:image" content="${ogImageUrl}" />
+  <meta name="twitter:image:alt" content="${ogImageAlt}" />
   <script type="application/ld+json">${jsonLd}</script>
   <style>
-    :root { color-scheme: light dark; --bg:#ffffff; --fg:#0f172a; --muted:#475569; --card:#f8fafc; --border:#e2e8f0; --accent:#0f766e; --code:#f1f5f9; }
+    :root { color-scheme: light dark; --bg:#ffffff; --fg:#0f172a; --muted:#475569; --card:#f8fafc; --border:#e2e8f0; --accent:#0f766e; --accent-fg:#ffffff; --code:#f1f5f9; }
     @media (prefers-color-scheme: dark) {
-      :root { --bg:#0b1220; --fg:#f1f5f9; --muted:#cbd5e1; --card:#0f172a; --border:#1e293b; --accent:#5eead4; --code:#0f172a; }
+      :root { --bg:#0b1220; --fg:#f1f5f9; --muted:#cbd5e1; --card:#0f172a; --border:#1e293b; --accent:#5eead4; --accent-fg:#042f2e; --code:#0f172a; }
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: Geist, Inter, -apple-system, ui-sans-serif, system-ui, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.55; }
@@ -734,6 +1067,7 @@ function renderLandingHtml(origin: string): string {
     .links a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
     .endpoint-banner { background: var(--card); border: 1px solid var(--accent); border-radius: 10px; padding: 1.15rem 1.25rem; margin: 1.25rem 0 1.5rem; }
     .endpoint-banner-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
+    .endpoint-url-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
     .endpoint-url { font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace; font-size: 1rem; font-weight: 600; color: var(--accent); word-break: break-all; }
     .guidance { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: .85rem; font-size: .88rem; color: var(--muted); }
     .guidance div { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: .75rem .9rem; }
@@ -743,16 +1077,34 @@ function renderLandingHtml(origin: string): string {
     .qs-card h3 { margin: 0; font-size: .95rem; display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
     .qs-path { font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace; font-size: .75rem; color: var(--accent); font-weight: 400; }
     .qs-note { margin: 0; font-size: .82rem; color: var(--muted); }
+    .code-wrap { position: relative; }
+    .code-wrap .copy-btn { position: absolute; top: .45rem; right: .45rem; z-index: 1; }
+    .code-wrap pre { padding: 2.3rem .85rem .85rem; }
+    .url-copy-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; background: var(--code); border: 1px solid var(--border); border-radius: 8px; padding: .5rem .7rem; font-size: .8rem; word-break: break-all; }
+    .copy-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; flex-shrink: 0; font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace; font-size: .74rem; font-weight: 500; line-height: 1.2; padding: .3rem .6rem; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--fg); cursor: pointer; transition: border-color .15s ease, color .15s ease, background-color .15s ease; }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .copy-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .copy-btn.is-copied { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+    @media (prefers-reduced-motion: reduce) { .copy-btn { transition: none; } }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .copy-fallback { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
     .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin: 1rem 0 2rem; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem; display: flex; flex-direction: column; gap: .6rem; }
     .card-featured { border-color: var(--accent); margin: 1rem 0 1.75rem; }
+    .card-sandbox { border-color: #d97706; margin: 1rem 0 1.75rem; }
+    .badge-stateful { font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace; font-size: .75rem; color: #b45309; background: rgba(217, 119, 6, 0.12); border: 1px solid rgba(217, 119, 6, 0.35); border-radius: 5px; padding: .12rem .45rem; }
+    @media (prefers-color-scheme: dark) {
+      .card-sandbox { border-color: #f59e0b; }
+      .badge-stateful { color: #fcd34d; background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.4); }
+    }
     .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
     .card h3 { margin: 0; font-size: .98rem; }
     .pkg { font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace; font-size: .75rem; color: var(--muted); }
     .card p { margin: 0; font-size: .88rem; color: var(--muted); }
     .tools { display: flex; flex-wrap: wrap; gap: .35rem; }
     .chip { font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace; font-size: .75rem; background: var(--code); border: 1px solid var(--border); border-radius: 5px; padding: .15rem .45rem; }
-    .url-line { font-size: .78rem; color: var(--muted); word-break: break-all; margin-top: auto; padding-top: .35rem; }
+    .url-line { font-size: .78rem; color: var(--muted); word-break: break-all; margin-top: auto; padding-top: .45rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+    .url-text { min-width: 0; }
     section { margin-top: 2rem; }
     section h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
     pre { margin: 0; background: var(--code); border: 1px solid var(--border); border-radius: 8px; padding: .85rem; overflow-x: auto; font-size: .8rem; font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace; }
@@ -760,6 +1112,7 @@ function renderLandingHtml(origin: string): string {
     footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); font-size: .82rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
     footer a { color: var(--accent); }
   </style>
+  <script src="/copy.js" defer></script>
 </head>
 <body>
   <nav class="brandbar" aria-label="TravelKit Navigation">
@@ -771,6 +1124,7 @@ function renderLandingHtml(origin: string): string {
       <div class="brand-nav">
         <a href="https://travelkit.dev">Home</a>
         <a href="https://travelkit.dev/mcp">/mcp</a>
+        <a href="https://travelkit.dev/tools/mcp-playground">Playground</a>
         <a href="https://travelkit.dev/mock">/mock</a>
         <a href="https://travelkit.dev/status">/status</a>
         <a href="https://github.com/travelkitdev/mcp">GitHub</a>
@@ -779,10 +1133,11 @@ function renderLandingHtml(origin: string): string {
   </nav>
   <main>
     <header>
-      <p class="eyebrow">Streamable HTTP · Read-Only · Zero API Keys · 180 req/min per IP</p>
+      <p class="eyebrow">Streamable HTTP · Zero API Keys · 180 req/min per IP</p>
       <h1>TravelKit Remote MCP Host</h1>
-      <p class="lead">Six deterministic, read-only travel MCP servers hosted on Cloudflare Workers. Connect directly from Claude Code, Cursor, VS Code, Codex, Claude Desktop, or ChatGPT Connectors — zero signup, zero API keys, zero outbound network calls.</p>
+      <p class="lead">Six deterministic, read-only travel MCP servers hosted on Cloudflare Workers (<code>/mcp</code> and 6 modular routes) plus a clearly separated Stateful Synthetic Booking Sandbox (<code>/sandbox</code>, 20 tools across all 9 mock travel providers). Connect directly from Claude Code, Cursor, VS Code, Codex, Claude Desktop, or ChatGPT Connectors — zero signup, zero API keys.</p>
       <div class="links">
+        <a href="https://travelkit.dev/tools/mcp-playground">Interactive MCP Playground</a>
         <a href="https://travelkit.dev/mcp">Browse Travel MCPs</a>
         <a href="https://travelkit.dev/tools/mcp-config">Multi-MCP Config Generator</a>
         <a href="https://travelkit.dev/status">Live Telemetry Status</a>
@@ -795,13 +1150,17 @@ function renderLandingHtml(origin: string): string {
     <section aria-label="Unified Endpoint and Quick Start">
       <div class="endpoint-banner">
         <div class="endpoint-banner-top">
-          <span><strong>Unified Endpoint</strong> (<code>POST ${escapeHtml(UNIFIED_ROUTE.path)}</code>)</span>
-          <span class="pkg">Auth: None · Streamable HTTP</span>
+          <span><strong>Unified Read-Only Endpoint</strong> (<code>POST ${escapeHtml(UNIFIED_ROUTE.path)}</code>)</span>
+          <span class="pkg">Auth: None · readOnly: true · Streamable HTTP</span>
         </div>
-        <div class="endpoint-url">${escapeHtml(unifiedUrl)}</div>
+        <div class="endpoint-url-row">
+          <div class="endpoint-url">${escapeHtml(unifiedUrl)}</div>
+          <button type="button" class="copy-btn" data-copy="${escapeHtml(unifiedUrl)}" aria-label="Copy unified endpoint URL">Copy URL</button>
+        </div>
         <div class="guidance">
-          <div><strong>Unified <code>/mcp</code> (${UNIFIED_TOOLS.length} tools + 50 skills):</strong> Best for IDEs, Claude/ChatGPT Connectors, and interactive exploration behind a single keyless URL.</div>
-          <div><strong>Modular endpoints (2–4 tools each):</strong> Best for production agents that need minimal tool-definition context-window overhead (<code>/catalog</code>, <code>/airports</code>, <code>/codes</code>, <code>/passenger-rights</code>, <code>/itinerary</code>, <code>/skills</code>).</div>
+          <div><strong>Unified <code>/mcp</code> (${UNIFIED_TOOLS.length} tools + 50 skills · read-only):</strong> Best for IDEs, Claude/ChatGPT Connectors, and interactive exploration behind a single keyless URL.</div>
+          <div><strong>Modular endpoints (2–4 tools each · read-only):</strong> Best for production agents that need minimal tool-definition context-window overhead (<code>/catalog</code>, <code>/airports</code>, <code>/codes</code>, <code>/passenger-rights</code>, <code>/itinerary</code>, <code>/skills</code>).</div>
+          <div><strong>Stateful Sandbox <code>/sandbox</code> (${SANDBOX_TOOLS.length} tools · 9 mock providers · <code>readOnly: false</code>):</strong> Dedicated synthetic booking sandbox (<code>${escapeHtml(sandboxUrl)}</code>) for testing flights, hotels, activities, rail, cars, PMS folios, and virtual cards with zero real credentials.</div>
         </div>
       </div>
 
@@ -809,40 +1168,64 @@ function renderLandingHtml(origin: string): string {
       <div class="qs-grid">
         <article class="qs-card">
           <h3>Claude Code CLI <span class="qs-path">terminal</span></h3>
-          <pre><code>${escapeHtml(claudeCodeCmd)}</code></pre>
+          <div class="code-wrap">
+            <button type="button" class="copy-btn" data-copy-code aria-label="Copy Claude Code CLI command">Copy</button>
+            <pre><code>${escapeHtml(claudeCodeCmd)}</code></pre>
+          </div>
         </article>
         <article class="qs-card">
           <h3>Cursor <span class="qs-path">.cursor/mcp.json</span></h3>
-          <pre><code>${escapeHtml(cursorJson)}</code></pre>
+          <div class="code-wrap">
+            <button type="button" class="copy-btn" data-copy-code aria-label="Copy Cursor MCP config">Copy</button>
+            <pre><code>${escapeHtml(cursorJson)}</code></pre>
+          </div>
         </article>
         <article class="qs-card">
           <h3>VS Code <span class="qs-path">.vscode/mcp.json</span></h3>
-          <pre><code>${escapeHtml(vsCodeJson)}</code></pre>
+          <div class="code-wrap">
+            <button type="button" class="copy-btn" data-copy-code aria-label="Copy VS Code MCP config">Copy</button>
+            <pre><code>${escapeHtml(vsCodeJson)}</code></pre>
+          </div>
           <p class="qs-note">VS Code uses <code>"servers"</code>. Workspace Copilot / Claude Code <code>.mcp.json</code> uses <code>"mcpServers"</code> instead.</p>
         </article>
         <article class="qs-card">
           <h3>OpenAI Codex <span class="qs-path">~/.codex/config.toml</span></h3>
-          <pre><code>${escapeHtml(codexToml)}</code></pre>
+          <div class="code-wrap">
+            <button type="button" class="copy-btn" data-copy-code aria-label="Copy OpenAI Codex MCP config">Copy</button>
+            <pre><code>${escapeHtml(codexToml)}</code></pre>
+          </div>
         </article>
         <article class="qs-card">
           <h3>Claude Desktop &amp; ChatGPT Connectors <span class="qs-path">Settings → Connectors</span></h3>
+          <div class="url-copy-row">
+            <code>${escapeHtml(unifiedUrl)}</code>
+            <button type="button" class="copy-btn" data-copy="${escapeHtml(unifiedUrl)}" aria-label="Copy connector endpoint URL">Copy URL</button>
+          </div>
           <p class="qs-note">Open <strong>Settings → Connectors → Add custom connector</strong>, enter <code>${escapeHtml(unifiedUrl)}</code>, and select <strong>Authentication: None</strong>.</p>
           <p class="qs-note">Do <strong>not</strong> place remote HTTP URLs in <code>claude_desktop_config.json</code> (that file is for local <code>stdio</code> servers via <code>npx -y @travelkit/*</code> on Node.js &gt;= 22).</p>
         </article>
         <article class="qs-card">
           <h3>Sample JSON-RPC Call <span class="qs-path">airport_distance (IST → LHR)</span></h3>
-          <pre><code>${escapeHtml(sampleRpcCurl)}</code></pre>
+          <div class="code-wrap">
+            <button type="button" class="copy-btn" data-copy-code aria-label="Copy sample JSON-RPC cURL command">Copy</button>
+            <pre><code>${escapeHtml(sampleRpcCurl)}</code></pre>
+          </div>
         </article>
       </div>
     </section>
 
     <section aria-label="Unified TravelKit MCP Endpoint">
-      <h2>Unified Endpoint Tools (${UNIFIED_TOOLS.length} Tools + 50 Skills)</h2>
+      <h2>Unified Read-Only Endpoint Tools (${UNIFIED_TOOLS.length} Tools + 50 Skills)</h2>
       ${unifiedCard}
     </section>
 
+    <section aria-label="Stateful Synthetic Booking Sandbox">
+      <h2>Stateful Synthetic Booking Sandbox (${SANDBOX_TOOLS.length} Tools · All ${SANDBOX_PROVIDER_IDS.length} Mock Providers · <code>readOnly: false</code>)</h2>
+      ${sandboxCard}
+    </section>
+
     <section aria-label="Modular MCP Endpoints">
-      <h2>Modular Per-Server Endpoints (${SERVER_ROUTES.length})</h2>
+      <h2>Modular Read-Only Per-Server Endpoints (${SERVER_ROUTES.length})</h2>
       <div class="grid">${cards}</div>
     </section>
 
@@ -851,6 +1234,7 @@ function renderLandingHtml(origin: string): string {
       <span>Health: <a href="/health">/health</a> · Discovery: <a href="/index.json">/index.json</a> · Contact: <a href="mailto:hello@travelkit.dev">hello@travelkit.dev</a></span>
     </footer>
   </main>
+  <span id="copy-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
 </body>
 </html>`;
 }
@@ -1049,13 +1433,18 @@ async function checkIpRateLimit(
   return { allowed: true, retryAfterSec: 0 };
 }
 
-async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<Response> {
+async function handleRequestInner(
+  request: Request,
+  env: McpWorkerEnv,
+  analytics: AnalyticsContext,
+): Promise<Response> {
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
 
   const rl = await checkIpRateLimit(request, env);
   if (!rl.allowed) {
+    analytics.outcome = "rate_limited";
     return jsonResponse(
       {
         jsonrpc: "2.0",
@@ -1069,12 +1458,39 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
 
   const url = new URL(request.url);
   const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;
+  analytics.endpoint = normalizeAnalyticsEndpoint(pathname);
 
   if (request.method === "GET" || request.method === "HEAD") {
     const isHead = request.method === "HEAD";
     const finalize = (res: Response): Response =>
       isHead ? new Response(null, { status: res.status, headers: res.headers }) : res;
 
+    if (pathname === "/og.png") {
+      return finalize(
+        new Response(isHead ? null : (getOgImagePngBytes() as BodyInit), {
+          status: 200,
+          headers: {
+            "Content-Type": "image/png",
+            "Cache-Control": "public, max-age=86400",
+            "X-Content-Type-Options": "nosniff",
+            ...CORS_HEADERS,
+          },
+        }),
+      );
+    }
+    if (pathname === "/copy.js") {
+      return finalize(
+        new Response(isHead ? null : COPY_SCRIPT_JS, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/javascript; charset=utf-8",
+            "Cache-Control": "public, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
+            ...CORS_HEADERS,
+          },
+        }),
+      );
+    }
     if (pathname === "/robots.txt") {
       return finalize(
         new Response(renderRobotsTxt(url.origin), {
@@ -1143,7 +1559,7 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
             headers: {
               "Content-Type": "text/html; charset=utf-8",
               "Content-Security-Policy":
-                "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+                "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
               "X-Content-Type-Options": "nosniff",
               "X-Frame-Options": "DENY",
               "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -1155,6 +1571,34 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
         );
       }
       return finalize(jsonResponse(discoveryIndex(url.origin), 200, { Vary: "Accept" }));
+    }
+    if (pathname === SANDBOX_PATH) {
+      const accept = (request.headers.get("Accept") ?? "").toLowerCase();
+      if (accept.includes("text/event-stream")) {
+        return finalize(
+          jsonResponse(
+            { error: "Method Not Allowed: SSE stream not offered on HTTP JSON-RPC endpoint" },
+            405,
+            { Allow: "POST, OPTIONS" },
+          ),
+        );
+      }
+      return finalize(
+        jsonResponse({
+          name: SANDBOX_SERVER_INFO.name,
+          path: SANDBOX_PATH,
+          stateful: true,
+          readOnly: false,
+          synthetic: true,
+          providers: [...SANDBOX_PROVIDER_IDS],
+          description: SANDBOX_DESCRIPTION,
+          transport: "streamable-http",
+          method: "POST JSON-RPC 2.0 to this endpoint",
+          protocolVersions: [...SUPPORTED_VERSIONS],
+          capabilities: ["tools"],
+          tools: SANDBOX_TOOLS.map((t) => ({ name: t.name, title: t.title })),
+        }),
+      );
     }
     const route = ROUTE_MAP.get(pathname);
     if (route) {
@@ -1191,7 +1635,7 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
       jsonResponse(
         {
           error: "Not Found",
-          availableEndpoints: ALL_ROUTES.map((r) => r.path),
+          availableEndpoints: [...AVAILABLE_MCP_ENDPOINTS],
         },
         404,
       ),
@@ -1203,9 +1647,9 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
   }
 
   // Intentionally open to any syntactically valid http(s) Origin: mcp.travelkit.dev serves
-  // public, stateless, read-only, unauthenticated MCP endpoints (no cookies or credentials),
-  // so browser playgrounds and third-party MCP clients can connect directly while malformed
-  // or non-HTTP schemes (e.g. file://, javascript:, null) are rejected with 403.
+  // public, unauthenticated MCP endpoints (read-only /mcp & modular routes plus synthetic /sandbox;
+  // no cookies or credentials), so browser playgrounds and third-party MCP clients can connect
+  // directly while malformed or non-HTTP schemes (e.g. file://, javascript:, null) are rejected with 403.
   const originHeader = request.headers.get("Origin");
   if (originHeader !== null) {
     let validOrigin = false;
@@ -1234,12 +1678,13 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
     );
   }
 
-  const route = ROUTE_MAP.get(pathname);
-  if (!route) {
+  const isSandboxRoute = pathname === SANDBOX_PATH;
+  const route = isSandboxRoute ? undefined : ROUTE_MAP.get(pathname);
+  if (!isSandboxRoute && !route) {
     return jsonResponse(
       {
         error: "Unknown MCP endpoint",
-        availableEndpoints: ALL_ROUTES.map((r) => r.path),
+        availableEndpoints: [...AVAILABLE_MCP_ENDPOINTS],
       },
       404,
     );
@@ -1308,6 +1753,21 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
     );
   }
 
+  analytics.clientName = resolveAnalyticsClientName(request, body);
+  if (isObject(body) && typeof body.method === "string") {
+    analytics.rpcMethod = KNOWN_RPC_METHODS.has(body.method) ? body.method : "other_method";
+    if (body.method === "tools/call" && isObject(body.params) && typeof body.params.name === "string") {
+      const requestedTool = body.params.name;
+      analytics.toolName = KNOWN_TOOL_NAMES.has(requestedTool) ? requestedTool : "unknown_tool";
+      if (isSandboxRoute && SANDBOX_TOOL_NAMES.has(requestedTool)) {
+        analytics.sandboxProvider = resolveSandboxProviderForAnalytics(
+          requestedTool,
+          body.params.arguments,
+        );
+      }
+    }
+  }
+
   const headerVersion = request.headers.get("MCP-Protocol-Version")?.trim() || null;
 
   if (Array.isArray(body)) {
@@ -1326,6 +1786,7 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
   }
 
   if (isObject(body) && "id" in body && !isValidJsonRpcId(body.id)) {
+    analytics.outcome = "rpc_error";
     return jsonResponse(
       {
         jsonrpc: "2.0",
@@ -1348,6 +1809,7 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
   ) {
     const reqId =
       isObject(body) && "id" in body && isValidJsonRpcId(body.id) ? body.id : null;
+    analytics.outcome = "rpc_error";
     return jsonResponse(
       {
         jsonrpc: "2.0",
@@ -1364,19 +1826,67 @@ async function handleRequestInner(request: Request, env: McpWorkerEnv): Promise<
   }
 
   const negotiatedVersion = resolveNegotiatedVersion(body, headerVersion);
-  const response = dispatchOne(route, body, headerVersion);
+
+  if (isSandboxRoute) {
+    const incomingSessionId =
+      request.headers.get("X-TravelKit-Session") ?? request.headers.get("Mcp-Session-Id");
+    const { response, sessionId } = await dispatchSandboxRpc(body, headerVersion, {
+      mockApi: env.MOCK_API,
+      mockApiBaseUrl: env.MOCK_API_BASE_URL,
+      headerSessionId: incomingSessionId,
+    });
+    if (response === null) {
+      analytics.outcome = "ok";
+      return new Response(null, {
+        status: 202,
+        headers: {
+          ...CORS_HEADERS,
+          "MCP-Protocol-Version": negotiatedVersion,
+          ...(sessionId ? { "Mcp-Session-Id": sessionId } : {}),
+        },
+      });
+    }
+    analytics.outcome = classifyRpcOutcome(response);
+    return jsonResponse(response, 200, {
+      "MCP-Protocol-Version": negotiatedVersion,
+      ...(sessionId ? { "Mcp-Session-Id": sessionId } : {}),
+    });
+  }
+
+  const response = dispatchOne(route!, body, headerVersion);
   if (response === null) {
+    analytics.outcome = "ok";
     return new Response(null, {
       status: 202,
       headers: { ...CORS_HEADERS, "MCP-Protocol-Version": negotiatedVersion },
     });
   }
+  analytics.outcome = classifyRpcOutcome(response);
   return jsonResponse(response, 200, { "MCP-Protocol-Version": negotiatedVersion });
 }
 
 export async function handleRequest(request: Request, env: McpWorkerEnv = {}): Promise<Response> {
+  const startedAt = Date.now();
+  let initialPathname = "/";
   try {
-    return await handleRequestInner(request, env);
+    const rawPath = new URL(request.url).pathname;
+    initialPathname = rawPath.length > 1 ? rawPath.replace(/\/+$/, "") : rawPath;
+  } catch {
+    initialPathname = "/other";
+  }
+
+  const analytics: AnalyticsContext = {
+    endpoint: normalizeAnalyticsEndpoint(initialPathname),
+    rpcMethod: "",
+    toolName: "",
+    outcome: "ok",
+    clientName: resolveAnalyticsClientName(request),
+    sandboxProvider: "",
+  };
+
+  let response: Response;
+  try {
+    response = await handleRequestInner(request, env, analytics);
   } catch (err) {
     let pathname = "/";
     try {
@@ -1399,7 +1909,8 @@ export async function handleRequest(request: Request, env: McpWorkerEnv = {}): P
               : "Non-Error exception",
       }),
     );
-    return jsonResponse(
+    analytics.outcome = "server_error";
+    response = jsonResponse(
       {
         jsonrpc: "2.0",
         id: null,
@@ -1408,6 +1919,12 @@ export async function handleRequest(request: Request, env: McpWorkerEnv = {}): P
       500,
     );
   }
+
+  if (request.method !== "OPTIONS") {
+    recordMcpAnalytics(env, analytics, Date.now() - startedAt, response.status);
+  }
+
+  return response;
 }
 
 const worker = {

@@ -78,7 +78,7 @@ test("HTML landing page sets security headers and omits hardcoded MCP count", as
   assert.equal(res.status, 200);
   assert.equal(
     res.headers.get("Content-Security-Policy"),
-    "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   );
   assert.equal(res.headers.get("X-Frame-Options"), "DENY");
   assert.equal(res.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin");

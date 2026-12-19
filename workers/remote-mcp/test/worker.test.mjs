@@ -77,10 +77,52 @@ test("GET / returns discovery index for JSON clients and HTML landing page for b
   assert.ok(indexJson.usageGuidance.modular.includes("/airports"));
   assert.ok(indexJson.selfHost.command.includes("npx -y @travelkit/"));
 
-  // HTML landing page brand header, favicon, OG image, client-specific quick starts above tool chips, sample call
+  // HTML landing page brand header, favicon, dedicated OG image, copy buttons, strict CSP, quick starts above tool chips
+  const csp = htmlRes.headers.get("Content-Security-Policy") ?? "";
+  const scriptSrcDirective = csp
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith("script-src"));
+  assert.equal(scriptSrcDirective, "script-src 'self'");
+  assert.ok(!scriptSrcDirective.includes("'unsafe-inline'"));
+  assert.ok(!scriptSrcDirective.includes("'unsafe-eval'"));
+
   assert.ok(html.includes('href="data:image/svg+xml,'));
-  assert.ok(html.includes('property="og:image" content="https://travelkit.dev/opengraph-image"'));
-  assert.ok(html.includes('name="twitter:image" content="https://travelkit.dev/opengraph-image"'));
+  assert.ok(html.includes('property="og:image" content="https://mcp.travelkit.dev/og.png"'));
+  assert.ok(html.includes('property="og:image:width" content="1200"'));
+  assert.ok(html.includes('property="og:image:height" content="630"'));
+  assert.ok(html.includes('property="og:image:type" content="image/png"'));
+  assert.ok(
+    html.includes(
+      'property="og:image:alt" content="TravelKit Remote MCP — Keyless Streamable HTTP MCP endpoints (/mcp and /sandbox)"',
+    ),
+  );
+  assert.ok(html.includes('name="twitter:image" content="https://mcp.travelkit.dev/og.png"'));
+  assert.ok(
+    html.includes(
+      'name="twitter:image:alt" content="TravelKit Remote MCP — Keyless Streamable HTTP MCP endpoints (/mcp and /sandbox)"',
+    ),
+  );
+  assert.ok(html.includes('<script src="/copy.js" defer></script>'));
+  assert.ok(html.includes('aria-live="polite"'));
+  assert.equal(
+    (html.match(/data-copy="https:\/\/mcp\.travelkit\.dev\/mcp"/g) ?? []).length,
+    3,
+    "Expected /mcp copy buttons in banner, connectors card, and unified card",
+  );
+  assert.ok(html.includes('data-copy="https://mcp.travelkit.dev/sandbox"'));
+  for (const modPath of ["/catalog", "/airports", "/codes", "/passenger-rights", "/itinerary", "/skills"]) {
+    assert.ok(
+      html.includes(`data-copy="https://mcp.travelkit.dev${modPath}"`),
+      `Missing copy button for modular endpoint ${modPath}`,
+    );
+  }
+  assert.equal(
+    (html.match(/data-copy-code/g) ?? []).length,
+    5,
+    "Expected 5 code-block copy buttons across Quick Start cards",
+  );
+  assert.equal((html.match(/class="code-wrap"/g) ?? []).length, 5);
   assert.ok(html.includes("--bg:#0b1220"));
   assert.ok(html.includes("--accent:#5eead4"));
   assert.ok(html.includes(".cursor/mcp.json"));
@@ -825,4 +867,89 @@ test("GET/HEAD /.well-known/openai-apps-challenge serves OPENAI_APPS_CHALLENGE s
   );
   assert.equal(headSetRes.status, 200);
   assert.equal(await headSetRes.text(), "");
+});
+
+test("GET/HEAD /og.png serves dedicated 1200x630 PNG with cache and CORS headers", async () => {
+  const getRes = await worker.fetch(new Request(`${BASE}/og.png`, { method: "GET" }));
+  assert.equal(getRes.status, 200);
+  assert.equal(getRes.headers.get("Content-Type"), "image/png");
+  assert.equal(getRes.headers.get("Cache-Control"), "public, max-age=86400");
+  assert.equal(getRes.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(getRes.headers.get("Access-Control-Allow-Origin"), "*");
+
+  const bytes = new Uint8Array(await getRes.arrayBuffer());
+  assert.ok(bytes.byteLength > 1000, "PNG should contain image data");
+  assert.deepEqual([...bytes.slice(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  assert.equal(view.getUint32(16, false), 1200);
+  assert.equal(view.getUint32(20, false), 630);
+
+  const headRes = await worker.fetch(new Request(`${BASE}/og.png`, { method: "HEAD" }));
+  assert.equal(headRes.status, 200);
+  assert.equal(headRes.headers.get("Content-Type"), "image/png");
+  assert.equal(headRes.headers.get("Cache-Control"), "public, max-age=86400");
+  assert.equal(headRes.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal((await headRes.arrayBuffer()).byteLength, 0);
+});
+
+test("GET/HEAD /copy.js serves valid CSP-safe clipboard helper script", async () => {
+  const getRes = await worker.fetch(new Request(`${BASE}/copy.js`, { method: "GET" }));
+  assert.equal(getRes.status, 200);
+  assert.ok(getRes.headers.get("Content-Type")?.startsWith("text/javascript"));
+  assert.equal(getRes.headers.get("Cache-Control"), "public, max-age=3600");
+  assert.equal(getRes.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(getRes.headers.get("Access-Control-Allow-Origin"), "*");
+
+  const js = await getRes.text();
+  assert.ok(js.includes("[data-copy], [data-copy-code]"));
+  assert.ok(js.includes(".code-wrap"));
+  assert.ok(js.includes("navigator.clipboard.writeText"));
+  assert.ok(js.includes('execCommand("copy")'));
+  assert.ok(js.includes("Copied ✓"));
+  assert.ok(js.includes("is-copied"));
+  assert.ok(js.includes("1800"));
+  assert.ok(js.includes("aria-live"));
+  // Verify served JavaScript parses cleanly without syntax errors.
+  assert.doesNotThrow(() => new Function(js));
+
+  const headRes = await worker.fetch(new Request(`${BASE}/copy.js`, { method: "HEAD" }));
+  assert.equal(headRes.status, 200);
+  assert.ok(headRes.headers.get("Content-Type")?.startsWith("text/javascript"));
+  assert.equal(headRes.headers.get("Cache-Control"), "public, max-age=3600");
+  assert.equal(await headRes.text(), "");
+});
+
+test("MCP_ANALYTICS records /og.png and /copy.js accurately instead of /other", async () => {
+  const dataPoints = [];
+  const env = {
+    MCP_ANALYTICS: {
+      writeDataPoint(point) {
+        dataPoints.push(point);
+      },
+    },
+  };
+
+  const ogGet = await worker.fetch(new Request(`${BASE}/og.png`, { method: "GET" }), env);
+  assert.equal(ogGet.status, 200);
+  const ogHead = await worker.fetch(new Request(`${BASE}/og.png`, { method: "HEAD" }), env);
+  assert.equal(ogHead.status, 200);
+
+  const copyGet = await worker.fetch(new Request(`${BASE}/copy.js`, { method: "GET" }), env);
+  assert.equal(copyGet.status, 200);
+  const copyHead = await worker.fetch(new Request(`${BASE}/copy.js`, { method: "HEAD" }), env);
+  assert.equal(copyHead.status, 200);
+
+  assert.equal(dataPoints.length, 4);
+  assert.deepEqual(
+    dataPoints.map((p) => p.blobs[0]),
+    ["/og.png", "/og.png", "/copy.js", "/copy.js"],
+  );
+  assert.deepEqual(
+    dataPoints.map((p) => p.indexes[0]),
+    ["/og.png", "/og.png", "/copy.js", "/copy.js"],
+  );
+  for (const point of dataPoints) {
+    assert.equal(point.blobs[3], "ok");
+    assert.equal(point.doubles[1], 200);
+  }
 });

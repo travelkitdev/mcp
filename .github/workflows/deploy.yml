@@ -70,6 +70,8 @@ jobs:
               assert.equal(health.unifiedEndpoint, `${BASE}/mcp`);
               assert.equal(health.serverCount, 6);
               assert.equal(health.toolCount, 18);
+              assert.equal(health.sandboxEndpoint, `${BASE}/sandbox`);
+              assert.equal(health.sandboxToolCount, 20);
 
               const index = await fetchJson(`${BASE}/index.json`);
               assert.equal(index.unifiedEndpoint.path, "/mcp");
@@ -80,6 +82,18 @@ jobs:
               assert.equal(card.endpoint, `${BASE}/mcp`);
               assert.equal(card.unified.tools.length, 18);
               assert.equal(card.servers.length, 6);
+
+              const ogRes = await fetch(`${BASE}/og.png`, { signal: AbortSignal.timeout(10_000) });
+              assert.equal(ogRes.status, 200);
+              assert.equal(ogRes.headers.get("content-type"), "image/png");
+              const ogBytes = new Uint8Array(await ogRes.arrayBuffer());
+              assert.deepEqual([...ogBytes.slice(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+
+              const copyRes = await fetch(`${BASE}/copy.js`, { signal: AbortSignal.timeout(10_000) });
+              assert.equal(copyRes.status, 200);
+              assert.match(copyRes.headers.get("content-type") ?? "", /javascript/i);
+              const copyText = await copyRes.text();
+              assert.ok(copyText.includes("data-copy"));
 
               const init = await fetchJson(`${BASE}/mcp`, {
                 method: "POST",
@@ -113,6 +127,40 @@ jobs:
               });
               assert.equal(tools.result.tools.length, 18);
               assert.ok(tools.result.tools.every((t) => t.outputSchema?.type === "object"));
+
+              const sandboxTools = await fetchJson(`${BASE}/sandbox`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Accept: "application/json",
+                  "MCP-Protocol-Version": "2026-07-28",
+                },
+                body: JSON.stringify({
+                  jsonrpc: "2.0",
+                  id: "smoke-sandbox-tools",
+                  method: "tools/list",
+                  params: {},
+                }),
+              });
+              assert.equal(sandboxTools.result.tools.length, 20);
+              assert.ok(sandboxTools.result.tools.every((t) => t.outputSchema?.type === "object"));
+
+              const sandboxProviders = await fetchJson(`${BASE}/sandbox`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Accept: "application/json",
+                  "MCP-Protocol-Version": "2026-07-28",
+                },
+                body: JSON.stringify({
+                  jsonrpc: "2.0",
+                  id: "smoke-sandbox-providers",
+                  method: "tools/call",
+                  params: { name: "sandbox_list_providers", arguments: {} },
+                }),
+              });
+              assert.equal(sandboxProviders.result.isError, false);
+              assert.equal(sandboxProviders.result.structuredContent.provider_count, 9);
             }
 
             (async () => {
@@ -123,7 +171,7 @@ jobs:
               for (let attempt = 1; attempt <= maxAttempts; attempt++) {
                 try {
                   await runChecks();
-                  console.log(`Post-deploy smoke checks passed on attempt ${attempt}/${maxAttempts}: /health, /index.json, server-card.json, POST /mcp (initialize + tools/list).`);
+                  console.log(`Post-deploy smoke checks passed on attempt ${attempt}/${maxAttempts}: /health, /index.json, server-card.json, /og.png, /copy.js, POST /mcp (18 tools), POST /sandbox (20 tools + 9 providers).`);
                   return;
                 } catch (err) {
                   lastErr = err;

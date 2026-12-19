@@ -117,6 +117,8 @@ async function main() {
     assert.match(health.unifiedEndpoint, /^https?:\/\/[^/]+\/mcp$/);
     assert.equal(health.serverCount, 6);
     assert.equal(health.toolCount, 18);
+    assert.match(health.sandboxEndpoint, /^https?:\/\/[^/]+\/sandbox$/);
+    assert.equal(health.sandboxToolCount, 20);
     assert.equal(health.auth, "none");
     assert.equal(health.readOnly, true);
 
@@ -212,11 +214,56 @@ async function main() {
     assert.equal(unifiedCallJson.result.isError, false);
     assert.equal(unifiedCallJson.result.structuredContent.eu261Band, "1500-3500km");
 
+    // Verify stateful synthetic /sandbox endpoint (20 tools + sandbox_list_providers)
+    const sandboxToolsRes = await fetch(`${baseUrl}/sandbox`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 6,
+        method: "tools/list",
+        params: { _meta: meta },
+      }),
+    });
+    assert.equal(sandboxToolsRes.status, 200);
+    const sandboxToolsJson = await sandboxToolsRes.json();
+    assert.equal(sandboxToolsJson.result.tools.length, 20);
+    assert.ok(sandboxToolsJson.result.tools.every((t) => t.outputSchema?.type === "object"));
+
+    const sandboxProvidersRes = await fetch(`${baseUrl}/sandbox`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 7,
+        method: "tools/call",
+        params: { _meta: meta, name: "sandbox_list_providers", arguments: {} },
+      }),
+    });
+    assert.equal(sandboxProvidersRes.status, 200);
+    const sandboxProvidersJson = await sandboxProvidersRes.json();
+    assert.equal(sandboxProvidersJson.result.isError, false);
+    assert.equal(sandboxProvidersJson.result.structuredContent.provider_count, 9);
+    assert.equal(sandboxProvidersJson.result.structuredContent.synthetic, true);
+
+    const ogRes = await fetch(`${baseUrl}/og.png`);
+    assert.equal(ogRes.status, 200);
+    assert.equal(ogRes.headers.get("Content-Type"), "image/png");
+    const ogBytes = new Uint8Array(await ogRes.arrayBuffer());
+    assert.ok(ogBytes.byteLength > 1000, "/og.png should return non-empty PNG payload");
+    assert.deepEqual([...ogBytes.slice(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+
+    const copyJsRes = await fetch(`${baseUrl}/copy.js`);
+    assert.equal(copyJsRes.status, 200);
+    assert.match(copyJsRes.headers.get("Content-Type") ?? "", /javascript/i);
+    const copyJsText = await copyJsRes.text();
+    assert.ok(copyJsText.includes("data-copy"));
+
     const challengeRes = await fetch(`${baseUrl}/.well-known/openai-apps-challenge`);
     assert.equal(challengeRes.status, 404);
 
     console.log(
-      `workerd smoke test passed on ${baseUrl}: GET /health (unified /mcp + 6 endpoints) + POST /mcp (18 tools) + POST /skills`,
+      `workerd smoke test passed on ${baseUrl}: GET /health (unified /mcp + /sandbox + 6 endpoints) + GET /og.png + GET /copy.js + POST /mcp (18 tools) + POST /sandbox (20 tools) + POST /skills`,
     );
   } finally {
     await stopChild(child);

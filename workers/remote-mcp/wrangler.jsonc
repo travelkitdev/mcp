@@ -25,6 +25,18 @@
       }
     }
   ],
+  "services": [
+    {
+      "binding": "MOCK_API",
+      "service": "travelkit-mock-api"
+    }
+  ],
+  "analytics_engine_datasets": [
+    {
+      "binding": "MCP_ANALYTICS",
+      "dataset": "travelkit_mcp_events"
+    }
+  ],
   "observability": {
     "enabled": true,
     "logs": {
