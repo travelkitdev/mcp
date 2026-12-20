@@ -1,10 +1,35 @@
-# TravelKit MCP Servers
+# TravelKit.dev MCP Servers
 
-Open-source, read-only, deterministic **Model Context Protocol (MCP)** servers and Cloudflare Worker Streamable HTTP host built and maintained by **[TravelKit.dev](https://travelkit.dev)**.
+[![Listed on TravelKit.dev](https://travelkit.dev/badges/mcp/travelkit-mcp.svg)](https://travelkit.dev/mcp/travelkit-mcp)
+[![Glama MCP Server](https://glama.ai/mcp/servers/travelkitdev/mcp/badges/score.svg)](https://glama.ai/mcp/servers/travelkitdev/mcp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0f766e.svg)](./LICENSE)
+[![Node.js >= 22](https://img.shields.io/badge/Node.js-%3E%3D22-339933.svg)](https://nodejs.org/)
+
+Open-source travel integration hub & deterministic **Model Context Protocol (MCP)** servers maintained by **[TravelKit.dev](https://travelkit.dev)** — **not a booking broker or OTA**.
 
 All **6 read-only first-party servers** require **zero API keys**, make **zero outbound network requests**, and support dual-era MCP JSON-RPC (**`2026-07-28`** stateless + legacy **`2025-11-25`..`2024-11-05`** `initialize` handshake). The Cloudflare Worker also hosts a clearly separated **7th endpoint**, **`POST /sandbox`** (20 stateful synthetic booking & failure-simulation tools across all 9 `mock.travelkit.dev` travel APIs, `readOnly: false`, synthetic data only).
 
+### 10-Second Quick Start (Zero API Key)
+
+```bash
+# Connect all 18 read-only travel tools + 50 MIT skills in Claude Code:
+claude mcp add --transport http travelkit https://mcp.travelkit.dev/mcp
+
+# Or test directly in your browser (zero install):
+# https://travelkit.dev/tools/mcp-playground
+```
+
+Example call (`airport_distance` between `IST` and `LHR`):
+```json
+{ "from": "IST", "to": "LHR", "greatCircleKm": 2488.3, "eu261Band": "1500_to_3500km" }
+```
+
 > **Runtime requirement for local stdio / development:** **Node.js `>= 22.0.0`** (zero local runtime needed when connecting to the hosted Streamable HTTP endpoints at `https://mcp.travelkit.dev`).
+
+### Official Directory & Glama Listings (`dev.travelkit/*`)
+
+- **Glama MCP Server (Source):** https://glama.ai/mcp/servers/travelkitdev/mcp
+- **Glama Remote Connectors:** [Unified `/mcp`](https://glama.ai/mcp/connectors/dev.travelkit/travelkit-mcp) · [Sandbox `/sandbox`](https://glama.ai/mcp/connectors/dev.travelkit/sandbox-mcp) · [`/catalog`](https://glama.ai/mcp/connectors/dev.travelkit/catalog) · [`/airports`](https://glama.ai/mcp/connectors/dev.travelkit/airports-mcp) · [`/codes`](https://glama.ai/mcp/connectors/dev.travelkit/codes-mcp) · [`/passenger-rights`](https://glama.ai/mcp/connectors/dev.travelkit/passenger-rights-mcp) · [`/itinerary`](https://glama.ai/mcp/connectors/dev.travelkit/itinerary-mcp) · [`/skills`](https://glama.ai/mcp/connectors/dev.travelkit/skills-mcp)
 
 ---
 

@@ -1,0 +1,25 @@
+{
+  "name": "travelkit-mcp",
+  "displayName": "TravelKit.dev Travel MCP",
+  "version": "0.1.0",
+  "description": "Zero-key read-only travel MCP server combining all 6 TravelKit modules (18 tools + 50 travel agent skills) over Streamable HTTP.",
+  "author": {
+    "name": "TravelKit.dev",
+    "url": "https://travelkit.dev"
+  },
+  "publisher": "travelkitdev",
+  "homepage": "https://mcp.travelkit.dev",
+  "repository": "https://github.com/travelkitdev/mcp",
+  "license": "MIT",
+  "category": "Developer Tools",
+  "keywords": [
+    "travel",
+    "mcp",
+    "airports",
+    "eu261",
+    "acriss",
+    "itinerary",
+    "agent-skills"
+  ],
+  "mcpServers": "./.mcp.json"
+}

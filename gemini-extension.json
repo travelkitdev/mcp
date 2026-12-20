@@ -1,0 +1,11 @@
+{
+  "name": "travelkit-mcp",
+  "version": "0.1.0",
+  "description": "Zero-key read-only travel MCP server (18 tools + 50 travel agent skills: catalog, airports, ACRISS/IATA codes, EU261/SHY-YOLCU passenger rights, itinerary/.ics).",
+  "mcpServers": {
+    "travelkit": {
+      "description": "TravelKit Unified Read-Only Travel MCP (18 tools + 50 skills, no API key required)",
+      "httpUrl": "https://mcp.travelkit.dev/mcp"
+    }
+  }
+}

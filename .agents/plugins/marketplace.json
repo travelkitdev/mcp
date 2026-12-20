@@ -1,0 +1,20 @@
+{
+  "name": "travelkitdev-mcp",
+  "interface": {
+    "displayName": "TravelKit.dev MCP Plugins",
+    "description": "Open-source, keyless travel MCP servers maintained by TravelKit.dev."
+  },
+  "plugins": [
+    {
+      "name": "travelkit-mcp",
+      "source": "./",
+      "manifest": "./.codex-plugin/plugin.json",
+      "description": "Unified read-only TravelKit MCP server (18 tools + 50 travel agent skills) over Streamable HTTP.",
+      "version": "0.1.0",
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "NONE"
+      }
+    }
+  ]
+}

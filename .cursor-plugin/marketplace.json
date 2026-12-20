@@ -1,0 +1,15 @@
+{
+  "name": "travelkitdev-mcp",
+  "owner": {
+    "name": "TravelKit.dev",
+    "url": "https://travelkit.dev"
+  },
+  "plugins": [
+    {
+      "name": "travelkit-mcp",
+      "source": "./",
+      "description": "Zero-key read-only travel MCP server (18 tools + 50 skills) over Streamable HTTP.",
+      "version": "0.1.0"
+    }
+  ]
+}
