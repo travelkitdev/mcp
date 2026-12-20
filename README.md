@@ -2,7 +2,7 @@
 
 Open-source, read-only, deterministic **Model Context Protocol (MCP)** servers and Cloudflare Worker Streamable HTTP host built and maintained by **[TravelKit.dev](https://travelkit.dev)**.
 
-All **6 first-party servers** require **zero API keys**, make **zero outbound network requests**, and support dual-era MCP JSON-RPC (**`2026-07-28`** stateless + legacy **`2025-11-25`..`2024-11-05`** `initialize` handshake).
+All **6 read-only first-party servers** require **zero API keys**, make **zero outbound network requests**, and support dual-era MCP JSON-RPC (**`2026-07-28`** stateless + legacy **`2025-11-25`..`2024-11-05`** `initialize` handshake). The Cloudflare Worker also hosts a clearly separated **7th endpoint**, **`POST /sandbox`** (20 stateful synthetic booking & failure-simulation tools across all 9 `mock.travelkit.dev` travel APIs, `readOnly: false`, synthetic data only).
 
 > **Runtime requirement for local stdio / development:** **Node.js `>= 22.0.0`** (zero local runtime needed when connecting to the hosted Streamable HTTP endpoints at `https://mcp.travelkit.dev`).
 
@@ -21,15 +21,17 @@ All **6 first-party servers** require **zero API keys**, make **zero outbound ne
 
 ## Remote Streamable HTTP Worker
 
-[`workers/remote-mcp`](./workers/remote-mcp/) (`@travelkit/remote-mcp-worker`) hosts all 6 servers on Cloudflare Workers at `https://mcp.travelkit.dev`, both as a **single unified endpoint** (`POST /mcp`) and as **6 modular per-server endpoints**:
+[`workers/remote-mcp`](./workers/remote-mcp/) (`@travelkit/remote-mcp-worker`) hosts all 6 read-only servers on Cloudflare Workers at `https://mcp.travelkit.dev`, both as a **single unified endpoint** (`POST /mcp`) and as **6 modular per-server endpoints**, plus the dedicated **stateful synthetic booking sandbox** (`POST /sandbox`):
 
-- `POST https://mcp.travelkit.dev/mcp` — **Unified endpoint (Recommended for IDEs, Claude/ChatGPT Connectors & exploration):** all 18 tools + 50 skill `resources/*` & `prompts/*` behind one keyless URL
+- `POST https://mcp.travelkit.dev/mcp` — **Unified read-only endpoint (Recommended for IDEs, Claude/ChatGPT Connectors & exploration):** all 18 read-only tools + 50 skill `resources/*` & `prompts/*` behind one keyless URL
+- `POST https://mcp.travelkit.dev/sandbox` — **Stateful Synthetic Booking Sandbox (`readOnly: false`, synthetic only):** 20 booking, retrieval, cancellation & failure-simulation tools across all 9 `mock.travelkit.dev` travel APIs
 - `GET https://mcp.travelkit.dev/` — HTML landing page (browser) or JSON discovery index
-- `GET https://mcp.travelkit.dev/health` — Slim operational health JSON (`status`, `version`, `unifiedEndpoint`, `serverCount`, `toolCount`)
-- `GET https://mcp.travelkit.dev/index.json` — Full JSON discovery index (`unifiedEndpoint`, 6 modular `endpoints`, `rateLimit`, `usageGuidance`, `selfHost`)
+- `GET https://mcp.travelkit.dev/health` — Slim operational health JSON (`status`, `version`, `unifiedEndpoint`, `serverCount`, `toolCount`, `sandboxEndpoint`, `sandboxToolCount`)
+- `GET https://mcp.travelkit.dev/index.json` — Full JSON discovery index (`unifiedEndpoint`, `sandboxEndpoint`, 6 modular `endpoints`, `rateLimit`, `usageGuidance`, `selfHost`)
 - `GET https://mcp.travelkit.dev/.well-known/mcp/server-card.json` — Well-known MCP Server Card
 - `GET https://mcp.travelkit.dev/.well-known/openai-apps-challenge` — Optional OpenAI ChatGPT Apps domain verification token (served when `OPENAI_APPS_CHALLENGE` Worker secret is configured; `404` otherwise)
 - `GET https://mcp.travelkit.dev/llms.txt` — LLM discovery guide
+- `GET https://mcp.travelkit.dev/favicon.ico` & `/favicon.svg` — TravelKit brand favicons
 - **Modular per-server endpoints (2–4 tools each — lower context-window overhead for production agents):**
   - `POST https://mcp.travelkit.dev/catalog`
   - `POST https://mcp.travelkit.dev/airports`
@@ -139,7 +141,7 @@ This repository ships [`.codex-plugin/plugin.json`](./.codex-plugin/plugin.json)
 ### Glama.ai & Official MCP Registry Discovery
 
 - **Glama.ai ownership manifest:** [`glama.json`](./glama.json)
-- **Official MCP Registry manifests:** All **7** first-party manifests target `https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json` — the unified `dev.travelkit/travelkit-mcp` manifest ([`workers/remote-mcp/server.json`](./workers/remote-mcp/server.json)) plus the 6 modular package manifests (`servers/*/server.json`), with description length, npm `mcpName`, package/remote targets, and version parity checked in CI.
+- **Official MCP Registry manifests:** All **8** first-party manifests target `https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json` — the unified `dev.travelkit/travelkit-mcp` manifest ([`workers/remote-mcp/server.json`](./workers/remote-mcp/server.json)), the stateful sandbox `dev.travelkit/sandbox-mcp` manifest ([`workers/remote-mcp/sandbox.server.json`](./workers/remote-mcp/sandbox.server.json)), plus the 6 modular package manifests (`servers/*/server.json`), with description length, npm `mcpName`, package/remote targets, and version parity checked in CI.
 - **Well-known Server Card:** [`https://mcp.travelkit.dev/.well-known/mcp/server-card.json`](https://mcp.travelkit.dev/.well-known/mcp/server-card.json)
 
 ---

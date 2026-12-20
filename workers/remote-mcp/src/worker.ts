@@ -13,6 +13,8 @@
  *   GET/HEAD /llms.txt                         -> Machine-readable LLM discovery guide
  *   GET/HEAD /robots.txt                       -> Crawler rules
  *   GET/HEAD /og.png                           -> Dedicated 1200x630 PNG Open Graph card for mcp.travelkit.dev
+ *   GET/HEAD /favicon.ico                      -> Multi-size (48x48, 32x32, 16x16) TravelKit brand favicon
+ *   GET/HEAD /favicon.svg                      -> Scalable SVG TravelKit brand favicon
  *   GET/HEAD /copy.js                          -> Zero-dependency CSP-safe clipboard copy helper for landing page
  *   POST     /mcp                              -> Unified Read-Only TravelKit MCP (all 6 servers: 18 tools + 50 skill resources & prompts)
  *   POST     /sandbox                          -> Stateful Synthetic Booking Sandbox MCP (20 tools · all 9 mock providers · readOnly: false)
@@ -66,6 +68,7 @@ import {
   type ServiceBindingFetcher,
 } from "./sandbox.js";
 import { getOgImagePngBytes } from "./og-image.generated.js";
+import { FAVICON_SVG, getFaviconIcoBytes } from "./favicon.generated.js";
 
 export interface RateLimitBinding {
   limit(options: { key: string }): Promise<{ success: boolean }>;
@@ -373,6 +376,8 @@ const KNOWN_ANALYTICS_ENDPOINTS = new Set<string>([
   "/llms.txt",
   "/robots.txt",
   "/og.png",
+  "/favicon.ico",
+  "/favicon.svg",
   "/copy.js",
   "/.well-known/mcp/server-card.json",
   "/.well-known/mcp.json",
@@ -1024,6 +1029,7 @@ function renderLandingHtml(origin: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${pageTitle}</title>
   <meta name="description" content="${pageDesc}" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/svg+xml" href="${BRAND_FAVICON_DATA_URI}" />
   <link rel="canonical" href="${canonicalOrigin}" />
   <link rel="alternate" type="text/plain" href="${canonicalOrigin}/llms.txt" title="llms.txt" />
@@ -1484,6 +1490,32 @@ async function handleRequestInner(
           status: 200,
           headers: {
             "Content-Type": "image/png",
+            "Cache-Control": "public, max-age=86400",
+            "X-Content-Type-Options": "nosniff",
+            ...CORS_HEADERS,
+          },
+        }),
+      );
+    }
+    if (pathname === "/favicon.ico") {
+      return finalize(
+        new Response(isHead ? null : (getFaviconIcoBytes() as BodyInit), {
+          status: 200,
+          headers: {
+            "Content-Type": "image/x-icon",
+            "Cache-Control": "public, max-age=86400",
+            "X-Content-Type-Options": "nosniff",
+            ...CORS_HEADERS,
+          },
+        }),
+      );
+    }
+    if (pathname === "/favicon.svg") {
+      return finalize(
+        new Response(isHead ? null : FAVICON_SVG, {
+          status: 200,
+          headers: {
+            "Content-Type": "image/svg+xml; charset=utf-8",
             "Cache-Control": "public, max-age=86400",
             "X-Content-Type-Options": "nosniff",
             ...CORS_HEADERS,

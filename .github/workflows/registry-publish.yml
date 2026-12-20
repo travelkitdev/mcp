@@ -1,6 +1,6 @@
-# Publish TravelKit's 7 first-party MCP server manifests (unified `workers/remote-mcp/server.json`
-# plus the 6 modular `servers/*/server.json` manifests) to the Official MCP Registry
-# (https://registry.modelcontextprotocol.io) under `dev.travelkit/*`.
+# Publish TravelKit's 8 first-party MCP server manifests (unified `workers/remote-mcp/server.json`,
+# stateful sandbox `workers/remote-mcp/sandbox.server.json`, plus the 6 modular `servers/*/server.json`
+# manifests) to the Official MCP Registry (https://registry.modelcontextprotocol.io) under `dev.travelkit/*`.
 #
 # Prerequisites:
 #   1. All 6 `@travelkit/*` npm packages are already live on npmjs.com with matching `mcpName`,
@@ -25,6 +25,7 @@ on:
         options:
           - all
           - travelkit-mcp
+          - sandbox
           - catalog
           - airports
           - codes
@@ -77,7 +78,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$TARGET_SERVER" = "all" ]; then
-            TARGETS=(travelkit-mcp catalog airports codes passenger-rights itinerary skills)
+            TARGETS=(travelkit-mcp sandbox catalog airports codes passenger-rights itinerary skills)
           else
             TARGETS=("$TARGET_SERVER")
           fi
@@ -101,6 +102,28 @@ jobs:
                 }
                 if (!Array.isArray(j.remotes) || j.remotes.length === 0 || j.remotes[0].type !== "streamable-http" || j.remotes[0].url !== "https://mcp.travelkit.dev/mcp") {
                   throw new Error("workers/remote-mcp/server.json remotes[0] must target https://mcp.travelkit.dev/mcp over streamable-http");
+                }
+                console.log(`Parity OK: ${j.name}@${j.version} -> ${j.remotes[0].url}`);
+              '
+              mcp-publisher validate "${manifest}"
+            elif [ "$target" = "sandbox" ]; then
+              manifest="workers/remote-mcp/sandbox.server.json"
+              echo "=== Validating ${manifest} ==="
+              node -e '
+                const fs = require("node:fs");
+                const j = JSON.parse(fs.readFileSync("workers/remote-mcp/sandbox.server.json", "utf8"));
+                const pkg = JSON.parse(fs.readFileSync("workers/remote-mcp/package.json", "utf8"));
+                if (typeof j.description !== "string" || j.description.trim().length === 0 || j.description.length > 100) {
+                  throw new Error(`workers/remote-mcp/sandbox.server.json description must be 1..100 chars (${j.description?.length})`);
+                }
+                if (j.name !== "dev.travelkit/sandbox-mcp") {
+                  throw new Error(`workers/remote-mcp/sandbox.server.json unexpected name: ${j.name}`);
+                }
+                if (!j.version || !pkg.version || j.version !== pkg.version) {
+                  throw new Error(`workers/remote-mcp/sandbox.server.json version (${j.version}) !== package.json version (${pkg.version})`);
+                }
+                if (!Array.isArray(j.remotes) || j.remotes.length === 0 || j.remotes[0].type !== "streamable-http" || j.remotes[0].url !== "https://mcp.travelkit.dev/sandbox") {
+                  throw new Error("workers/remote-mcp/sandbox.server.json remotes[0] must target https://mcp.travelkit.dev/sandbox over streamable-http");
                 }
                 console.log(`Parity OK: ${j.name}@${j.version} -> ${j.remotes[0].url}`);
               '
@@ -166,7 +189,7 @@ jobs:
           mcp-publisher login dns --domain travelkit.dev --private-key "$KEY_TRIMMED"
 
           if [ "$TARGET_SERVER" = "all" ]; then
-            TARGETS=(travelkit-mcp catalog airports codes passenger-rights itinerary skills)
+            TARGETS=(travelkit-mcp sandbox catalog airports codes passenger-rights itinerary skills)
           else
             TARGETS=("$TARGET_SERVER")
           fi
@@ -174,6 +197,8 @@ jobs:
           for target in "${TARGETS[@]}"; do
             if [ "$target" = "travelkit-mcp" ]; then
               manifest="workers/remote-mcp/server.json"
+            elif [ "$target" = "sandbox" ]; then
+              manifest="workers/remote-mcp/sandbox.server.json"
             else
               manifest="servers/${target}/server.json"
             fi

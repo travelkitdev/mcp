@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.travelkit/sandbox-mcp",
+  "title": "TravelKit Booking Sandbox MCP",
+  "description": "Zero-key stateful synthetic travel booking MCP across 9 mock APIs (20 tools, synthetic data only).",
+  "websiteUrl": "https://travelkit.dev/tools/mcp-playground?endpoint=sandbox",
+  "repository": {
+    "url": "https://github.com/travelkitdev/mcp",
+    "source": "github",
+    "subfolder": "workers/remote-mcp"
+  },
+  "version": "0.1.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.travelkit.dev/sandbox"
+    }
+  ]
+}

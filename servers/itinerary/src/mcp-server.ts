@@ -562,6 +562,30 @@ export function createMcpHandler(
           );
         }
       }
+      case "resources/list":
+        return ok(
+          id,
+          complete({
+            resources: [],
+            ...(modern ? { ttlMs: 3_600_000, cacheScope: "public" } : {}),
+          }),
+        );
+      case "resources/templates/list":
+        return ok(
+          id,
+          complete({
+            resourceTemplates: [],
+            ...(modern ? { ttlMs: 3_600_000, cacheScope: "public" } : {}),
+          }),
+        );
+      case "prompts/list":
+        return ok(
+          id,
+          complete({
+            prompts: [],
+            ...(modern ? { ttlMs: 3_600_000, cacheScope: "public" } : {}),
+          }),
+        );
       default:
         return fail(id, ERROR.methodNotFound, `Method not found: ${method}`);
     }

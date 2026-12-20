@@ -4217,6 +4217,36 @@ export function createSandboxMcpHandler(options: SandboxTransportOptions = {}) {
           };
         }
       }
+      case "resources/list":
+        return {
+          response: ok(
+            id,
+            complete({
+              resources: [],
+              ...(modern ? { ttlMs: 3_600_000, cacheScope: "public" } : {}),
+            }),
+          ),
+        };
+      case "resources/templates/list":
+        return {
+          response: ok(
+            id,
+            complete({
+              resourceTemplates: [],
+              ...(modern ? { ttlMs: 3_600_000, cacheScope: "public" } : {}),
+            }),
+          ),
+        };
+      case "prompts/list":
+        return {
+          response: ok(
+            id,
+            complete({
+              prompts: [],
+              ...(modern ? { ttlMs: 3_600_000, cacheScope: "public" } : {}),
+            }),
+          ),
+        };
       default:
         return { response: fail(id, -32601, `Method not found: ${method}`) };
     }

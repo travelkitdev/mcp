@@ -74,7 +74,20 @@ jobs:
             if (!Array.isArray(unified.remotes) || unified.remotes.length === 0 || unified.remotes[0].type !== "streamable-http" || unified.remotes[0].url !== "https://mcp.travelkit.dev/mcp") {
               throw new Error("workers/remote-mcp/server.json remotes[0] must target https://mcp.travelkit.dev/mcp over streamable-http");
             }
-            console.log(`All ${servers.length + 1} server.json manifests valid.`);
+            const sandbox = JSON.parse(fs.readFileSync("workers/remote-mcp/sandbox.server.json", "utf8"));
+            if (typeof sandbox.description !== "string" || sandbox.description.trim().length === 0 || sandbox.description.length > 100) {
+              throw new Error(`workers/remote-mcp/sandbox.server.json description must be non-empty and <= 100 chars (${sandbox.description?.length})`);
+            }
+            if (sandbox.name !== "dev.travelkit/sandbox-mcp") {
+              throw new Error(`workers/remote-mcp/sandbox.server.json unexpected name (${sandbox.name})`);
+            }
+            if (!sandbox.version || sandbox.version !== workerPkg.version) {
+              throw new Error(`workers/remote-mcp/sandbox.server.json version (${sandbox.version}) !== package.json version (${workerPkg.version})`);
+            }
+            if (!Array.isArray(sandbox.remotes) || sandbox.remotes.length === 0 || sandbox.remotes[0].type !== "streamable-http" || sandbox.remotes[0].url !== "https://mcp.travelkit.dev/sandbox") {
+              throw new Error("workers/remote-mcp/sandbox.server.json remotes[0] must target https://mcp.travelkit.dev/sandbox over streamable-http");
+            }
+            console.log(`All ${servers.length + 2} server.json manifests valid.`);
           '
       - name: Smoke test Cloudflare workerd runtime
         run: pnpm test:workerd

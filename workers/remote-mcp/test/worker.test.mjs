@@ -984,3 +984,105 @@ test("MCP_ANALYTICS records /og.png and /copy.js accurately instead of /other", 
     assert.equal(point.doubles[1], 200);
   }
 });
+
+test("GET/HEAD /favicon.ico and /favicon.svg serve valid TravelKit brand favicons and record analytics", async () => {
+  const dataPoints = [];
+  const env = {
+    MCP_ANALYTICS: {
+      writeDataPoint(point) {
+        dataPoints.push(point);
+      },
+    },
+  };
+
+  const icoGet = await worker.fetch(new Request(`${BASE}/favicon.ico`, { method: "GET" }), env);
+  assert.equal(icoGet.status, 200);
+  assert.equal(icoGet.headers.get("Content-Type"), "image/x-icon");
+  assert.equal(icoGet.headers.get("Cache-Control"), "public, max-age=86400");
+  assert.equal(icoGet.headers.get("X-Content-Type-Options"), "nosniff");
+  const icoBytes = new Uint8Array(await icoGet.arrayBuffer());
+  assert.ok(icoBytes.byteLength > 1000);
+  assert.deepEqual(Array.from(icoBytes.slice(0, 4)), [0x00, 0x00, 0x01, 0x00]);
+
+  const icoHead = await worker.fetch(new Request(`${BASE}/favicon.ico`, { method: "HEAD" }), env);
+  assert.equal(icoHead.status, 200);
+  assert.equal(icoHead.headers.get("Content-Type"), "image/x-icon");
+  assert.equal((await icoHead.arrayBuffer()).byteLength, 0);
+
+  const svgGet = await worker.fetch(new Request(`${BASE}/favicon.svg`, { method: "GET" }), env);
+  assert.equal(svgGet.status, 200);
+  assert.ok(svgGet.headers.get("Content-Type")?.startsWith("image/svg+xml"));
+  const svgText = await svgGet.text();
+  assert.ok(svgText.includes("#0f766e"));
+  assert.ok(svgText.includes("#5eead4"));
+
+  assert.deepEqual(
+    dataPoints.map((p) => p.blobs[0]),
+    ["/favicon.ico", "/favicon.ico", "/favicon.svg"],
+  );
+});
+
+test("modular endpoints and /sandbox return empty lists for resources/list, resources/templates/list, and prompts/list", async () => {
+  const endpoints = [
+    "/catalog",
+    "/airports",
+    "/codes",
+    "/passenger-rights",
+    "/itinerary",
+    "/sandbox",
+  ];
+
+  for (const ep of endpoints) {
+    const resList = await postRpc(ep, {
+      jsonrpc: "2.0",
+      id: `${ep}-res`,
+      method: "resources/list",
+      params: { _meta: META },
+    });
+    assert.equal(resList.status, 200, `${ep} resources/list status`);
+    const resJson = await resList.json();
+    assert.equal(resJson.error, undefined, `${ep} resources/list should not error`);
+    assert.deepEqual(resJson.result.resources, []);
+
+    const tmplList = await postRpc(ep, {
+      jsonrpc: "2.0",
+      id: `${ep}-tmpl`,
+      method: "resources/templates/list",
+      params: { _meta: META },
+    });
+    assert.equal(tmplList.status, 200, `${ep} resources/templates/list status`);
+    const tmplJson = await tmplList.json();
+    assert.equal(tmplJson.error, undefined);
+    assert.deepEqual(tmplJson.result.resourceTemplates, []);
+
+    const promptsList = await postRpc(ep, {
+      jsonrpc: "2.0",
+      id: `${ep}-prompts`,
+      method: "prompts/list",
+      params: { _meta: META },
+    });
+    assert.equal(promptsList.status, 200, `${ep} prompts/list status`);
+    const promptsJson = await promptsList.json();
+    assert.equal(promptsJson.error, undefined);
+    assert.deepEqual(promptsJson.result.prompts, []);
+
+    // Legacy 2025-11-25 header also returns empty lists cleanly
+    const legacyPrompts = await postRpc(
+      ep,
+      { jsonrpc: "2.0", id: `${ep}-legacy-prompts`, method: "prompts/list", params: {} },
+      { "MCP-Protocol-Version": "2025-11-25" },
+    );
+    const legacyPromptsJson = await legacyPrompts.json();
+    assert.equal(legacyPromptsJson.error, undefined);
+    assert.deepEqual(legacyPromptsJson.result.prompts, []);
+
+    // Truly unknown methods still return -32601
+    const unknown = await postRpc(ep, {
+      jsonrpc: "2.0",
+      id: `${ep}-unknown`,
+      method: "unknown/method",
+      params: { _meta: META },
+    });
+    assert.equal((await unknown.json()).error.code, -32601);
+  }
+});
