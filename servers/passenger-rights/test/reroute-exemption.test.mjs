@@ -195,3 +195,53 @@ test("SHY-YOLCU returns eligibilityStatus='unknown' when reroutedDepartureEarlie
   assert.equal(shyExempt.eligibilityStatus, "ineligible");
   assert.match(shyExempt.reason, /Art\. 6\(1\)\(c\)/);
 });
+
+test("Omitting rerouted on <14d cancellation returns conditional (NEVER unconditionallyEligible) and SHY-YOLCU cites Art. 8(3)", () => {
+  // EU261 10-day cancellation without rerouted details -> conditional, requiresVerification=true
+  const euMissingReroute = evaluateEu261({
+    originCountry: "DE",
+    destinationCountry: "ES",
+    operatingCarrierRegion: "eu",
+    distanceKm: 1800,
+    arrivalDelayMinutes: 0,
+    disruptionType: "cancellation",
+    noticeDaysBeforeDeparture: 10,
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(euMissingReroute.eligibilityStatus, "conditional");
+  assert.equal(euMissingReroute.unconditionallyEligible, false);
+  assert.equal(euMissingReroute.requiresVerification, true);
+  assert.ok(euMissingReroute.missingInputs.includes("rerouted"));
+  assert.ok(euMissingReroute.actionRequired !== null);
+
+  // SHY-YOLCU 10-day cancellation without rerouted details -> conditional, requiresVerification=true
+  const shyMissingReroute = evaluateShyYolcu({
+    flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "DE",
+    distanceKm: 1800,
+    arrivalDelayMinutes: 0,
+    disruptionType: "cancellation",
+    noticeDaysBeforeDeparture: 10,
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(shyMissingReroute.eligibilityStatus, "conditional");
+  assert.equal(shyMissingReroute.unconditionallyEligible, false);
+  assert.equal(shyMissingReroute.requiresVerification, true);
+  assert.ok(shyMissingReroute.missingInputs.includes("rerouted"));
+
+  // SHY-YOLCU 50% reduction cites Art. 8(3) (not Art. 8(2))
+  const shyHalf = evaluateShyYolcu({
+    flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "DE",
+    distanceKm: 1200,
+    arrivalDelayMinutes: 120,
+    disruptionType: "denied-boarding",
+    rerouted: true,
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(shyHalf.reductionApplied, true);
+  assert.equal(shyHalf.amountEur, 125);
+  assert.match(shyHalf.reductionReason ?? "", /Art\. 8\(3\)/);
+});

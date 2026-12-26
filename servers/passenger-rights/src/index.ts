@@ -173,7 +173,8 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
   const destination = normalizeCountry(input.destinationCountry, "destinationCountry");
   const carrier = input.operatingCarrierRegion;
   const extraordinary = input.extraordinaryCircumstances ?? false;
-  const rerouted = input.rerouted ?? false;
+  const reroutedExplicit = input.rerouted;
+  const rerouted = reroutedExplicit ?? false;
 
   const originEu = EU261_COUNTRIES.has(origin);
   const destEu = EU261_COUNTRIES.has(destination);
@@ -392,6 +393,22 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
       eligibilityStatus = "ineligible";
       amount = 0;
       reason = `Not eligible for cash compensation because cancellation notice (${notice} days) was given at least 14 days before scheduled departure (Art. 5(1)(c)(i)).`;
+    } else if (reroutedExplicit === undefined) {
+      missingInputs.push("rerouted");
+      const windowDesc =
+        notice !== undefined && notice >= 7
+          ? "Art. 5(1)(c)(ii) (depart <=2h earlier and arrive <4h later)"
+          : "Art. 5(1)(c)(iii) (depart <=1h earlier and arrive <2h later)";
+      assumptions.push(
+        `rerouted (whether an alternative flight was offered) was omitted; compensation drops to ${currency === "GBP" ? "£0" : "€0"} if the airline offered rerouting within ${windowDesc}.`,
+      );
+      eligible = true;
+      eligibilityStatus = "conditional";
+      amount = baseAmount;
+      reason =
+        notice !== undefined
+          ? `Conditionally eligible (up to ${currency === "GBP" ? "£" : "€"}${baseAmount}) for cancellation with ${notice} days notice — alternative flight / rerouting details were not provided; if compliant rerouting was offered within ${windowDesc}, statutory compensation is ${currency === "GBP" ? "£0" : "€0"}.`
+          : `Conditionally eligible (up to ${currency === "GBP" ? "£" : "€"}${baseAmount}) — cancellation notice days and rerouting details were not provided; verify both before confirming payout.`;
     } else if (
       rerouted &&
       notice !== undefined &&
@@ -492,7 +509,8 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
  */
 export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
   const extraordinary = input.extraordinaryCircumstances ?? false;
-  const rerouted = input.rerouted ?? false;
+  const reroutedExplicit = input.rerouted;
+  const rerouted = reroutedExplicit ?? false;
 
   let distanceBand: ShyYolcuEvaluation["distanceBand"];
   let baseAmountEur: number;
@@ -674,7 +692,7 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
     if (rerouted && input.arrivalDelayMinutes <= rerouteReductionCapMin) {
       amountEur = baseAmountEur / 2;
       reductionApplied = true;
-      reductionReason = `SHY-YOLCU Art. 8(2) 50% reduction applies because rerouted arrival delay (${input.arrivalDelayMinutes} min) is within ${rerouteReductionCapMin} min (${rerouteReductionCapMin / 60}h).`;
+      reductionReason = `SHY-YOLCU Art. 8(3) 50% reduction applies because rerouted arrival delay (${input.arrivalDelayMinutes} min) is within ${rerouteReductionCapMin} min (${rerouteReductionCapMin / 60}h).`;
     }
     reason = "Eligible under SHY-YOLCU Art. 5 & Art. 8 for involuntary denied boarding.";
   } else if (extraordinary) {
@@ -709,6 +727,22 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
       eligibilityStatus = "ineligible";
       amountEur = 0;
       reason = `Not eligible for cash compensation because cancellation notice (${notice} days) was at least 14 days before departure (SHY-YOLCU Art. 6(1)(c)).`;
+    } else if (reroutedExplicit === undefined) {
+      missingInputs.push("rerouted");
+      const windowDesc =
+        notice !== undefined && notice >= 7
+          ? "SHY-YOLCU Art. 6(1)(c) (depart <=2h earlier and arrive <4h later)"
+          : "SHY-YOLCU Art. 6(1)(c) (depart <=1h earlier and arrive <2h later)";
+      assumptions.push(
+        `rerouted (whether an alternative flight was offered) was omitted; compensation drops to €0 if the airline offered rerouting within ${windowDesc}.`,
+      );
+      eligible = true;
+      eligibilityStatus = "conditional";
+      amountEur = baseAmountEur;
+      reason =
+        notice !== undefined
+          ? `Conditionally eligible (up to €${baseAmountEur}) under SHY-YOLCU Art. 6 & Art. 8 (notice ${notice} days) — alternative flight / rerouting details were not provided; if compliant rerouting was offered within ${windowDesc}, statutory compensation is €0.`
+          : `Conditionally eligible (up to €${baseAmountEur}) under SHY-YOLCU Art. 6 & Art. 8 — cancellation notice days and rerouting details were not provided; verify both before confirming payout.`;
     } else if (
       notice !== undefined &&
       notice >= 7 &&
@@ -766,7 +800,7 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
       if (rerouted && input.arrivalDelayMinutes <= rerouteReductionCapMin) {
         amountEur = baseAmountEur / 2;
         reductionApplied = true;
-        reductionReason = `SHY-YOLCU Art. 8(2) 50% reduction applies when rerouting arrives within ${rerouteReductionCapMin} min (${rerouteReductionCapMin / 60}h).`;
+        reductionReason = `SHY-YOLCU Art. 8(3) 50% reduction applies when rerouting arrives within ${rerouteReductionCapMin} min (${rerouteReductionCapMin / 60}h).`;
       }
       reason =
         notice !== undefined

@@ -619,3 +619,37 @@ test("itinerary_to_ics emits unambiguous UTC timestamps across winter DST fall-b
   assert.ok(res.ics.includes("DTEND:20261025T011500Z\r\n"), `Expected UTC DTEND, got:\n${res.ics}`);
   assert.ok(!res.ics.includes("DTEND;TZID=Europe/Berlin:20261025T021500"), "Must not emit inverted local wall-clock DTEND");
 });
+
+test("validateItinerary infers airport IANA timezones for timezone-less NRT->LAX flight instead of false negative_duration", () => {
+  const res = validateItinerary([
+    {
+      type: "flight",
+      title: "NRT to LAX",
+      originCode: "NRT",
+      destinationCode: "LAX",
+      startTime: "2026-07-10T17:00:00",
+      endTime: "2026-07-10T11:00:00",
+    },
+  ]);
+  assert.equal(res.valid, true, `Expected valid NRT->LAX flight, got issues: ${JSON.stringify(res.issues)}`);
+  assert.equal(res.summary.errorCount, 0);
+  assert.ok(res.normalizedTimeline[0].durationMinutes > 500, "Expected ~10h positive flight duration");
+  assert.ok(res.issues.some((i) => i.code === "inferred_timezone" && i.severity === "warning"));
+});
+
+test("itinerary_to_ics emits RFC 5545 floating local time (no Z) with warning when neither timezone nor offset is given", () => {
+  const res = itineraryToIcs({
+    calendarName: "Istanbul Dinner",
+    events: [
+      {
+        summary: "Dinner in Karakoy",
+        startTime: "2026-07-10T19:00:00",
+        endTime: "2026-07-10T21:00:00",
+      },
+    ],
+  });
+  assert.ok(res.ics.includes("DTSTART:20260710T190000\r\n"), `Expected floating local DTSTART, got:\n${res.ics}`);
+  assert.ok(res.ics.includes("DTEND:20260710T210000\r\n"), `Expected floating local DTEND, got:\n${res.ics}`);
+  assert.ok(!res.ics.includes("DTSTART:20260710T190000Z"), "Must NOT silently emit UTC Z for timezone-less local dinner");
+  assert.ok(res.warnings.length > 0, "Expected explicit floating-time warning");
+});

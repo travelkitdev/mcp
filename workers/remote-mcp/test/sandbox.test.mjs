@@ -886,7 +886,7 @@ test("/sandbox MCP handshake (2026-07-28 + legacy initialize), 20 tools schema/a
   assert.equal(disc.result.resultType, "complete");
   assert.deepEqual(disc.result._meta["io.modelcontextprotocol/serverInfo"], {
     name: "travelkit-sandbox-mcp",
-    version: "0.1.0",
+    version: "0.2.0",
   });
 
   // 2. Legacy initialize (2025-11-25) + notification (202)
@@ -1005,7 +1005,7 @@ test("/sandbox MCP handshake (2026-07-28 + legacy initialize), 20 tools schema/a
   assert.equal(noBindSc.error.code, "sandbox_binding_unavailable");
 });
 
-test("End-to-end tool calls across ALL 9 providers verify exact paths, headers, session persistence, and case-insensitive enums", async () => {
+test("End-to-end tool calls across providers verify exact paths, headers, session persistence, real OCTO/Airalo recipes, and case-insensitive enums", async () => {
   const mockApi = createMockApiBinding();
   const env = { MOCK_API: mockApi };
   const sessionId = "sbx_e2e_session_01";

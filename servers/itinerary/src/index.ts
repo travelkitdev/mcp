@@ -86,6 +86,24 @@ export interface ItineraryToIcsResult {
   readonly filename: string;
   readonly dtstamp: string;
   readonly dtstampNote: string;
+  readonly warnings: readonly string[];
+}
+
+const EXPLICIT_TZ_OFFSET_RE = /(?:[Zz]|[+-]\d{2}:?\d{2})$/;
+const ISO_DATETIME_TIME_RE = /[Tt ]\d{2}:\d{2}/;
+
+function hasExplicitTimezoneOffset(iso: string): boolean {
+  return EXPLICIT_TZ_OFFSET_RE.test(iso.trim());
+}
+
+function hasTimeComponent(iso: string): boolean {
+  return ISO_DATETIME_TIME_RE.test(iso.trim());
+}
+
+function formatFloatingIcs(iso: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2})(?::(\d{2}))?/.exec(iso.trim());
+  if (!m) return null;
+  return `${m[1]}${m[2]}${m[3]}T${m[4]}${m[5]}${m[6] ?? "00"}`;
 }
 
 const UTC_TIMEZONE_NAMES = new Set([
@@ -300,8 +318,62 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
       });
     }
 
-    const startMs = parseIsoToUtcMs(seg.startTime, seg.startTimezone);
-    const endMs = parseIsoToUtcMs(seg.endTime, seg.endTimezone ?? seg.startTimezone);
+    const originRefTz = seg.originCode
+      ? AIRPORT_REFS[seg.originCode.trim().toUpperCase()]?.tz
+      : undefined;
+    const destRefTz = seg.destinationCode
+      ? AIRPORT_REFS[seg.destinationCode.trim().toUpperCase()]?.tz
+      : undefined;
+
+    const startHasOffset = hasExplicitTimezoneOffset(seg.startTime);
+    const endHasOffset = hasExplicitTimezoneOffset(seg.endTime);
+
+    let effectiveStartTz = seg.startTimezone;
+    if (!startHasOffset && !effectiveStartTz && hasTimeComponent(seg.startTime)) {
+      if (originRefTz) {
+        effectiveStartTz = originRefTz;
+        issues.push({
+          severity: "warning",
+          code: "inferred_timezone",
+          message: `Segment "${title}" startTime "${seg.startTime}" had no offset/timezone; inferred "${originRefTz}" from originCode "${seg.originCode!.toUpperCase()}". Pass explicit ISO offset or startTimezone for unambiguous parsing.`,
+          segmentIndices: [i],
+        });
+      } else {
+        issues.push({
+          severity: "warning",
+          code: "missing_timezone",
+          message: `Segment "${title}" startTime "${seg.startTime}" has no timezone offset or startTimezone and was interpreted as UTC. Provide an offset (e.g. +03:00) or IANA startTimezone.`,
+          segmentIndices: [i],
+        });
+      }
+    }
+
+    let effectiveEndTz = seg.endTimezone;
+    if (!endHasOffset && !effectiveEndTz && hasTimeComponent(seg.endTime)) {
+      if (destRefTz) {
+        effectiveEndTz = destRefTz;
+        issues.push({
+          severity: "warning",
+          code: "inferred_timezone",
+          message: `Segment "${title}" endTime "${seg.endTime}" had no offset/timezone; inferred "${destRefTz}" from destinationCode "${seg.destinationCode!.toUpperCase()}". Pass explicit ISO offset or endTimezone for unambiguous parsing.`,
+          segmentIndices: [i],
+        });
+      } else if (seg.startTimezone) {
+        effectiveEndTz = seg.startTimezone;
+      } else if (originRefTz && !seg.destinationCode) {
+        effectiveEndTz = originRefTz;
+      } else {
+        issues.push({
+          severity: "warning",
+          code: "missing_timezone",
+          message: `Segment "${title}" endTime "${seg.endTime}" has no timezone offset or endTimezone and was interpreted as UTC. Provide an offset (e.g. +03:00) or IANA endTimezone.`,
+          segmentIndices: [i],
+        });
+      }
+    }
+
+    const startMs = parseIsoToUtcMs(seg.startTime, effectiveStartTz);
+    const endMs = parseIsoToUtcMs(seg.endTime, effectiveEndTz ?? effectiveStartTz);
 
     if (!Number.isFinite(startMs)) {
       issues.push({
@@ -793,11 +865,24 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
   // (where local wall-clock time repeats and DTEND could appear <= DTSTART), emit UTC timestamps (Z)
   // per RFC 5545 §3.3.5 so every calendar client resolves the exact duration unambiguously.
   const referencedTimezones = new Map<string, number[]>();
+  const warnings: string[] = [];
   const resolvedEvents = parsedEvents.map(({ ev, idx, startMs, endMs }) => {
     const isAllDay =
       ev.allDay ??
       (DATE_ONLY_RE.test(ev.startTime.trim()) && DATE_ONLY_RE.test(ev.endTime.trim()));
     const safeTz = !isAllDay && ev.timezone ? sanitizeIcsLineValue(ev.timezone) : "";
+    const isFloatingLocal =
+      !isAllDay &&
+      !safeTz &&
+      !hasExplicitTimezoneOffset(ev.startTime) &&
+      !hasExplicitTimezoneOffset(ev.endTime) &&
+      hasTimeComponent(ev.startTime) &&
+      hasTimeComponent(ev.endTime);
+    if (isFloatingLocal) {
+      warnings.push(
+        `Event #${idx + 1} ("${ev.summary}") omitted both timezone and ISO UTC offset; emitted RFC 5545 floating local time (no trailing 'Z') so it stays at wall-clock time in the viewer's calendar instead of shifting as UTC. Pass an IANA timezone (e.g. "Europe/Istanbul") or offset for fixed global instants.`,
+      );
+    }
     let effectiveTz = safeTz && !isUtcTimezone(safeTz) ? safeTz : null;
     if (effectiveTz) {
       const startOff = getTzOffsetMinutes(startMs, effectiveTz);
@@ -822,7 +907,7 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
         referencedTimezones.set(effectiveTz, [startMs, endMs]);
       }
     }
-    return { ev, idx, startMs, endMs, isAllDay, effectiveTz };
+    return { ev, idx, startMs, endMs, isAllDay, effectiveTz, isFloatingLocal };
   });
 
   const lines: string[] = [
@@ -838,7 +923,7 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
     lines.push(...buildVtimezoneLines(tzid, instants));
   }
 
-  for (const { ev, idx, startMs, endMs, isAllDay, effectiveTz } of resolvedEvents) {
+  for (const { ev, idx, startMs, endMs, isAllDay, effectiveTz, isFloatingLocal } of resolvedEvents) {
     const uid =
       sanitizeIcsLineValue(ev.uid ?? "") ||
       deterministicUid(`${idx}|${ev.summary}|${ev.startTime}|${ev.endTime}|${ev.location ?? ""}`);
@@ -857,6 +942,11 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
     } else if (effectiveTz) {
       lines.push(`DTSTART;TZID=${effectiveTz}:${formatTzIcs(startMs, effectiveTz)}`);
       lines.push(`DTEND;TZID=${effectiveTz}:${formatTzIcs(endMs, effectiveTz)}`);
+    } else if (isFloatingLocal) {
+      const floatStart = formatFloatingIcs(ev.startTime) ?? formatUtcIcs(startMs).replace(/Z$/, "");
+      const floatEnd = formatFloatingIcs(ev.endTime) ?? formatUtcIcs(endMs).replace(/Z$/, "");
+      lines.push(`DTSTART:${floatStart}`);
+      lines.push(`DTEND:${floatEnd}`);
     } else {
       lines.push(`DTSTART:${formatUtcIcs(startMs)}`);
       lines.push(`DTEND:${formatUtcIcs(endMs)}`);
@@ -897,6 +987,7 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
     filename: sanitizeFilename(calendarName),
     dtstamp,
     dtstampNote,
+    warnings,
   };
 }
 

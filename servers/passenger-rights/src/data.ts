@@ -79,7 +79,7 @@ export const REGIME_COMPARISONS: Readonly<Record<RegimeId, RegimeComparisonEntry
     legalCitation:
       "Regulation (EC) No 261/2004; CJEU Joined Cases C-402/07 & C-432/07 (Sturgeon) & C-581/10 (Nelson). Upcoming reform: Regulation (EU) 2026/2202 applies from 23 October 2027; EC 261/2004 remains in force until then.",
     scopeSummary:
-      "All flights departing an EU/EEA/CH airport (any carrier), plus flights arriving into EU/EEA/CH operated by an EU/EEA/CH carrier.",
+      "All flights departing an EU/EEA/CH airport (any carrier), plus flights arriving into EU/EEA/CH operated by an EU/EEA/CH carrier. Note: EU law (including EC 261/2004) is suspended in Northern Cyprus (Ercan / ECN) under Protocol No. 10 to the 2003 Act of Accession.",
     delayCompensationThreshold: "Arrival delay >= 3 hours (180 min) at final destination (until EU Regulation 2026/2202 takes effect on 23 Oct 2027).",
     cancellationNoticeExemption: "No cash compensation if notified >= 14 days before scheduled departure.",
     statutoryAmounts: [
@@ -136,7 +136,7 @@ export const REGIME_COMPARISONS: Readonly<Record<RegimeId, RegimeComparisonEntry
       { band: "International > 3,500 km", amount: "EUR 600 (TRY equivalent at TCMB rate)" },
     ],
     reroutingReduction50Pct:
-      "50% reduction (Art. 8(2)) if rerouted arrival delay <= 2h (domestic or <=1500km), <= 3h (1500-3500km), or <= 4h (>3500km).",
+      "50% reduction (Art. 8(3)) if rerouted arrival delay <= 2h (domestic or <=1500km), <= 3h (1500-3500km), or <= 4h (>3500km).",
     dutyOfCare:
       "Art. 7 distance trigger thresholds: >=2h (domestic/<=1,500 km), >=3h (1,500–3,500 km), >=4h (>3,500 km). Once triggered, Art. 10 provides beverages (2–3h), meal (3–5h), extra snacks (5h+), 2 free communications, and hotel + airport transfer if overnight.",
     extraordinaryCircumstancesExemption:

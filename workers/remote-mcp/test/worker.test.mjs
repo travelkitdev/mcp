@@ -60,7 +60,9 @@ test("GET / returns discovery index for JSON clients and HTML landing page for b
   assert.ok(healthRes.headers.get("Content-Type")?.includes("application/json"));
   const health = await healthRes.json();
   assert.equal(health.status, "ok");
-  assert.equal(health.version, "0.1.0");
+  assert.equal(health.version, "0.2.0");
+  assert.equal(typeof health.buildSha, "string");
+  assert.equal(typeof health.catalogRecordCount, "number");
   assert.equal(health.unifiedEndpoint, `${BASE}/mcp`);
   assert.equal(health.serverCount, 6);
   assert.equal(health.toolCount, 18);
@@ -592,17 +594,46 @@ test("MCP protocol conformance: MCP-Protocol-Version header, server/discover, ba
   assert.equal(badVerPing.status, 400);
   assert.equal((await badVerPing.json()).error.code, -32022);
 
-  // 5b. Untrusted/CRLF _meta protocolVersion never crashes with 500 or reflects into response header
+  // 5b. Untrusted/CRLF _meta protocolVersion returns HTTP 400 (-32022) and never reflects into response header
   const crlfMeta = await postRpc("/airports", {
     jsonrpc: "2.0",
     id: 3,
     method: "tools/list",
     params: { _meta: { "io.modelcontextprotocol/protocolVersion": "bad\r\nX-Injected: 1" } },
   });
-  assert.equal(crlfMeta.status, 200);
+  assert.equal(crlfMeta.status, 400);
   assert.equal((await crlfMeta.json()).error.code, -32022);
   assert.notEqual(crlfMeta.headers.get("MCP-Protocol-Version"), "bad\r\nX-Injected: 1");
   assert.equal(crlfMeta.headers.get("X-Injected"), null);
+
+  // 5c. MCP 2026-07-28 unknown method returns HTTP 404 + JSON-RPC -32601
+  const unknownModern = await postRpc(
+    "/mcp",
+    { jsonrpc: "2.0", id: 4, method: "travelkit/unknown_method", params: { _meta: META } },
+    { "MCP-Protocol-Version": "2026-07-28" },
+  );
+  assert.equal(unknownModern.status, 404);
+  assert.equal((await unknownModern.json()).error.code, -32601);
+
+  // 5d. Mcp-Method header mismatch returns HTTP 400 + JSON-RPC -32020
+  const methodMismatch = await postRpc(
+    "/mcp",
+    { jsonrpc: "2.0", id: 5, method: "tools/list", params: { _meta: META } },
+    { "MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "tools/call" },
+  );
+  assert.equal(methodMismatch.status, 400);
+  assert.equal((await methodMismatch.json()).error.code, -32020);
+
+  // 5e. Modern 2026-07-28 ping returns complete envelope with serverInfo
+  const modernPing = await postRpc(
+    "/mcp",
+    { jsonrpc: "2.0", id: 6, method: "ping", params: { _meta: META } },
+    { "MCP-Protocol-Version": "2026-07-28" },
+  );
+  assert.equal(modernPing.status, 200);
+  const modernPingJson = await modernPing.json();
+  assert.equal(modernPingJson.result.resultType, "complete");
+  assert.equal(modernPingJson.result._meta["io.modelcontextprotocol/serverInfo"].name, "travelkit-mcp");
 
   // 6. Edge MCP_IP_LIMITER binding enforces 429 on BOTH GET and POST
   const deniedGet = await worker.fetch(new Request(`${BASE}/health`, { method: "GET" }), {
@@ -695,7 +726,7 @@ test("Unified GET/POST /mcp exposes all 18 tools, 50 skill resources & prompts a
   assert.equal(discJson.result.resultType, "complete");
   assert.deepEqual(discJson.result._meta["io.modelcontextprotocol/serverInfo"], {
     name: "travelkit-mcp",
-    version: "0.1.0",
+    version: "0.2.0",
   });
   assert.ok(discJson.result.capabilities.tools);
   assert.ok(discJson.result.capabilities.resources);
@@ -773,7 +804,7 @@ test("Unified GET/POST /mcp exposes all 18 tools, 50 skill resources & prompts a
     assert.ok(c.check(json.result.structuredContent), `${c.name} structuredContent check failed`);
     assert.deepEqual(json.result._meta["io.modelcontextprotocol/serverInfo"], {
       name: "travelkit-mcp",
-      version: "0.1.0",
+      version: "0.2.0",
     });
   }
 

@@ -85,6 +85,7 @@ jobs:
             else
               published_ver=$(npm view "$pkg@$ver" version 2>/dev/null || true)
               if [ "$published_ver" = "$ver" ]; then
+                echo "::warning::$pkg@$ver is already published on npm — bump package.json + server.json versions before publishing updated code/snapshots."
                 echo "Skipping $pkg@$ver (already published on npm)"
               else
                 pnpm --filter "$pkg" publish --access public --provenance --no-git-checks

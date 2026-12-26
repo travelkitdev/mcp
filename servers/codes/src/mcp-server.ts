@@ -331,7 +331,7 @@ function runTool(name: string, rawArgs: unknown): JsonObject {
 }
 
 export function createMcpHandler(
-  info: ServerInfo = { name: "@travelkit/codes-mcp", version: "0.1.0" },
+  info: ServerInfo = { name: "@travelkit/codes-mcp", version: "0.2.0" },
 ) {
   const state = { legacy: null as string | null };
   const instructions =

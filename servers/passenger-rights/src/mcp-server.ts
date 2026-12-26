@@ -125,8 +125,7 @@ export const TOOLS = [
         },
         rerouted: {
           type: "boolean",
-          default: false,
-          description: "Whether the passenger was rerouted (used to assess Art. 5(1)(c) exemptions and Art. 7(2) 50% reduction)",
+          description: "Optional flag indicating whether the passenger was rerouted (omit if unknown on cancellations <14d to receive conditional status; used for Art. 5(1)(c) exemptions and Art. 7(2) 50% reduction)",
         },
         reroutedDepartureEarlierMinutes: {
           type: "number",
@@ -263,8 +262,7 @@ export const TOOLS = [
         },
         rerouted: {
           type: "boolean",
-          default: false,
-          description: "Whether the passenger was rerouted (for Art. 6(1)(c) rerouting exemptions and Art. 8(2) 50% reduction)",
+          description: "Optional flag indicating whether the passenger was rerouted (omit if unknown on cancellations <14d to receive conditional status; used for Art. 6(1)(c) rerouting exemptions and Art. 8(3) 50% reduction)",
         },
         reroutedDepartureEarlierMinutes: {
           type: "number",
@@ -514,7 +512,7 @@ function runTool(name: string, rawArgs: unknown): JsonObject {
           disruptionType: args.disruptionType as DisruptionType,
           noticeDaysBeforeDeparture: args.noticeDaysBeforeDeparture as number | undefined,
           extraordinaryCircumstances: args.extraordinaryCircumstances as boolean | undefined,
-          rerouted: args.rerouted as boolean,
+          rerouted: args.rerouted as boolean | undefined,
           reroutedDepartureEarlierMinutes: args.reroutedDepartureEarlierMinutes as number | undefined,
         }) as unknown as JsonObject;
       } catch (err) {
@@ -533,7 +531,7 @@ function runTool(name: string, rawArgs: unknown): JsonObject {
           disruptionType: args.disruptionType as DisruptionType,
           noticeDaysBeforeDeparture: args.noticeDaysBeforeDeparture as number | undefined,
           extraordinaryCircumstances: args.extraordinaryCircumstances as boolean | undefined,
-          rerouted: args.rerouted as boolean,
+          rerouted: args.rerouted as boolean | undefined,
           reroutedDepartureEarlierMinutes: args.reroutedDepartureEarlierMinutes as number | undefined,
         }) as unknown as JsonObject;
       } catch (err) {
@@ -547,7 +545,7 @@ function runTool(name: string, rawArgs: unknown): JsonObject {
 }
 
 export function createMcpHandler(
-  info: ServerInfo = { name: "@travelkit/passenger-rights-mcp", version: "0.1.0" },
+  info: ServerInfo = { name: "@travelkit/passenger-rights-mcp", version: "0.2.0" },
 ) {
   const state = { legacy: null as string | null };
   const instructions =

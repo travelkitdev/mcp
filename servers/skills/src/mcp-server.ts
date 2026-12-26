@@ -422,7 +422,7 @@ const PROMPTS = SKILLS.map((skill) => ({
 }));
 
 export function createMcpHandler(
-  info: ServerInfo = { name: "@travelkit/skills-mcp", version: "0.1.0" },
+  info: ServerInfo = { name: "@travelkit/skills-mcp", version: "0.2.0" },
 ) {
   const state = { legacy: null as string | null };
   const instructions = `Read-only, offline MCP server bundling all ${SKILLS.length} first-party TravelKit travel agent skills (SKILL.md), their supporting references/*.md files, and ${SKILL_PACKS.length} curated packs. Browse via tools (skills_search, skills_get, skills_list_packs), read directly via resources (travelkit://skills/{slug} and travelkit://skills/{slug}/references/{file}), or invoke any skill as an MCP prompt.`;

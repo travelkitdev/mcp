@@ -8,8 +8,8 @@
   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
   "attribution": "TravelKit (https://travelkit.dev), CC BY 4.0",
   "counts": {
-    "total": 579,
-    "mcp": 155,
+    "total": 580,
+    "mcp": 156,
     "skill": 64,
     "api": 151,
     "provider": 204,
@@ -43598,10 +43598,10 @@
           "accessedAt": "2026-12-25"
         },
         {
-          "url": "https://tiketix.ru/mcp",
-          "label": "TiketiX Streamable HTTP MCP endpoint",
-          "kind": "official-docs",
-          "accessedAt": "2026-12-25"
+          "url": "https://github.com/agnuk4-svg/russia-trains-mcp",
+          "label": "TiketiX Russia Trains MCP repository",
+          "kind": "repository",
+          "accessedAt": "2026-12-26"
         },
         {
           "url": "https://registry.modelcontextprotocol.io/v0.1/servers?search=tiketix",
@@ -43630,10 +43630,10 @@
             "date": "2026-12-25"
           }
         ],
-        "notes": "Live-verified via Streamable HTTP initialize + tools/list on https://tiketix.ru/mcp (russia-trains v1.5.0, protocol 2025-06-18, 5 tools) and Official MCP Registry (ru.tiketix/russia-trains)."
+        "notes": "Live-verified via Streamable HTTP POST initialize + tools/list on https://tiketix.ru/mcp (russia-trains v1.5.0, protocol 2025-06-18, 5 tools) and Official MCP Registry (ru.tiketix/russia-trains). Note: https://tiketix.ru/mcp is POST-only Streamable HTTP and returns HTTP 404 to plain browser GET requests."
       },
       "createdAt": "2026-12-25",
-      "updatedAt": "2026-12-25",
+      "updatedAt": "2026-12-26",
       "relatedIds": [
         "provider:tiketix",
         "mcp:virail-mcp"
@@ -43666,7 +43666,7 @@
       "endpoint": "https://tiketix.ru/mcp",
       "auth": {
         "type": "none",
-        "notes": "Public Streamable HTTP endpoint; order status lookups require order_id and first passenger last_name.",
+        "notes": "Public POST-only Streamable HTTP endpoint (plain browser GET returns HTTP 404; use an MCP client POST initialize). Order status lookups require order_id and first passenger last_name.",
         "source": "https://tiketix.ru/mcp"
       },
       "tools": [
@@ -46511,6 +46511,7 @@
       "updatedAt": "2026-12-19",
       "relatedIds": [
         "provider:travelkit",
+        "mcp:travelkit-sandbox-mcp",
         "mcp:travelkit-catalog-mcp",
         "mcp:travelkit-airports-mcp",
         "mcp:travelkit-codes-mcp",
@@ -47708,6 +47709,280 @@
           "source": "https://github.com/travelkitdev/mcp/tree/main/servers/passenger-rights"
         }
       ],
+      "alternatives": []
+    },
+    {
+      "id": "mcp:travelkit-sandbox-mcp",
+      "slug": "travelkit-sandbox-mcp",
+      "type": "mcp",
+      "name": "TravelKit Stateful Booking Sandbox MCP",
+      "summary": "Keyless stateful synthetic travel booking MCP endpoint exposing 20 sandbox tools across all 13 mock.travelkit.dev travel APIs (zero real money or credentials).",
+      "description": "First-party stateful synthetic sandbox MCP endpoint (`https://mcp.travelkit.dev/sandbox`) backed by `mock.travelkit.dev` and Cloudflare Durable Objects. Exposes 20 tools covering synthetic flight, hotel, activity, rail, car rental, PMS, virtual card, and raw-request flows across all 13 contract-shaped travel API sandboxes (Expedia Rapid, Duffel, Hotelbeds, Booking.com, GetYourGuide, Apaleo, Airwallex, Rail Europe, Avis Budget, Amadeus Self-Service, OCTO, RateHawk, and Airalo). All reservations, payments, and webhooks are strictly synthetic test data isolated per session — never real bookings or real money.",
+      "categories": [
+        "travel-data",
+        "flights",
+        "lodging",
+        "activities",
+        "ground-transport"
+      ],
+      "tags": [
+        "travelkit",
+        "sandbox",
+        "synthetic",
+        "mock",
+        "stateful",
+        "keyless",
+        "testing",
+        "first-party"
+      ],
+      "providerId": "provider:travelkit",
+      "sources": [
+        {
+          "url": "https://mcp.travelkit.dev/sandbox",
+          "label": "TravelKit Stateful Sandbox MCP metadata",
+          "kind": "official-docs",
+          "accessedAt": "2026-12-26"
+        },
+        {
+          "url": "https://github.com/travelkitdev/mcp",
+          "label": "travelkitdev/mcp source repository",
+          "kind": "repository",
+          "accessedAt": "2026-12-26"
+        }
+      ],
+      "repositoryUrl": "https://github.com/travelkitdev/mcp",
+      "license": "MIT",
+      "status": "active",
+      "publication": "published",
+      "verification": {
+        "status": "source-verified",
+        "lastVerifiedAt": "2026-12-26",
+        "verifiedBy": "travelkit-maintainers",
+        "evidence": [
+          {
+            "kind": "source-check",
+            "url": "https://mcp.travelkit.dev/index.json",
+            "date": "2026-12-26"
+          }
+        ],
+        "notes": "First-party stateful synthetic booking sandbox MCP endpoint (20 tools across 13 mock.travelkit.dev providers). Strictly synthetic — no real reservations, payments, or PII."
+      },
+      "createdAt": "2026-12-26",
+      "updatedAt": "2026-12-26",
+      "relatedIds": [
+        "provider:travelkit",
+        "mcp:travelkit-mcp"
+      ],
+      "faq": null,
+      "seo": null,
+      "origin": "official",
+      "officialRegistry": {
+        "name": "dev.travelkit/travelkit-sandbox-mcp",
+        "version": "0.2.0",
+        "remotes": [
+          {
+            "type": "streamable-http",
+            "url": "https://mcp.travelkit.dev/sandbox"
+          }
+        ],
+        "packages": [],
+        "retrievedAt": "2026-12-26"
+      },
+      "transports": [
+        "streamable-http"
+      ],
+      "hosting": "hosted",
+      "endpoint": "https://mcp.travelkit.dev/sandbox",
+      "auth": {
+        "type": "none",
+        "notes": "Zero API keys or credentials required. Isolated per X-TravelKit-Session header (or anonymous IP hash); synthetic test state expires automatically.",
+        "source": "https://mcp.travelkit.dev/sandbox"
+      },
+      "tools": [
+        {
+          "name": "sandbox_list_providers",
+          "description": "List all 13 synthetic travel API sandbox providers, available failure scenarios, and sample recipes.",
+          "readOnly": true,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_session_info",
+          "description": "Inspect the active synthetic sandbox session ID, TTL, and rate-limit configuration.",
+          "readOnly": true,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_duffel_search",
+          "description": "Search synthetic Duffel v2 flight offers in the sandbox session.",
+          "readOnly": true,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_duffel_book",
+          "description": "Create a synthetic Duffel v2 flight order in the sandbox session (no real booking or payment).",
+          "readOnly": false,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_duffel_manage",
+          "description": "Retrieve or cancel a synthetic Duffel v2 flight order in the sandbox session.",
+          "readOnly": false,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_hotel_search",
+          "description": "Search synthetic hotel availability across Expedia Rapid, Hotelbeds, or Booking.com sandboxes.",
+          "readOnly": true,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_hotel_price_check",
+          "description": "Run synthetic hotel rate recheck / price-change simulation before booking.",
+          "readOnly": true,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_hotel_book",
+          "description": "Create a synthetic hotel booking in the sandbox session (no real reservation or payment).",
+          "readOnly": false,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_hotel_manage",
+          "description": "Inspect or cancel a synthetic hotel booking in the sandbox session.",
+          "readOnly": false,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_activity_search",
+          "description": "Search synthetic GetYourGuide tours and activities availability.",
+          "readOnly": true,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_activity_book_or_manage",
+          "description": "Reserve, confirm, inspect, or cancel a synthetic GetYourGuide activity booking.",
+          "readOnly": false,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_rail_search",
+          "description": "Search synthetic Rail Europe ERA point-to-point train offers.",
+          "readOnly": true,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_rail_book_or_manage",
+          "description": "Create, confirm, or cancel a synthetic Rail Europe train booking.",
+          "readOnly": false,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_car_search",
+          "description": "Search synthetic Avis Budget v2 car rental rates and ACRISS vehicle classes.",
+          "readOnly": true,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_car_book_or_manage",
+          "description": "Create, inspect, or cancel a synthetic Avis Budget car reservation.",
+          "readOnly": false,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_pms_offers",
+          "description": "Query synthetic Apaleo PMS room offers and rates.",
+          "readOnly": true,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_pms_booking_and_folio",
+          "description": "Create synthetic Apaleo PMS bookings, folios, and charges in the sandbox session.",
+          "readOnly": false,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_vcc_issue",
+          "description": "Issue a synthetic Airwallex single-use virtual card in the sandbox session (fake card numbers only).",
+          "readOnly": false,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_vcc_charge_or_manage",
+          "description": "Simulate synthetic authorization, capture, or closure on a sandbox virtual card.",
+          "readOnly": false,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        },
+        {
+          "name": "sandbox_raw_request",
+          "description": "Send a synthetic REST request to any of the 13 mock.travelkit.dev providers (including Amadeus Self-Service, OCTO, RateHawk, and Airalo).",
+          "readOnly": false,
+          "inputSchema": null,
+          "source": "https://github.com/travelkitdev/mcp"
+        }
+      ],
+      "install": [
+        {
+          "client": "claude-code",
+          "method": "command",
+          "snippet": "claude mcp add --transport http travelkit-sandbox https://mcp.travelkit.dev/sandbox",
+          "source": "https://github.com/travelkitdev/mcp",
+          "verifiedAt": "2026-12-26"
+        },
+        {
+          "client": "cursor",
+          "method": "config-json",
+          "snippet": "{\n  \"mcpServers\": {\n    \"travelkit-sandbox\": {\n      \"url\": \"https://mcp.travelkit.dev/sandbox\"\n    }\n  }\n}",
+          "source": "https://github.com/travelkitdev/mcp",
+          "verifiedAt": "2026-12-26"
+        },
+        {
+          "client": "generic",
+          "method": "url",
+          "snippet": "https://mcp.travelkit.dev/sandbox",
+          "source": "https://mcp.travelkit.dev/sandbox",
+          "verifiedAt": "2026-12-26"
+        }
+      ],
+      "capabilities": {
+        "search": true,
+        "booking": false,
+        "payments": false,
+        "affiliateLinks": false
+      },
+      "pricing": {
+        "model": "free",
+        "notes": "Free keyless synthetic sandbox hosted on Cloudflare Workers + Durable Objects (MIT license).",
+        "source": "https://github.com/travelkitdev/mcp"
+      },
+      "rateLimits": {
+        "notes": "120 requests/min per session on mock.travelkit.dev; self-host via @travelkit/mock-cli for unlimited local CI tests.",
+        "source": "https://github.com/travelkitdev/mock"
+      },
+      "security": {
+        "notes": "Stateful synthetic sandbox only: mutating tools write exclusively to ephemeral per-session Durable Object mock state and never execute real bookings, payments, or third-party API calls.",
+        "scopes": null
+      },
+      "dataSource": "static-dataset",
       "alternatives": []
     },
     {
@@ -70937,7 +71212,9 @@
         "programUrl": null,
         "source": null
       },
-      "mcpIds": [],
+      "mcpIds": [
+        "mcp:expedia-group-travel-recommendations-mcp"
+      ],
       "openApiSpecUrl": "https://developers.expediagroup.com/rapid/resources/reference/open-api",
       "integrationSpecs": {
         "protocol": "REST",
@@ -82127,8 +82404,14 @@
       "providerId": "provider:rome2rio",
       "sources": [
         {
+          "url": "https://www.rome2rio.com/",
+          "label": "Rome2rio official website (API access via commercial partnerships)",
+          "kind": "official-docs",
+          "accessedAt": "2026-12-26"
+        },
+        {
           "url": "https://www.rome2rio.com/documentation/",
-          "label": "Rome2rio Multimodal Search API official documentation",
+          "label": "Rome2rio Multimodal Search API legacy documentation (partner-gated / Cloudflare)",
           "kind": "official-docs",
           "accessedAt": "2026-12-12"
         }
@@ -82148,11 +82431,13 @@
             "date": "2026-12-12"
           }
         ],
-        "notes": "Verified against https://www.rome2rio.com/documentation/; legacy free.rome2rio.com subdomain is decommissioned and API access is partner-licensed via Rome2rio Partnerships."
+        "notes": "Verified against Rome2rio documentation on 2026-12-12; as of Dec 2026 legacy public /documentation/ and /partners/ paths are partner-gated behind Cloudflare/Omio Group commercial licensing, and legacy free.rome2rio.com is decommissioned."
       },
       "createdAt": "2026-12-12",
-      "updatedAt": "2026-12-22",
-      "relatedIds": [],
+      "updatedAt": "2026-12-26",
+      "relatedIds": [
+        "mcp:rome2rio-mcp"
+      ],
       "faq": [
         {
           "question": "How do developers get access to Rome2rio Multimodal Search API and authenticate requests?",
@@ -82211,7 +82496,9 @@
         "programUrl": null,
         "source": null
       },
-      "mcpIds": [],
+      "mcpIds": [
+        "mcp:rome2rio-mcp"
+      ],
       "openApiSpecUrl": null,
       "integrationSpecs": {
         "protocol": "REST",
@@ -85727,7 +86014,9 @@
         "programUrl": null,
         "source": null
       },
-      "mcpIds": [],
+      "mcpIds": [
+        "mcp:ticketmaster-mcp"
+      ],
       "openApiSpecUrl": null,
       "integrationSpecs": {
         "protocol": "REST",
@@ -88921,7 +89210,9 @@
         "programUrl": "https://partnerresources.viator.com/travel-commerce/affiliate/",
         "source": "https://partnerresources.viator.com/travel-commerce/affiliate/"
       },
-      "mcpIds": [],
+      "mcpIds": [
+        "mcp:viator-mcp"
+      ],
       "openApiSpecUrl": null,
       "integrationSpecs": {
         "protocol": "REST",
@@ -90623,7 +90914,9 @@
         "programUrl": null,
         "source": null
       },
-      "mcpIds": [],
+      "mcpIds": [
+        "mcp:yelp-mcp"
+      ],
       "openApiSpecUrl": null,
       "integrationSpecs": {
         "protocol": "REST",
@@ -101270,6 +101563,7 @@
       "updatedAt": "2026-12-19",
       "relatedIds": [
         "mcp:travelkit-mcp",
+        "mcp:travelkit-sandbox-mcp",
         "mcp:travelkit-catalog-mcp",
         "mcp:travelkit-airports-mcp",
         "mcp:travelkit-codes-mcp",
@@ -104214,6 +104508,10 @@
     "mcp:travelkit-passenger-rights-mcp": {
       "page": "https://travelkit.dev/mcp/travelkit-passenger-rights-mcp",
       "json": "https://travelkit.dev/catalog/v1/mcp/travelkit-passenger-rights-mcp.json"
+    },
+    "mcp:travelkit-sandbox-mcp": {
+      "page": "https://travelkit.dev/mcp/travelkit-sandbox-mcp",
+      "json": "https://travelkit.dev/catalog/v1/mcp/travelkit-sandbox-mcp.json"
     },
     "mcp:travelkit-skills-mcp": {
       "page": "https://travelkit.dev/mcp/travelkit-skills-mcp",

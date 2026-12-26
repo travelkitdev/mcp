@@ -210,8 +210,9 @@ export const TOOLS = [
         filename: { type: "string" },
         dtstamp: { type: "string" },
         dtstampNote: { type: "string" },
+        warnings: { type: "array", items: { type: "string" } },
       },
-      required: ["ics", "eventCount", "byteLength", "filename", "dtstamp", "dtstampNote"],
+      required: ["ics", "eventCount", "byteLength", "filename", "dtstamp", "dtstampNote", "warnings"],
     },
     annotations: READ_ONLY,
   },
@@ -451,7 +452,7 @@ function runTool(name: string, rawArgs: unknown): JsonObject {
 }
 
 export function createMcpHandler(
-  info: ServerInfo = { name: "@travelkit/itinerary-mcp", version: "0.1.0" },
+  info: ServerInfo = { name: "@travelkit/itinerary-mcp", version: "0.2.0" },
 ) {
   const state = { legacy: null as string | null };
   const instructions =

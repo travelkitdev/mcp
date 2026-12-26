@@ -1,7 +1,7 @@
 {
   "name": "@travelkit/codes-mcp",
   "mcpName": "dev.travelkit/codes-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Offline, read-only travel MCP server for decoding 4-letter ACRISS/SIPP car rental codes and looking up IATA meal/SSR codes, hotel board types, cabin classes, GDS hotel chains, and major airlines.",
   "keywords": [
     "travel",

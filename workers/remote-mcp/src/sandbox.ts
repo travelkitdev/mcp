@@ -21,7 +21,7 @@ const SESSION_ID_RE = /^[a-zA-Z0-9._-]{1,64}$/;
 
 export const SANDBOX_SERVER_INFO = {
   name: "travelkit-sandbox-mcp",
-  version: "0.1.0",
+  version: "0.2.0",
 } as const;
 
 export const SANDBOX_CAPABILITIES = {
@@ -355,7 +355,7 @@ const PROVIDER_CATALOG: readonly ProviderCatalogItem[] = [
     tools: ["sandbox_raw_request"],
     workflow: [
       "1. sandbox_raw_request(provider='octo', method='GET', path='/products')",
-      "2. sandbox_raw_request(provider='octo', method='POST', path='/availability', body={productId:'prod_tk_bosphorus',optionId:'opt_standard',localDateStart:'2027-07-01'})",
+      "2. sandbox_raw_request(provider='octo', method='POST', path='/availability', body={productId:'prod_tk_bosphorus_cruise',optionId:'opt_standard',localDateStart:'2027-07-01'})",
       "3. sandbox_raw_request(provider='octo', method='POST', path='/bookings', body={...}) -> POST /bookings/{uuid}/confirm",
     ],
     default_headers: ["Octo-Capabilities: octo/pricing", "X-TravelKit-Auth-Mode: permissive"],
@@ -391,7 +391,7 @@ const PROVIDER_CATALOG: readonly ProviderCatalogItem[] = [
     tools: ["sandbox_raw_request"],
     workflow: [
       "1. sandbox_raw_request(provider='airalo', method='GET', path='/v2/packages', query={'filter[country]':'JP'})",
-      "2. sandbox_raw_request(provider='airalo', method='POST', path='/v2/orders', body={package_id:'japan-5gb-30days',quantity:1})",
+      "2. sandbox_raw_request(provider='airalo', method='POST', path='/v2/orders', body={package_id:'moshi-moshi-7days-1gb',quantity:1})",
       "3. sandbox_raw_request(provider='airalo', method='GET', path='/v2/sims/{iccid}/usage')",
     ],
     default_headers: ["X-TravelKit-Auth-Mode: permissive"],
@@ -4195,7 +4195,17 @@ export function createSandboxMcpHandler(options: SandboxTransportOptions = {}) {
         }),
       };
     }
-    if (method === "ping") return { response: ok(id, {}) };
+    if (method === "ping") {
+      if (requested === MODERN_VERSION) {
+        return {
+          response: ok(id, {
+            resultType: "complete",
+            _meta: { [META_SERVER_INFO]: SANDBOX_SERVER_INFO },
+          }),
+        };
+      }
+      return { response: ok(id, {}) };
+    }
 
     let modern: boolean;
     if (requested !== null) {

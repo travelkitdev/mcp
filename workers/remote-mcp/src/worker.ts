@@ -90,6 +90,9 @@ export interface McpWorkerEnv {
   MOCK_API?: ServiceBindingFetcher;
   MOCK_API_BASE_URL?: string;
   MCP_ANALYTICS?: AnalyticsEngineDataset;
+  BUILD_SHA?: string;
+  BUILD_TIMESTAMP?: string;
+  CF_VERSION_METADATA?: { id?: string; timestamp?: string };
 }
 
 const MODERN_VERSION = "2026-07-28";
@@ -98,7 +101,7 @@ const SUPPORTED_VERSIONS = [MODERN_VERSION, ...LEGACY_VERSIONS] as const;
 const META_VERSION = "io.modelcontextprotocol/protocolVersion";
 const META_SERVER_INFO = "io.modelcontextprotocol/serverInfo";
 
-const UNIFIED_SERVER_INFO = { name: "travelkit-mcp", version: "0.1.0" } as const;
+const UNIFIED_SERVER_INFO = { name: "travelkit-mcp", version: "0.2.0" } as const;
 const UNIFIED_CAPABILITIES = {
   tools: { listChanged: false },
   resources: { subscribe: false, listChanged: false },
@@ -280,7 +283,15 @@ function createUnifiedMcpHandler(): JsonRpcHandler {
         instructions: UNIFIED_INSTRUCTIONS,
       });
     }
-    if (method === "ping") return ok(id, {});
+    if (method === "ping") {
+      if (requested === MODERN_VERSION) {
+        return ok(id, {
+          resultType: "complete",
+          _meta: { [META_SERVER_INFO]: UNIFIED_SERVER_INFO },
+        });
+      }
+      return ok(id, {});
+    }
 
     let modern: boolean;
     if (requested !== null) {
@@ -640,11 +651,16 @@ function dispatchOne(
   return handle(rawMessage);
 }
 
-function healthPayload(origin: string) {
+function healthPayload(origin: string, env: McpWorkerEnv = {}) {
+  const snap = catalogSnapshot as unknown as CatalogSnapshot;
   return {
     name: "TravelKit Remote MCP",
     status: "ok",
     version: UNIFIED_SERVER_INFO.version,
+    buildSha: (env.BUILD_SHA ?? env.CF_VERSION_METADATA?.id ?? "dev").trim(),
+    buildTimestamp: (env.BUILD_TIMESTAMP ?? env.CF_VERSION_METADATA?.timestamp ?? "").trim() || null,
+    catalogSnapshotDate: snap.snapshotDate ?? null,
+    catalogRecordCount: Array.isArray(snap.records) ? snap.records.length : null,
     transport: "streamable-http",
     unifiedEndpoint: `${origin}${UNIFIED_ROUTE.path}`,
     serverCount: SERVER_ROUTES.length,
@@ -656,11 +672,16 @@ function healthPayload(origin: string) {
   };
 }
 
-function discoveryIndex(origin: string) {
+function discoveryIndex(origin: string, env: McpWorkerEnv = {}) {
+  const snap = catalogSnapshot as unknown as CatalogSnapshot;
   return {
     name: "TravelKit Remote MCP",
     status: "ok",
     version: UNIFIED_SERVER_INFO.version,
+    buildSha: (env.BUILD_SHA ?? env.CF_VERSION_METADATA?.id ?? "dev").trim(),
+    buildTimestamp: (env.BUILD_TIMESTAMP ?? env.CF_VERSION_METADATA?.timestamp ?? "").trim() || null,
+    catalogSnapshotDate: snap.snapshotDate ?? null,
+    catalogRecordCount: Array.isArray(snap.records) ? snap.records.length : null,
     transport: "streamable-http",
     protocolVersions: [...SUPPORTED_VERSIONS],
     auth: "none",
@@ -1591,10 +1612,10 @@ async function handleRequestInner(
       );
     }
     if (pathname === "/health") {
-      return finalize(jsonResponse(healthPayload(url.origin)));
+      return finalize(jsonResponse(healthPayload(url.origin, env)));
     }
     if (pathname === "/index.json") {
-      return finalize(jsonResponse(discoveryIndex(url.origin)));
+      return finalize(jsonResponse(discoveryIndex(url.origin, env)));
     }
     if (pathname === "/") {
       if (prefersHtml(request)) {
@@ -1616,7 +1637,7 @@ async function handleRequestInner(
         );
       }
       return finalize(
-        jsonResponse(discoveryIndex(url.origin), 200, { Vary: "Accept, User-Agent" }),
+        jsonResponse(discoveryIndex(url.origin, env), 200, { Vary: "Accept, User-Agent" }),
       );
     }
     if (pathname === SANDBOX_PATH) {
@@ -1833,6 +1854,7 @@ async function handleRequestInner(
   }
 
   if (isObject(body) && "id" in body && !isValidJsonRpcId(body.id)) {
+    const ver = resolveNegotiatedVersion(body, headerVersion);
     analytics.outcome = "rpc_error";
     return jsonResponse(
       {
@@ -1843,8 +1865,8 @@ async function handleRequestInner(
           message: 'Invalid Request: "id" must be a string, number, or null',
         },
       },
-      200,
-      { "MCP-Protocol-Version": resolveNegotiatedVersion(body, headerVersion) },
+      ver === MODERN_VERSION ? 400 : 200,
+      { "MCP-Protocol-Version": ver },
     );
   }
 
@@ -1874,6 +1896,61 @@ async function handleRequestInner(
 
   const negotiatedVersion = resolveNegotiatedVersion(body, headerVersion);
 
+  // MCP 2026-07-28 routing header consistency checks (Mcp-Method / Mcp-Name -> -32020 HeaderMismatch)
+  const mcpMethodHeader = request.headers.get("Mcp-Method")?.trim() || null;
+  if (mcpMethodHeader && isObject(body) && typeof body.method === "string" && mcpMethodHeader !== body.method) {
+    const reqId = "id" in body && isValidJsonRpcId(body.id) ? body.id : null;
+    analytics.outcome = "rpc_error";
+    return jsonResponse(
+      {
+        jsonrpc: "2.0",
+        id: reqId,
+        error: {
+          code: -32020,
+          message: `Header mismatch: Mcp-Method "${mcpMethodHeader}" does not match JSON-RPC method "${body.method}"`,
+        },
+      },
+      400,
+      { "MCP-Protocol-Version": negotiatedVersion },
+    );
+  }
+  const mcpNameHeader = request.headers.get("Mcp-Name")?.trim() || null;
+  if (
+    mcpNameHeader &&
+    isObject(body) &&
+    isObject(body.params) &&
+    typeof body.params.name === "string" &&
+    mcpNameHeader !== body.params.name
+  ) {
+    const reqId = "id" in body && isValidJsonRpcId(body.id) ? body.id : null;
+    analytics.outcome = "rpc_error";
+    return jsonResponse(
+      {
+        jsonrpc: "2.0",
+        id: reqId,
+        error: {
+          code: -32020,
+          message: `Header mismatch: Mcp-Name "${mcpNameHeader}" does not match params.name "${body.params.name}"`,
+        },
+      },
+      400,
+      { "MCP-Protocol-Version": negotiatedVersion },
+    );
+  }
+
+  // Under MCP 2026-07-28, map transport/routing JSON-RPC errors to spec-mandated HTTP status codes:
+  // -32601 (Method not found) -> 404 Not Found; -32600 / -32022 / -32020 -> 400 Bad Request.
+  const resolveRpcHttpStatus = (rpcRes: unknown): number => {
+    if (!isObject(rpcRes) || !isObject(rpcRes.error)) return 200;
+    const code = rpcRes.error.code;
+    if (code === -32022 || code === -32020) return 400;
+    if (negotiatedVersion === MODERN_VERSION) {
+      if (code === -32601) return 404;
+      if (code === -32600) return 400;
+    }
+    return 200;
+  };
+
   if (isSandboxRoute) {
     const incomingSessionId =
       request.headers.get("X-TravelKit-Session") ?? request.headers.get("Mcp-Session-Id");
@@ -1894,7 +1971,7 @@ async function handleRequestInner(
       });
     }
     analytics.outcome = classifyRpcOutcome(response);
-    return jsonResponse(response, 200, {
+    return jsonResponse(response, resolveRpcHttpStatus(response), {
       "MCP-Protocol-Version": negotiatedVersion,
       ...(sessionId ? { "Mcp-Session-Id": sessionId } : {}),
     });
@@ -1909,7 +1986,9 @@ async function handleRequestInner(
     });
   }
   analytics.outcome = classifyRpcOutcome(response);
-  return jsonResponse(response, 200, { "MCP-Protocol-Version": negotiatedVersion });
+  return jsonResponse(response, resolveRpcHttpStatus(response), {
+    "MCP-Protocol-Version": negotiatedVersion,
+  });
 }
 
 export async function handleRequest(request: Request, env: McpWorkerEnv = {}): Promise<Response> {

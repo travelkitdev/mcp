@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: sync-catalog-snapshot
+  group: deploy-remote-mcp-production
   cancel-in-progress: false
 
 jobs:
@@ -35,15 +35,15 @@ jobs:
       - name: Fetch live catalog snapshot from travelkit.dev
         run: node scripts/sync-catalog-data.mjs --remote
 
-      - name: Check for catalog changes
+      - name: Check for catalog or skills snapshot changes
         id: diff
         run: |
-          if git diff --quiet servers/catalog/data/catalog.json; then
+          if git diff --quiet servers/catalog/data/catalog.json servers/skills/src/data.generated.ts; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Catalog snapshot is already up to date."
+            echo "Catalog & skills snapshots are already up to date."
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            git diff --stat servers/catalog/data/catalog.json
+            git diff --stat servers/catalog/data/catalog.json servers/skills/src/data.generated.ts
           fi
 
       - name: Build, typecheck, and test with updated snapshot
@@ -57,7 +57,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
-            pnpm run deploy:worker
+            pnpm exec wrangler deploy --config workers/remote-mcp/wrangler.jsonc \
+              --var "BUILD_SHA:${GITHUB_SHA}" \
+              --var "BUILD_TIMESTAMP:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           else
             echo "::error::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID not configured — aborting before commit so next run retries deploy."
             exit 1
