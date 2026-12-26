@@ -35,6 +35,16 @@ export const EU261_COUNTRIES: ReadonlySet<string> = new Set<string>([
 export interface Eu261DistanceBandOptions {
   readonly fromCountry?: string;
   readonly toCountry?: string;
+  readonly fromEuAcquisSuspended?: boolean;
+  readonly toEuAcquisSuspended?: boolean;
+}
+
+/**
+ * Returns true if an airport qualifies as an EU/EEA/Switzerland territorial airport for EC 261/2004.
+ * Explicitly excludes airports where the EU acquis is suspended (e.g. ECN under Protocol No. 10).
+ */
+export function isEu261TerritorialAirport(airport: Airport): boolean {
+  return EU261_COUNTRIES.has(airport.country) && !airport.euAcquisSuspended;
 }
 
 export interface AirportLookupResult {
@@ -55,6 +65,7 @@ export interface AirportDistanceResult {
   readonly estimatedFlightMinutes: number;
   readonly estimatedFlightDuration: string;
   readonly eu261Band: Eu261DistanceBand;
+  readonly note?: string;
 }
 
 export interface NearbyAirport extends Airport {
@@ -108,7 +119,14 @@ export function eu261DistanceBand(
   if (distanceKm <= 3500) return "1500-3500km";
   const from = options?.fromCountry?.trim().toUpperCase();
   const to = options?.toCountry?.trim().toUpperCase();
-  if (from && to && EU261_COUNTRIES.has(from) && EU261_COUNTRIES.has(to)) {
+  if (
+    from &&
+    to &&
+    EU261_COUNTRIES.has(from) &&
+    EU261_COUNTRIES.has(to) &&
+    !options?.fromEuAcquisSuspended &&
+    !options?.toEuAcquisSuspended
+  ) {
     return "intra-eu>1500km";
   }
   return ">3500km";
@@ -265,6 +283,12 @@ export function calculateAirportDistance(fromCode: string, toCode: string): Airp
   // Rough commercial jet block-time heuristic: ~840 km/h cruise + 30 min taxi/climb/descent.
   const estimatedFlightMinutes = rawKm === 0 ? 0 : Math.round((rawKm / 840) * 60 + 30);
 
+  const suspendedCodes = [from, to].filter((a) => a.euAcquisSuspended).map((a) => a.iata);
+  const note =
+    suspendedCodes.length > 0
+      ? `EU law (including Regulation (EC) No 261/2004) is suspended at ${suspendedCodes.join(", ")} under Protocol No. 10 to the 2003 Act of Accession; eu261Band reflects distance only and does not imply EU261 territorial coverage (flights between Türkiye and ECN are governed by SHY-YOLCU).`
+      : undefined;
+
   return {
     from,
     to,
@@ -273,7 +297,13 @@ export function calculateAirportDistance(fromCode: string, toCode: string): Airp
     distanceMiles,
     estimatedFlightMinutes,
     estimatedFlightDuration: formatDuration(estimatedFlightMinutes),
-    eu261Band: eu261DistanceBand(distanceKm, { fromCountry: from.country, toCountry: to.country }),
+    eu261Band: eu261DistanceBand(distanceKm, {
+      fromCountry: from.country,
+      toCountry: to.country,
+      fromEuAcquisSuspended: from.euAcquisSuspended,
+      toEuAcquisSuspended: to.euAcquisSuspended,
+    }),
+    ...(note ? { note } : {}),
   };
 }
 

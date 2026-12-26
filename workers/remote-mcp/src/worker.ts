@@ -101,7 +101,7 @@ const SUPPORTED_VERSIONS = [MODERN_VERSION, ...LEGACY_VERSIONS] as const;
 const META_VERSION = "io.modelcontextprotocol/protocolVersion";
 const META_SERVER_INFO = "io.modelcontextprotocol/serverInfo";
 
-const UNIFIED_SERVER_INFO = { name: "travelkit-mcp", version: "0.2.0" } as const;
+const UNIFIED_SERVER_INFO = { name: "travelkit-mcp", version: "0.2.1" } as const;
 const UNIFIED_CAPABILITIES = {
   tools: { listChanged: false },
   resources: { subscribe: false, listChanged: false },

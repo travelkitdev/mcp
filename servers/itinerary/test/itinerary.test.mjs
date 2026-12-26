@@ -653,3 +653,232 @@ test("itinerary_to_ics emits RFC 5545 floating local time (no Z) with warning wh
   assert.ok(!res.ics.includes("DTSTART:20260710T190000Z"), "Must NOT silently emit UTC Z for timezone-less local dinner");
   assert.ok(res.warnings.length > 0, "Expected explicit floating-time warning");
 });
+
+test("validateItinerary handles unknown airport IATA codes without borrowing origin timezone, assuming UTC, or emitting false negative_duration", () => {
+  // Known origin NRT (+09:00) -> Unknown destination ANC (-08:00), local arrival clock earlier than departure clock
+  const nrtToAnc = validateItinerary([
+    {
+      type: "flight",
+      title: "NRT to Anchorage",
+      originCode: "NRT",
+      destinationCode: "ANC",
+      startTime: "2026-07-10T17:00:00",
+      endTime: "2026-07-10T11:00:00",
+    },
+  ]);
+  assert.equal(nrtToAnc.valid, true, `Must not emit false negative_duration, got: ${JSON.stringify(nrtToAnc.issues)}`);
+  assert.equal(nrtToAnc.summary.errorCount, 0);
+  assert.ok(
+    nrtToAnc.issues.some((i) => i.code === "unknown_airport_timezone" && i.details?.airportCode === "ANC"),
+    "Expected explicit unknown_airport_timezone warning for ANC",
+  );
+  assert.equal(nrtToAnc.normalizedTimeline[0].startUtc, "2026-07-10T08:00:00.000Z");
+  assert.equal(nrtToAnc.normalizedTimeline[0].endUtc, null);
+  assert.equal(nrtToAnc.normalizedTimeline[0].durationMinutes, null);
+  assert.equal(nrtToAnc.normalizedTimeline[0].timezoneStatus, "unknown");
+  assert.equal(nrtToAnc.normalizedTimeline[0].endLocal, "2026-07-10T11:00:00");
+
+  // Unknown origin DPS -> Known destination NRT: must NOT parse DPS as UTC and trigger false negative_duration
+  const dpsToNrt = validateItinerary([
+    {
+      type: "flight",
+      title: "Bali to Tokyo",
+      originCode: "DPS",
+      destinationCode: "NRT",
+      startTime: "2026-07-10T01:00:00",
+      endTime: "2026-07-10T09:00:00",
+    },
+  ]);
+  assert.equal(dpsToNrt.valid, true);
+  assert.ok(
+    dpsToNrt.issues.some((i) => i.code === "unknown_airport_timezone" && i.details?.airportCode === "DPS"),
+  );
+  assert.equal(dpsToNrt.normalizedTimeline[0].startUtc, null);
+  assert.equal(dpsToNrt.normalizedTimeline[0].endUtc, "2026-07-10T00:00:00.000Z");
+  assert.equal(dpsToNrt.normalizedTimeline[0].durationMinutes, null);
+  assert.equal(dpsToNrt.normalizedTimeline[0].timezoneStatus, "unknown");
+
+  // Truly impossible negative duration (>26h backwards even across Earth's max TZ spread) is still an error
+  const impossibleUnknown = validateItinerary([
+    {
+      type: "flight",
+      originCode: "DPS",
+      destinationCode: "ANC",
+      startTime: "2026-07-12T10:00:00",
+      endTime: "2026-07-10T10:00:00",
+    },
+  ]);
+  assert.equal(impossibleUnknown.valid, false);
+  assert.ok(impossibleUnknown.issues.some((i) => i.code === "negative_duration"));
+});
+
+test("validateItinerary treats timezone-less hotels as floating local time instead of UTC (no false LA/Tokyo alignment warnings)", () => {
+  // Los Angeles trip: IST->LAX arrives 16:45-07:00 (23:45Z); hotel check-in 18:00 local (no timezone)
+  // Previously parsed as 18:00Z -> false hotel_checkin_before_arrival (5.8h before arrival)!
+  const laTrip = validateItinerary([
+    {
+      type: "flight",
+      title: "TK9 IST-LAX",
+      originCode: "IST",
+      destinationCode: "LAX",
+      startTime: "2026-07-10T13:00:00",
+      endTime: "2026-07-10T16:45:00",
+    },
+    {
+      type: "hotel",
+      title: "Beverly Hills Hotel",
+      location: "Los Angeles, CA",
+      startTime: "2026-07-10T18:00:00",
+      endTime: "2026-07-13T11:00:00",
+    },
+    {
+      type: "flight",
+      title: "TK10 LAX-IST",
+      originCode: "LAX",
+      destinationCode: "IST",
+      startTime: "2026-07-13T18:30:00",
+      endTime: "2026-07-14T17:30:00",
+    },
+  ]);
+  assert.equal(laTrip.valid, true);
+  assert.ok(!laTrip.issues.some((i) => i.code === "hotel_checkin_before_arrival"), "Must NOT misinterpret LA hotel 18:00 as 18:00Z");
+  assert.ok(!laTrip.issues.some((i) => i.code === "hotel_checkout_alignment"));
+  assert.ok(!laTrip.issues.some((i) => i.code === "missing_accommodation"), "Floating hotel still covers the overnight stay");
+  assert.ok(laTrip.issues.some((i) => i.code === "missing_timezone" && i.segmentIndices.includes(1)));
+  const laHotel = laTrip.normalizedTimeline.find((s) => s.type === "hotel");
+  assert.equal(laHotel?.startUtc, null);
+  assert.equal(laHotel?.endUtc, null);
+  assert.equal(laHotel?.durationMinutes, null);
+  assert.equal(laHotel?.timezoneStatus, "unknown");
+  assert.equal(laHotel?.startLocal, "2026-07-10T18:00:00");
+  assert.equal(laHotel?.endLocal, "2026-07-13T11:00:00");
+
+  // Tokyo trip: hotel check-out 11:00 local (no tz), flight departs 14:00+09:00 (05:00Z)
+  // Previously parsed as 11:00Z -> false hotel_checkout_alignment (6h after departure)!
+  const tokyoTrip = validateItinerary([
+    {
+      type: "flight",
+      originCode: "IST",
+      destinationCode: "NRT",
+      startTime: "2026-07-10T02:00:00+03:00",
+      endTime: "2026-07-10T19:20:00+09:00",
+    },
+    {
+      type: "hotel",
+      title: "Shinjuku Grand Hotel",
+      startTime: "2026-07-10T21:00:00",
+      endTime: "2026-07-13T11:00:00",
+    },
+    {
+      type: "flight",
+      originCode: "NRT",
+      destinationCode: "IST",
+      startTime: "2026-07-13T14:00:00+09:00",
+      endTime: "2026-07-13T20:30:00+03:00",
+    },
+  ]);
+  assert.equal(tokyoTrip.valid, true);
+  assert.ok(!tokyoTrip.issues.some((i) => i.code === "hotel_checkout_alignment"));
+  assert.ok(!tokyoTrip.issues.some((i) => i.code === "missing_accommodation"));
+  assert.ok(tokyoTrip.issues.some((i) => i.code === "missing_timezone" && i.segmentIndices.includes(1)));
+
+  // Date-only hotel must NOT be treated as 00:00:00Z (no false hotel_checkin_before_arrival),
+  // but reversed hotel dates still fail with negative_duration
+  const dateOnlyHotel = validateItinerary([
+    {
+      type: "flight",
+      originCode: "IST",
+      destinationCode: "NRT",
+      startTime: "2026-07-10T02:00:00+03:00",
+      endTime: "2026-07-10T19:20:00+09:00",
+    },
+    {
+      type: "hotel",
+      title: "Tokyo Date-Only Hotel",
+      startTime: "2026-07-10",
+      endTime: "2026-07-13",
+    },
+  ]);
+  assert.equal(dateOnlyHotel.valid, true);
+  assert.ok(!dateOnlyHotel.issues.some((i) => i.code === "hotel_checkin_before_arrival"));
+  assert.ok(dateOnlyHotel.issues.some((i) => i.code === "missing_timezone"));
+
+  const reversedHotel = validateItinerary([
+    {
+      type: "hotel",
+      title: "Reversed Stay",
+      startTime: "2026-07-13T15:00:00",
+      endTime: "2026-07-10T11:00:00",
+    },
+  ]);
+  assert.equal(reversedHotel.valid, false);
+  assert.ok(reversedHotel.issues.some((i) => i.code === "negative_duration"));
+
+  // Hotel with only endTimezone inherits it for startTime too (same property)
+  const endTzHotel = validateItinerary([
+    {
+      type: "hotel",
+      title: "Tokyo End-TZ Hotel",
+      startTime: "2026-07-10T15:00:00",
+      endTime: "2026-07-12T11:00:00",
+      endTimezone: "Asia/Tokyo",
+    },
+  ]);
+  assert.equal(endTzHotel.valid, true);
+  assert.equal(endTzHotel.summary.warningCount, 0);
+  assert.equal(endTzHotel.normalizedTimeline[0].startUtc, "2026-07-10T06:00:00.000Z");
+  assert.equal(endTzHotel.normalizedTimeline[0].endUtc, "2026-07-12T02:00:00.000Z");
+  assert.equal(endTzHotel.normalizedTimeline[0].timezoneStatus, "explicit");
+});
+
+test("itinerary_to_ics handles hotel floating local times and rejects mixed offset/floating timestamps", () => {
+  // Hotel without timezone or offset -> RFC 5545 floating local time (no Z) + warning
+  const floatingHotel = itineraryToIcs({
+    calendarName: "Tokyo Stay",
+    events: [
+      {
+        type: "hotel",
+        summary: "Shinjuku Grand Hotel",
+        startTime: "2026-07-10T15:00:00",
+        endTime: "2026-07-12T11:00:00",
+        location: "Tokyo, Japan",
+      },
+    ],
+  });
+  assert.ok(floatingHotel.ics.includes("DTSTART:20260710T150000\r\n"));
+  assert.ok(floatingHotel.ics.includes("DTEND:20260712T110000\r\n"));
+  assert.ok(!floatingHotel.ics.includes("DTSTART:20260710T150000Z"));
+  assert.equal(floatingHotel.warnings.length, 1);
+
+  // Mixing explicit offset with bare local timestamp without timezone must throw instead of silently emitting UTC Z
+  assert.throws(
+    () =>
+      itineraryToIcs({
+        events: [
+          {
+            type: "hotel",
+            summary: "Mixed Offset Hotel",
+            startTime: "2026-07-10T15:00:00+09:00",
+            endTime: "2026-07-12T11:00:00",
+          },
+        ],
+      }),
+    /mixes an explicit UTC offset with a bare local timestamp/i,
+  );
+
+  // Mixing date-only with date-time without allDay must throw instead of silently turning date into 00:00:00Z
+  assert.throws(
+    () =>
+      itineraryToIcs({
+        events: [
+          {
+            type: "hotel",
+            summary: "Mixed Date Hotel",
+            startTime: "2026-07-10",
+            endTime: "2026-07-12T11:00:00",
+          },
+        ],
+      }),
+    /mixes a date-only timestamp with a date-time timestamp/i,
+  );
+});

@@ -886,7 +886,7 @@ test("/sandbox MCP handshake (2026-07-28 + legacy initialize), 20 tools schema/a
   assert.equal(disc.result.resultType, "complete");
   assert.deepEqual(disc.result._meta["io.modelcontextprotocol/serverInfo"], {
     name: "travelkit-sandbox-mcp",
-    version: "0.2.0",
+    version: "0.2.1",
   });
 
   // 2. Legacy initialize (2025-11-25) + notification (202)

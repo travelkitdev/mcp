@@ -68,7 +68,7 @@ export const TOOLS = [
     name: "evaluate_eu261",
     title: "Evaluate EU261 / UK261 compensation eligibility",
     description:
-      "Deterministic eligibility and statutory cash compensation calculator for EU261 (EC 261/2004) and UK261 (SI 2019/278). Validates ISO 3166-1 alpha-2 country codes (including 'UK' -> 'GB' and 'EL' -> 'GR'). Returns structured eligibility, unconditionallyEligible/requiresVerification flags, statutory amount (€250/€400/€600 or £220/£350/£520 including 50% rerouting reductions), duty-of-care triggers, legal citation, and an informational non-legal-advice disclaimer.",
+      "Deterministic eligibility and statutory cash compensation calculator for EU261 (EC 261/2004) and UK261 (SI 2019/278). Validates ISO 3166-1 alpha-2 country codes (including 'UK' -> 'GB' and 'EL' -> 'GR') and supports optional originAirport/destinationAirport (IATA/ICAO) to enforce airport-level exclusions such as Ercan (ECN / LCEN) in Northern Cyprus under Protocol No. 10. Returns structured eligibility, unconditionallyEligible/requiresVerification flags, statutory amount (€250/€400/€600 or £220/£350/£520 including 50% rerouting reductions), duty-of-care triggers, legal citation, and an informational non-legal-advice disclaimer.",
     inputSchema: {
       type: "object",
       properties: {
@@ -83,6 +83,20 @@ export const TOOLS = [
           minLength: 2,
           maxLength: 2,
           description: "Destination ISO 3166-1 alpha-2 country code, e.g. 'FR', 'GB', 'US'",
+        },
+        originAirport: {
+          type: "string",
+          minLength: 3,
+          maxLength: 4,
+          description:
+            "Optional 3-letter IATA or 4-letter ICAO origin airport code (e.g. 'ECN', 'LCEN', 'LCA', 'IST'); recommended for Cyprus ('CY') flights to distinguish Northern Cyprus (ECN, EU261 suspended under Protocol No. 10) from Republic of Cyprus airports (LCA, PFO)",
+        },
+        destinationAirport: {
+          type: "string",
+          minLength: 3,
+          maxLength: 4,
+          description:
+            "Optional 3-letter IATA or 4-letter ICAO destination airport code (e.g. 'ECN', 'LCEN', 'LCA', 'FRA'); recommended for Cyprus ('CY') flights to distinguish Northern Cyprus (ECN, EU261 suspended under Protocol No. 10) from Republic of Cyprus airports (LCA, PFO)",
         },
         operatingCarrierRegion: {
           type: "string",
@@ -222,6 +236,18 @@ export const TOOLS = [
           minLength: 2,
           maxLength: 2,
           description: "Optional ISO 3166-1 alpha-2 destination country code (e.g. 'TR') to verify SHY-YOLCU Art. 2 territorial scope",
+        },
+        originAirport: {
+          type: "string",
+          minLength: 3,
+          maxLength: 4,
+          description: "Optional 3-letter IATA or 4-letter ICAO origin airport code (e.g. 'IST', 'ECN', 'LCEN')",
+        },
+        destinationAirport: {
+          type: "string",
+          minLength: 3,
+          maxLength: 4,
+          description: "Optional 3-letter IATA or 4-letter ICAO destination airport code (e.g. 'ECN', 'LCEN', 'FRA')",
         },
         operatingCarrierIsTurkish: {
           type: "boolean",
@@ -505,6 +531,8 @@ function runTool(name: string, rawArgs: unknown): JsonObject {
         return evaluateEu261({
           originCountry: args.originCountry as string,
           destinationCountry: args.destinationCountry as string,
+          originAirport: args.originAirport as string | undefined,
+          destinationAirport: args.destinationAirport as string | undefined,
           operatingCarrierRegion: args.operatingCarrierRegion as CarrierRegion,
           distanceKm: args.distanceKm as number,
           arrivalDelayMinutes: args.arrivalDelayMinutes as number,
@@ -524,6 +552,8 @@ function runTool(name: string, rawArgs: unknown): JsonObject {
           flightType: args.flightType as ShyFlightType,
           originCountry: args.originCountry as string | undefined,
           destinationCountry: args.destinationCountry as string | undefined,
+          originAirport: args.originAirport as string | undefined,
+          destinationAirport: args.destinationAirport as string | undefined,
           operatingCarrierIsTurkish: args.operatingCarrierIsTurkish as boolean | undefined,
           distanceKm: args.distanceKm as number,
           arrivalDelayMinutes: args.arrivalDelayMinutes as number,
@@ -545,7 +575,7 @@ function runTool(name: string, rawArgs: unknown): JsonObject {
 }
 
 export function createMcpHandler(
-  info: ServerInfo = { name: "@travelkit/passenger-rights-mcp", version: "0.2.0" },
+  info: ServerInfo = { name: "@travelkit/passenger-rights-mcp", version: "0.2.1" },
 ) {
   const state = { legacy: null as string | null };
   const instructions =

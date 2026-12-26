@@ -54,6 +54,8 @@ export const AIRPORT_REFS: Readonly<Record<string, AirportRef>> = {
   ERZ: { country: "TR", tz: "Europe/Istanbul" },
   VAN: { country: "TR", tz: "Europe/Istanbul" },
   ECN: { country: "CY", tz: "Asia/Nicosia" },
+  LCA: { country: "CY", tz: "Asia/Nicosia" },
+  PFO: { country: "CY", tz: "Asia/Nicosia" },
 
   // Germany / Benelux / Alpine / Iberia / Italy / Nordics / Central Europe
   FRA: { country: "DE", tz: "Europe/Berlin" },

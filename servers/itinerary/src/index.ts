@@ -34,14 +34,19 @@ export interface ValidationIssue {
   readonly details?: Readonly<Record<string, unknown>>;
 }
 
+export type TimezoneResolutionStatus = "explicit" | "inferred" | "unknown";
+
 export interface NormalizedSegment {
   readonly index: number;
   readonly id: string;
   readonly type: SegmentType;
   readonly title: string;
-  readonly startUtc: string;
-  readonly endUtc: string;
-  readonly durationMinutes: number;
+  readonly startUtc: string | null;
+  readonly endUtc: string | null;
+  readonly durationMinutes: number | null;
+  readonly timezoneStatus: TimezoneResolutionStatus;
+  readonly startLocal?: string;
+  readonly endLocal?: string;
 }
 
 export interface ValidateItineraryResult {
@@ -281,7 +286,15 @@ interface ParsedEntry {
   readonly segment: ItinerarySegment;
   readonly startMs: number;
   readonly endMs: number;
+  readonly startTzResolved: boolean;
+  readonly endTzResolved: boolean;
+  readonly startDateOnly: boolean;
+  readonly endDateOnly: boolean;
+  readonly timezoneStatus: TimezoneResolutionStatus;
 }
+
+const MAX_GLOBAL_TZ_SPREAD_MS = 26 * 3_600_000;
+const MAX_SINGLE_TZ_OFFSET_MS = 14 * 3_600_000;
 
 /**
  * Validate a multi-segment travel itinerary for timestamp/timezone validity, chronology,
@@ -295,13 +308,16 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
   for (let i = 0; i < segments.length; i++) {
     const seg = segments[i]!;
     const id = seg.id?.trim() || `seg-${i + 1}`;
+    const originCode = seg.originCode?.trim().toUpperCase() || undefined;
+    const destCode = seg.destinationCode?.trim().toUpperCase() || undefined;
     const title =
       seg.title?.trim() ||
-      (seg.originCode && seg.destinationCode
-        ? `${seg.type.toUpperCase()} ${seg.originCode.toUpperCase()}->${seg.destinationCode.toUpperCase()}`
+      (originCode && destCode
+        ? `${seg.type.toUpperCase()} ${originCode}->${destCode}`
         : `${seg.type} #${i + 1}`);
 
-    if (seg.startTimezone && !isValidIanaTimezone(seg.startTimezone)) {
+    const startTzValid = seg.startTimezone ? isValidIanaTimezone(seg.startTimezone) : true;
+    if (seg.startTimezone && !startTzValid) {
       issues.push({
         severity: "error",
         code: "invalid_timezone",
@@ -309,7 +325,8 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
         segmentIndices: [i],
       });
     }
-    if (seg.endTimezone && !isValidIanaTimezone(seg.endTimezone)) {
+    const endTzValid = seg.endTimezone ? isValidIanaTimezone(seg.endTimezone) : true;
+    if (seg.endTimezone && !endTzValid) {
       issues.push({
         severity: "error",
         code: "invalid_timezone",
@@ -318,62 +335,141 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
       });
     }
 
-    const originRefTz = seg.originCode
-      ? AIRPORT_REFS[seg.originCode.trim().toUpperCase()]?.tz
-      : undefined;
-    const destRefTz = seg.destinationCode
-      ? AIRPORT_REFS[seg.destinationCode.trim().toUpperCase()]?.tz
-      : undefined;
+    const originRefTz = originCode ? AIRPORT_REFS[originCode]?.tz : undefined;
+    const destRefTz = destCode ? AIRPORT_REFS[destCode]?.tz : undefined;
 
     const startHasOffset = hasExplicitTimezoneOffset(seg.startTime);
     const endHasOffset = hasExplicitTimezoneOffset(seg.endTime);
+    const startDateOnly = DATE_ONLY_RE.test(seg.startTime.trim());
+    const endDateOnly = DATE_ONLY_RE.test(seg.endTime.trim());
+    const isSameLocationSegment =
+      seg.type === "hotel" || seg.type === "activity" || !destCode || destCode === originCode;
 
-    let effectiveStartTz = seg.startTimezone;
-    if (!startHasOffset && !effectiveStartTz && hasTimeComponent(seg.startTime)) {
-      if (originRefTz) {
-        effectiveStartTz = originRefTz;
+    let effectiveStartTz: string | undefined;
+    let startTzStatus: TimezoneResolutionStatus = "unknown";
+    if (startHasOffset) {
+      startTzStatus = "explicit";
+    } else if (seg.startTimezone) {
+      effectiveStartTz = seg.startTimezone;
+      startTzStatus = "explicit";
+    } else if ((seg.type === "hotel" || seg.type === "activity") && seg.endTimezone && endTzValid) {
+      effectiveStartTz = seg.endTimezone;
+      startTzStatus = "explicit";
+    } else if (!startDateOnly && originRefTz) {
+      effectiveStartTz = originRefTz;
+      startTzStatus = "inferred";
+      issues.push({
+        severity: "warning",
+        code: "inferred_timezone",
+        message: `Segment "${title}" startTime "${seg.startTime}" had no offset/timezone; inferred "${originRefTz}" from originCode "${originCode!}". Pass explicit ISO offset or startTimezone for unambiguous parsing.`,
+        segmentIndices: [i],
+      });
+    } else if (!startDateOnly && (seg.type === "hotel" || seg.type === "activity") && destRefTz) {
+      effectiveStartTz = destRefTz;
+      startTzStatus = "inferred";
+      issues.push({
+        severity: "warning",
+        code: "inferred_timezone",
+        message: `Segment "${title}" startTime "${seg.startTime}" had no offset/timezone; inferred "${destRefTz}" from destinationCode "${destCode!}". Pass explicit ISO offset or startTimezone for unambiguous parsing.`,
+        segmentIndices: [i],
+      });
+    }
+
+    let effectiveEndTz: string | undefined;
+    let endTzStatus: TimezoneResolutionStatus = "unknown";
+    if (endHasOffset) {
+      endTzStatus = "explicit";
+    } else if (seg.endTimezone) {
+      effectiveEndTz = seg.endTimezone;
+      endTzStatus = "explicit";
+    } else if (!endDateOnly && destRefTz) {
+      effectiveEndTz = destRefTz;
+      endTzStatus = "inferred";
+      issues.push({
+        severity: "warning",
+        code: "inferred_timezone",
+        message: `Segment "${title}" endTime "${seg.endTime}" had no offset/timezone; inferred "${destRefTz}" from destinationCode "${destCode!}". Pass explicit ISO offset or endTimezone for unambiguous parsing.`,
+        segmentIndices: [i],
+      });
+    } else if (isSameLocationSegment && seg.startTimezone && startTzValid) {
+      effectiveEndTz = seg.startTimezone;
+      endTzStatus = "explicit";
+    } else if (!endDateOnly && isSameLocationSegment && originRefTz) {
+      effectiveEndTz = originRefTz;
+      endTzStatus = "inferred";
+    }
+
+    const startTzResolved = startTzStatus !== "unknown" && startTzValid;
+    const endTzResolved = endTzStatus !== "unknown" && endTzValid;
+    const timezoneStatus: TimezoneResolutionStatus =
+      !startTzResolved || !endTzResolved
+        ? "unknown"
+        : startTzStatus === "inferred" || endTzStatus === "inferred"
+          ? "inferred"
+          : "explicit";
+
+    let emittedStartUnknownAirport = false;
+    let emittedEndUnknownAirport = false;
+    if (!startTzResolved && originCode && !originRefTz) {
+      emittedStartUnknownAirport = true;
+      issues.push({
+        severity: "warning",
+        code: "unknown_airport_timezone",
+        message: `Segment "${title}" originCode "${originCode}" is not in the bundled airport timezone table and startTime "${seg.startTime}" has no UTC offset or startTimezone; treated as floating local time (UTC instant unknown) instead of assuming UTC. Provide an explicit ISO offset or IANA startTimezone.`,
+        segmentIndices: [i],
+        details: { airportCode: originCode, field: "startTime" },
+      });
+    }
+    if (!endTzResolved && destCode && !destRefTz) {
+      emittedEndUnknownAirport = true;
+      issues.push({
+        severity: "warning",
+        code: "unknown_airport_timezone",
+        message: `Segment "${title}" destinationCode "${destCode}" is not in the bundled airport timezone table and endTime "${seg.endTime}" has no UTC offset or endTimezone; treated as floating local time (UTC instant unknown) instead of borrowing origin timezone or assuming UTC. Provide an explicit ISO offset or IANA endTimezone.`,
+        segmentIndices: [i],
+        details: { airportCode: destCode, field: "endTime" },
+      });
+    }
+
+    const startNeedsGenericWarn = !startTzResolved && !emittedStartUnknownAirport && startTzValid;
+    const endNeedsGenericWarn = !endTzResolved && !emittedEndUnknownAirport && endTzValid;
+    if (startNeedsGenericWarn && endNeedsGenericWarn) {
+      if (startDateOnly && endDateOnly) {
         issues.push({
           severity: "warning",
-          code: "inferred_timezone",
-          message: `Segment "${title}" startTime "${seg.startTime}" had no offset/timezone; inferred "${originRefTz}" from originCode "${seg.originCode!.toUpperCase()}". Pass explicit ISO offset or startTimezone for unambiguous parsing.`,
+          code: "missing_timezone",
+          message: `Segment "${title}" (${seg.type}) uses date-only startTime/endTime without local clock times or IANA timezone; treated as floating property-local calendar dates instead of 00:00:00Z. Exact cross-timezone alignment checks were skipped — provide times with an explicit offset or IANA timezone.`,
           segmentIndices: [i],
         });
       } else {
         issues.push({
           severity: "warning",
           code: "missing_timezone",
-          message: `Segment "${title}" startTime "${seg.startTime}" has no timezone offset or startTimezone and was interpreted as UTC. Provide an offset (e.g. +03:00) or IANA startTimezone.`,
+          message: `Segment "${title}" (${seg.type}) has bare local startTime/endTime without a UTC offset or IANA timezone (startTimezone/endTimezone); treated as floating local time instead of assuming UTC. Cross-timezone overlap and alignment checks against timed segments were skipped — provide an explicit offset (e.g. +03:00) or IANA timezone.`,
           segmentIndices: [i],
         });
       }
-    }
-
-    let effectiveEndTz = seg.endTimezone;
-    if (!endHasOffset && !effectiveEndTz && hasTimeComponent(seg.endTime)) {
-      if (destRefTz) {
-        effectiveEndTz = destRefTz;
-        issues.push({
-          severity: "warning",
-          code: "inferred_timezone",
-          message: `Segment "${title}" endTime "${seg.endTime}" had no offset/timezone; inferred "${destRefTz}" from destinationCode "${seg.destinationCode!.toUpperCase()}". Pass explicit ISO offset or endTimezone for unambiguous parsing.`,
-          segmentIndices: [i],
-        });
-      } else if (seg.startTimezone) {
-        effectiveEndTz = seg.startTimezone;
-      } else if (originRefTz && !seg.destinationCode) {
-        effectiveEndTz = originRefTz;
-      } else {
+    } else {
+      if (startNeedsGenericWarn) {
         issues.push({
           severity: "warning",
           code: "missing_timezone",
-          message: `Segment "${title}" endTime "${seg.endTime}" has no timezone offset or endTimezone and was interpreted as UTC. Provide an offset (e.g. +03:00) or IANA endTimezone.`,
+          message: `Segment "${title}" startTime "${seg.startTime}" has no timezone offset or startTimezone; treated as floating local time (UTC instant unknown) instead of assuming UTC. Provide an explicit offset or IANA startTimezone.`,
+          segmentIndices: [i],
+        });
+      }
+      if (endNeedsGenericWarn) {
+        issues.push({
+          severity: "warning",
+          code: "missing_timezone",
+          message: `Segment "${title}" endTime "${seg.endTime}" has no timezone offset or endTimezone; treated as floating local time (UTC instant unknown) instead of assuming UTC. Provide an explicit offset or IANA endTimezone.`,
           segmentIndices: [i],
         });
       }
     }
 
     const startMs = parseIsoToUtcMs(seg.startTime, effectiveStartTz);
-    const endMs = parseIsoToUtcMs(seg.endTime, effectiveEndTz ?? effectiveStartTz);
+    const endMs = parseIsoToUtcMs(seg.endTime, effectiveEndTz);
 
     if (!Number.isFinite(startMs)) {
       issues.push({
@@ -394,22 +490,47 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
       continue;
     }
 
-    if (endMs <= startMs) {
+    const canCheckExactDuration = startTzResolved && endTzResolved;
+    const canCheckSameZoneWallDuration =
+      isSameLocationSegment && !startTzResolved && !endTzResolved;
+    if (canCheckExactDuration || canCheckSameZoneWallDuration) {
+      if (endMs <= startMs) {
+        issues.push({
+          severity: "error",
+          code: "negative_duration",
+          message: `Segment "${title}" ends at or before it starts (${seg.startTime} -> ${seg.endTime}).`,
+          segmentIndices: [i],
+        });
+      }
+    } else if (endMs < startMs - MAX_GLOBAL_TZ_SPREAD_MS) {
       issues.push({
         severity: "error",
         code: "negative_duration",
-        message: `Segment "${title}" ends at or before it starts (${seg.startTime} -> ${seg.endTime}).`,
+        message: `Segment "${title}" ends before it starts even allowing for the maximum global timezone offset spread (${seg.startTime} -> ${seg.endTime}).`,
         segmentIndices: [i],
       });
     }
 
-    parsed.push({ index: i, id, title, segment: seg, startMs, endMs });
+    parsed.push({
+      index: i,
+      id,
+      title,
+      segment: seg,
+      startMs,
+      endMs,
+      startTzResolved,
+      endTzResolved,
+      startDateOnly,
+      endDateOnly,
+      timezoneStatus,
+    });
   }
 
-  // 1. Chronological order check on input sequence
+  // 1. Chronological order check on input sequence (only when both segments have resolved UTC start instants)
   for (let i = 1; i < parsed.length; i++) {
     const prev = parsed[i - 1]!;
     const curr = parsed[i]!;
+    if (!prev.startTzResolved || !curr.startTzResolved) continue;
     if (curr.startMs < prev.startMs) {
       issues.push({
         severity: "warning",
@@ -420,14 +541,15 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
     }
   }
 
-  // Sort copy chronologically by UTC start instant for downstream checks
-  const sorted = [...parsed].sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs);
+  // Sort copy chronologically by UTC start instant (or wall-clock fallback for floating segments)
+  const sorted = [...parsed].sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs || a.index - b.index);
 
-  // 2. Impossible overlaps
-  for (let i = 0; i < sorted.length; i++) {
-    const a = sorted[i]!;
-    for (let j = i + 1; j < sorted.length; j++) {
-      const b = sorted[j]!;
+  // 2. Impossible overlaps (only between segments with resolved UTC start and end instants)
+  const resolvedForOverlap = sorted.filter((e) => e.startTzResolved && e.endTzResolved);
+  for (let i = 0; i < resolvedForOverlap.length; i++) {
+    const a = resolvedForOverlap[i]!;
+    for (let j = i + 1; j < resolvedForOverlap.length; j++) {
+      const b = resolvedForOverlap[j]!;
       if (b.startMs >= a.endMs) break; // sorted by startMs
 
       const overlapMinutes = Math.round((Math.min(a.endMs, b.endMs) - b.startMs) / 60_000);
@@ -472,6 +594,7 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
   for (let i = 1; i < transports.length; i++) {
     const prev = transports[i - 1]!;
     const next = transports[i]!;
+    if (!prev.endTzResolved || !next.startTzResolved) continue;
     const gapMinutes = Math.round((next.startMs - prev.endMs) / 60_000);
     if (gapMinutes < 0) continue; // already flagged as impossible_overlap
 
@@ -527,7 +650,7 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
           });
         } else if (!sameMetro && gapMinutes < 24 * 60) {
           // Check if there is a transfer segment bridging the two
-          const hasTransfer = sorted.some(
+          const hasTransfer = resolvedForOverlap.some(
             (e) =>
               e.segment.type === "transfer" &&
               e.startMs >= prev.endMs &&
@@ -556,16 +679,24 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
 
   // 4. Hotel check-in / check-out alignment against flights & trains
   const hotels = sorted.filter((e) => e.segment.type === "hotel");
+  const resolvedTransports = transports.filter((t) => t.startTzResolved && t.endTzResolved);
 
   // 4a. Check overnight gaps between arrival and next departure that lack hotel coverage
-  for (let i = 1; i < transports.length; i++) {
-    const arr = transports[i - 1]!;
-    const dep = transports[i]!;
+  for (let i = 1; i < resolvedTransports.length; i++) {
+    const arr = resolvedTransports[i - 1]!;
+    const dep = resolvedTransports[i]!;
     const stayHours = (dep.startMs - arr.endMs) / 3_600_000;
     if (stayHours >= 18) {
-      const hasHotel = hotels.some(
-        (h) => h.startMs < dep.startMs && h.endMs > arr.endMs,
-      );
+      const hasHotel = hotels.some((h) => {
+        if (h.startTzResolved && h.endTzResolved) {
+          return h.startMs < dep.startMs && h.endMs > arr.endMs;
+        }
+        // Floating/date-only hotel: allow global timezone offset tolerance so a present hotel isn't flagged missing.
+        return (
+          h.startMs - MAX_SINGLE_TZ_OFFSET_MS < dep.startMs &&
+          h.endMs + MAX_SINGLE_TZ_OFFSET_MS > arr.endMs
+        );
+      });
       if (!hasHotel) {
         issues.push({
           severity: "warning",
@@ -579,12 +710,17 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
   }
 
   // 4b. Check hotel check-in/check-out alignment against arriving/departing transport
+  // Only run exact cross-segment alignment when BOTH the hotel and transport have resolved UTC instants
+  // (never compare a floating local hotel check-in/out time as UTC against a timezone-aware flight).
   for (const hotel of hotels) {
+    if (!hotel.startTzResolved || !hotel.endTzResolved) continue;
+    if (hotel.startDateOnly || hotel.endDateOnly) continue;
+
     // Detect if the arriving transport into this stay lands AFTER hotel check-in starts.
-    const priorArrival = [...transports]
+    const priorArrival = [...resolvedTransports]
       .reverse()
       .find((t) => t.endMs <= hotel.startMs && t.endMs >= hotel.startMs - 24 * 3_600_000);
-    const lateArrival = transports.find(
+    const lateArrival = resolvedTransports.find(
       (t) =>
         t.endMs > hotel.startMs &&
         t.endMs <= hotel.endMs &&
@@ -606,7 +742,7 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
     }
 
     // Find earliest transport departing after hotel check-in
-    const departure = transports.find(
+    const departure = resolvedTransports.find(
       (t) => t.startMs >= hotel.startMs && t.startMs <= hotel.endMs + 24 * 3_600_000,
     );
     if (departure) {
@@ -632,9 +768,13 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
     id: e.id,
     type: e.segment.type,
     title: e.title,
-    startUtc: new Date(e.startMs).toISOString(),
-    endUtc: new Date(e.endMs).toISOString(),
-    durationMinutes: Math.round((e.endMs - e.startMs) / 60_000),
+    startUtc: e.startTzResolved ? new Date(e.startMs).toISOString() : null,
+    endUtc: e.endTzResolved ? new Date(e.endMs).toISOString() : null,
+    durationMinutes:
+      e.startTzResolved && e.endTzResolved ? Math.round((e.endMs - e.startMs) / 60_000) : null,
+    timezoneStatus: e.timezoneStatus,
+    ...(!e.startTzResolved ? { startLocal: e.segment.startTime.trim() } : {}),
+    ...(!e.endTzResolved ? { endLocal: e.segment.endTime.trim() } : {}),
   }));
 
   return {
@@ -827,6 +967,15 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
     if (ev.timezone && !isValidIanaTimezone(ev.timezone)) {
       throw new Error(`Event #${idx + 1} ("${ev.summary}") has invalid IANA timezone "${ev.timezone}".`);
     }
+    const startTrim = ev.startTime.trim();
+    const endTrim = ev.endTime.trim();
+    const startIsDateOnly = DATE_ONLY_RE.test(startTrim);
+    const endIsDateOnly = DATE_ONLY_RE.test(endTrim);
+    if (!ev.allDay && startIsDateOnly !== endIsDateOnly) {
+      throw new Error(
+        `Event #${idx + 1} ("${ev.summary}") mixes a date-only timestamp with a date-time timestamp; use date-only on both for all-day events or include local times on both.`,
+      );
+    }
     const startMs = parseIsoToUtcMs(ev.startTime, ev.timezone);
     const endMs = parseIsoToUtcMs(ev.endTime, ev.timezone);
     if (!Number.isFinite(startMs)) {
@@ -834,6 +983,17 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
     }
     if (!Number.isFinite(endMs)) {
       throw new Error(`Event #${idx + 1} ("${ev.summary}") has invalid endTime "${ev.endTime}".`);
+    }
+    if (
+      !ev.allDay &&
+      !ev.timezone &&
+      hasTimeComponent(startTrim) &&
+      hasTimeComponent(endTrim) &&
+      hasExplicitTimezoneOffset(startTrim) !== hasExplicitTimezoneOffset(endTrim)
+    ) {
+      throw new Error(
+        `Event #${idx + 1} ("${ev.summary}") mixes an explicit UTC offset with a bare local timestamp without a timezone; specify UTC offsets on both timestamps, omit offsets on both for RFC 5545 floating local time, or provide an IANA timezone.`,
+      );
     }
     if (endMs < startMs) {
       throw new Error(`Event #${idx + 1} ("${ev.summary}") ends before it starts.`);

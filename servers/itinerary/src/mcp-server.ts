@@ -136,11 +136,23 @@ export const TOOLS = [
               id: { type: "string" },
               type: { type: "string", enum: [...SEGMENT_TYPES] },
               title: { type: "string" },
-              startUtc: { type: "string" },
-              endUtc: { type: "string" },
-              durationMinutes: { type: "integer" },
+              startUtc: { type: ["string", "null"] },
+              endUtc: { type: ["string", "null"] },
+              durationMinutes: { type: ["integer", "null"] },
+              timezoneStatus: { type: "string", enum: ["explicit", "inferred", "unknown"] },
+              startLocal: { type: "string" },
+              endLocal: { type: "string" },
             },
-            required: ["index", "id", "type", "title", "startUtc", "endUtc", "durationMinutes"],
+            required: [
+              "index",
+              "id",
+              "type",
+              "title",
+              "startUtc",
+              "endUtc",
+              "durationMinutes",
+              "timezoneStatus",
+            ],
           },
         },
       },
@@ -452,7 +464,7 @@ function runTool(name: string, rawArgs: unknown): JsonObject {
 }
 
 export function createMcpHandler(
-  info: ServerInfo = { name: "@travelkit/itinerary-mcp", version: "0.2.0" },
+  info: ServerInfo = { name: "@travelkit/itinerary-mcp", version: "0.2.1" },
 ) {
   const state = { legacy: null as string | null };
   const instructions =

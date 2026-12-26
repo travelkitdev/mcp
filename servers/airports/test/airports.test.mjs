@@ -377,3 +377,35 @@ test("MCP handler exposes outputSchema on all tools and rejects invalid JSON-RPC
     assert.match(res.error.message, /"id"/);
   }
 });
+
+test("Ercan (ECN) is flagged euAcquisSuspended under Protocol No. 10 and excluded from intra-EU261 bands (unlike LCA/PFO)", () => {
+  const ecn = resolveAirport("ECN");
+  const lca = resolveAirport("LCA");
+  const pfo = resolveAirport("PFO");
+  assert.ok(ecn);
+  assert.ok(lca);
+  assert.ok(pfo);
+  assert.equal(ecn.euAcquisSuspended, true);
+  assert.match(ecn.note ?? "", /Protocol No\. 10/i);
+  assert.match(ecn.note ?? "", /SHY-YOLCU/);
+  assert.equal(lca.euAcquisSuspended, undefined);
+  assert.equal(pfo.euAcquisSuspended, undefined);
+
+  // IST -> ECN distance includes explicit Protocol No. 10 scope warning note
+  const istEcn = calculateAirportDistance("IST", "ECN");
+  assert.ok(istEcn.distanceKm > 750 && istEcn.distanceKm < 850);
+  assert.equal(istEcn.eu261Band, "<=1500km");
+  assert.match(istEcn.note ?? "", /Protocol No\. 10/i);
+  assert.match(istEcn.note ?? "", /SHY-YOLCU/);
+
+  // Long-haul ECN -> RUN (>3,500 km) must NOT be classified as intra-eu>1500km (unlike LCA -> RUN)
+  const ecnRun = calculateAirportDistance("ECN", "RUN");
+  assert.ok(ecnRun.distanceKm > 3500);
+  assert.equal(ecnRun.eu261Band, ">3500km");
+  assert.match(ecnRun.note ?? "", /Protocol No\. 10/i);
+
+  const lcaRun = calculateAirportDistance("LCA", "RUN");
+  assert.ok(lcaRun.distanceKm > 3500);
+  assert.equal(lcaRun.eu261Band, "intra-eu>1500km");
+  assert.equal(lcaRun.note, undefined);
+});

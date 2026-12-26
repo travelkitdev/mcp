@@ -6,6 +6,7 @@
 import {
   DISCLAIMER,
   EU261_COUNTRIES,
+  EU261_SUSPENDED_AIRPORTS,
   ISO_3166_ALPHA2_COUNTRIES,
   REGIME_COMPARISONS,
   REGIME_IDS,
@@ -25,6 +26,10 @@ export type EligibilityStatus = "eligible" | "conditional" | "ineligible" | "unk
 export interface Eu261Input {
   readonly originCountry: string;
   readonly destinationCountry: string;
+  /** Optional 3-letter IATA or 4-letter ICAO origin airport code (e.g. 'ECN', 'LCEN', 'LCA', 'IST') used to enforce airport-level EU261 territorial exclusions such as Northern Cyprus / Ercan under Protocol No. 10. */
+  readonly originAirport?: string;
+  /** Optional 3-letter IATA or 4-letter ICAO destination airport code (e.g. 'ECN', 'LCEN', 'LCA', 'FRA') used to enforce airport-level EU261 territorial exclusions such as Northern Cyprus / Ercan under Protocol No. 10. */
+  readonly destinationAirport?: string;
   readonly operatingCarrierRegion: CarrierRegion;
   readonly distanceKm: number;
   readonly arrivalDelayMinutes: number;
@@ -78,6 +83,10 @@ export interface ShyYolcuInput {
   readonly originCountry?: string;
   /** Optional ISO 3166-1 alpha-2 destination country (e.g. 'TR') used to verify SHY-YOLCU Art. 2 scope. */
   readonly destinationCountry?: string;
+  /** Optional 3-letter IATA or 4-letter ICAO origin airport code (e.g. 'IST', 'ECN', 'LCEN'). */
+  readonly originAirport?: string;
+  /** Optional 3-letter IATA or 4-letter ICAO destination airport code (e.g. 'ECN', 'LCEN', 'FRA'). */
+  readonly destinationAirport?: string;
   /** Optional flag indicating whether the operating carrier is licensed in Türkiye (required for inbound international flights to Türkiye). */
   readonly operatingCarrierIsTurkish?: boolean;
   readonly distanceKm: number;
@@ -126,11 +135,27 @@ function normalizeCountry(code: string, fieldName: string): string {
   const c = code.trim().toUpperCase();
   const mapped = c === "UK" ? "GB" : c === "EL" ? "GR" : c;
   if (!ISO_3166_ALPHA2_COUNTRIES.has(mapped)) {
+    if (EU261_SUSPENDED_AIRPORTS.has(c)) {
+      throw new Error(
+        `Invalid ${fieldName} "${code}": "${c}" is an airport code (Ercan, Northern Cyprus), not an ISO 3166-1 alpha-2 country code. Pass "${fieldName}: 'CY'" together with ${fieldName === "originCountry" ? "originAirport" : "destinationAirport"}: '${c}' (note: EU261 is suspended at ECN/LCEN under Protocol No. 10; flights between Türkiye and ECN are governed by SHY-YOLCU).`,
+      );
+    }
     throw new Error(
       `Invalid ${fieldName} "${code}": must be a valid ISO 3166-1 alpha-2 country code (e.g. 'DE', 'FR', 'GB', 'GR', 'TR', 'US'; aliases 'UK' and 'EL' are also accepted).`,
     );
   }
   return mapped;
+}
+
+function normalizeAirportCode(code: string | undefined, fieldName: string): string | undefined {
+  if (code === undefined) return undefined;
+  const normalized = code.trim().toUpperCase();
+  if (!/^[A-Z]{3,4}$/.test(normalized)) {
+    throw new Error(
+      `Invalid ${fieldName} "${code}": must be a 3-letter IATA or 4-letter ICAO airport code (e.g. 'ECN', 'LCEN', 'LCA', 'IST').`,
+    );
+  }
+  return normalized;
 }
 
 function buildVerificationFlags(
@@ -171,13 +196,21 @@ function buildVerificationFlags(
 export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
   const origin = normalizeCountry(input.originCountry, "originCountry");
   const destination = normalizeCountry(input.destinationCountry, "destinationCountry");
+  const originAirport = normalizeAirportCode(input.originAirport, "originAirport");
+  const destinationAirport = normalizeAirportCode(input.destinationAirport, "destinationAirport");
   const carrier = input.operatingCarrierRegion;
   const extraordinary = input.extraordinaryCircumstances ?? false;
   const reroutedExplicit = input.rerouted;
   const rerouted = reroutedExplicit ?? false;
 
-  const originEu = EU261_COUNTRIES.has(origin);
-  const destEu = EU261_COUNTRIES.has(destination);
+  const originSuspended = originAirport ? EU261_SUSPENDED_AIRPORTS.has(originAirport) : false;
+  const destSuspended = destinationAirport
+    ? EU261_SUSPENDED_AIRPORTS.has(destinationAirport)
+    : false;
+  const anyProtocol10Suspended = originSuspended || destSuspended;
+
+  const originEu = EU261_COUNTRIES.has(origin) && !originSuspended;
+  const destEu = EU261_COUNTRIES.has(destination) && !destSuspended;
   const originUk = UK_COUNTRIES.has(origin);
   const destUk = UK_COUNTRIES.has(destination);
 
@@ -223,6 +256,11 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
         : 240;
 
   if (regime === "none") {
+    const originLabel = originAirport ? `${origin} (${originAirport})` : origin;
+    const destLabel = destinationAirport ? `${destination} (${destinationAirport})` : destination;
+    const protocol10Note = anyProtocol10Suspended
+      ? " Under Protocol No. 10 to the 2003 Act of Accession, EU law (including Regulation (EC) No 261/2004) is suspended in Northern Cyprus (Ercan / ECN); flights between Türkiye and ECN are governed by Türkiye's SHY-YOLCU regulation instead."
+      : "";
     return {
       regime: "none",
       alternativeRegime: null,
@@ -241,17 +279,20 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
       reductionApplied: false,
       reductionReason: null,
       distanceBand,
-      reason: `Flight from ${origin} to ${destination} on a ${carrier} carrier is outside the territorial scope of both EU261 and UK261.`,
+      reason: `Flight from ${originLabel} to ${destLabel} on a ${carrier} carrier is outside the territorial scope of both EU261 and UK261.${protocol10Note}`,
       dutyOfCare: {
         mealsAndRefreshments: false,
         communications: false,
         hotelIfOvernight: false,
         refundOrReroutingOption: false,
         thresholdMinutes: dutyThresholdMin,
-        notes: "Neither EU261 nor UK261 applies to this itinerary.",
+        notes: anyProtocol10Suspended
+          ? "Neither EU261 nor UK261 applies to this itinerary (EU law is suspended at Ercan / ECN under Protocol No. 10; evaluate Türkiye–ECN flights under SHY-YOLCU)."
+          : "Neither EU261 nor UK261 applies to this itinerary.",
       },
-      legalCitation:
-        "Regulation (EC) No 261/2004, Art. 3(1); UK261 (SI 2019/278), Art. 3(1)",
+      legalCitation: anyProtocol10Suspended
+        ? "Regulation (EC) No 261/2004, Art. 3(1) & Protocol No. 10 to the 2003 Act of Accession; UK261 (SI 2019/278), Art. 3(1)"
+        : "Regulation (EC) No 261/2004, Art. 3(1); UK261 (SI 2019/278), Art. 3(1)",
       disclaimer: DISCLAIMER,
     };
   }
@@ -322,6 +363,38 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
   const assumptions: string[] = [
     "Assumes a confirmed reservation, timely check-in (Art. 3(2)), publicly available fare (Art. 3(3)), and no prior third-country compensation/benefits under Art. 3(1)(b).",
   ];
+  if (anyProtocol10Suspended) {
+    assumptions.push(
+      "Northern Cyprus / Ercan (ECN / LCEN) is treated as a third-country airport because EU law (including EC 261/2004) is suspended there under Protocol No. 10 to the 2003 Act of Accession; coverage here arises solely from the other EU/UK endpoint and operating carrier.",
+    );
+  }
+  if (origin === "CY" && !originAirport) {
+    const originCyMatters =
+      !destEu && !destUk
+        ? true
+        : (destEu && carrier === "non-eu") ||
+          (destUk && carrier === "non-eu") ||
+          (destEu && input.distanceKm > 3500) ||
+          regime === "EU261";
+    if (originCyMatters) {
+      missingInputs.push("originAirport");
+      assumptions.push(
+        "originCountry 'CY' was supplied without originAirport: EU261 applies to Republic of Cyprus airports (LCA, PFO) but is suspended at Ercan (ECN / LCEN) in Northern Cyprus under Protocol No. 10 to the 2003 Act of Accession. Provide originAirport to confirm EU261 territorial scope.",
+      );
+    }
+  }
+  if (destination === "CY" && !destinationAirport) {
+    const destCyMatters =
+      (!originEu && !originUk) ||
+      (originUk && carrier === "eu") ||
+      (originEu && input.distanceKm > 3500);
+    if (destCyMatters) {
+      missingInputs.push("destinationAirport");
+      assumptions.push(
+        "destinationCountry 'CY' was supplied without destinationAirport: EU261 applies to Republic of Cyprus airports (LCA, PFO) but is suspended at Ercan (ECN / LCEN) in Northern Cyprus under Protocol No. 10 to the 2003 Act of Accession. Provide destinationAirport to confirm EU261 territorial scope.",
+      );
+    }
+  }
   if (
     input.disruptionType !== "denied-boarding" &&
     input.extraordinaryCircumstances === undefined
@@ -542,12 +615,21 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
         : 240; // SHY-YOLCU Art. 7 distance thresholds (2h / 3h / 4h)
 
   // Verify SHY-YOLCU Art. 2 territorial & operating-carrier scope when route/carrier inputs are provided.
+  const originAirport = normalizeAirportCode(input.originAirport, "originAirport");
+  const destinationAirport = normalizeAirportCode(input.destinationAirport, "destinationAirport");
+  const originIsEcn = originAirport ? EU261_SUSPENDED_AIRPORTS.has(originAirport) : false;
+  const destIsEcn = destinationAirport ? EU261_SUSPENDED_AIRPORTS.has(destinationAirport) : false;
+
   const origin = input.originCountry
     ? normalizeCountry(input.originCountry, "originCountry")
-    : undefined;
+    : originIsEcn
+      ? "CY"
+      : undefined;
   const destination = input.destinationCountry
     ? normalizeCountry(input.destinationCountry, "destinationCountry")
-    : undefined;
+    : destIsEcn
+      ? "CY"
+      : undefined;
   const missingInputs: string[] = [];
   const assumptions: string[] = [
     "Assumes a confirmed reservation and timely check-in (SHY-YOLCU Art. 2(2)).",
@@ -555,7 +637,12 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
 
   let inScope: boolean | "unknown" = "unknown";
   if (input.flightType === "domestic") {
-    if ((origin && origin !== "TR") || (destination && destination !== "TR")) {
+    if (
+      (origin && origin !== "TR") ||
+      (destination && destination !== "TR") ||
+      originIsEcn ||
+      destIsEcn
+    ) {
       inScope = false;
     } else {
       inScope = true;
@@ -586,6 +673,10 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
   }
 
   if (inScope === false) {
+    const ecnDomesticNote =
+      input.flightType === "domestic" && (originIsEcn || destIsEcn)
+        ? " Ercan (ECN / LCEN, CY) is not a domestic Türkiye airport — re-evaluate Türkiye–ECN flights under SHY-YOLCU with flightType: 'international'."
+        : "";
     return {
       regime: "none",
       inScope: false,
@@ -605,8 +696,7 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
       formattedAmount: "€0",
       reductionApplied: false,
       reductionReason: null,
-      reason:
-        "Outside SHY-YOLCU Art. 2 scope: flight neither departs a Turkish airport nor arrives in Türkiye on a Turkish-licensed operating carrier.",
+      reason: `Outside SHY-YOLCU Art. 2 scope: flight neither departs a Turkish airport nor arrives in Türkiye on a Turkish-licensed operating carrier.${ecnDomesticNote}`,
       dutyOfCare: {
         refreshments: false,
         mealsAndRefreshments: false,
@@ -687,14 +777,18 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
 
   if (input.disruptionType === "denied-boarding") {
     eligible = true;
-    eligibilityStatus = missingInputs.length > 0 ? "conditional" : "eligible";
+    eligibilityStatus = "conditional";
+    assumptions.push(
+      "Assumes involuntary denied boarding against the passenger's will (not a volunteer after the carrier calls for volunteers), with a valid confirmed reservation and timely check-in, and without reasonable grounds for refusal such as health, safety, security, or inadequate travel documentation (SHY-YOLCU Art. 2(2), Art. 4(1)(ğ), and Art. 5).",
+    );
     amountEur = baseAmountEur;
     if (rerouted && input.arrivalDelayMinutes <= rerouteReductionCapMin) {
       amountEur = baseAmountEur / 2;
       reductionApplied = true;
       reductionReason = `SHY-YOLCU Art. 8(3) 50% reduction applies because rerouted arrival delay (${input.arrivalDelayMinutes} min) is within ${rerouteReductionCapMin} min (${rerouteReductionCapMin / 60}h).`;
     }
-    reason = "Eligible under SHY-YOLCU Art. 5 & Art. 8 for involuntary denied boarding.";
+    reason =
+      "Conditionally eligible under SHY-YOLCU Art. 5 & Art. 8 for involuntary denied boarding (against the passenger's will, with a confirmed reservation and timely check-in, and excluding reasonable grounds such as health, safety, security, or inadequate travel documentation). Force majeure / extraordinary circumstances do not exempt involuntary denied boarding compensation.";
   } else if (extraordinary) {
     eligible = false;
     eligibilityStatus = "ineligible";

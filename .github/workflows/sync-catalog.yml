@@ -1,6 +1,8 @@
-# Daily (06:00 UTC) + manual TravelKit catalog snapshot sync into mcp.travelkit.dev.
-# Fetches the live CC BY 4.0 catalog from https://travelkit.dev/catalog/v1/, runs pnpm check,
-# commits any changes to main, and redeploys the mcp.travelkit.dev Worker when secrets are configured.
+# Daily (06:00 UTC) + manual TravelKit catalog snapshot sync into mcp.travelkit.dev and npm.
+# Fetches the live CC BY 4.0 catalog from https://travelkit.dev/catalog/v1/, checks for semantic
+# content changes (ignoring timestamp-only churn), bumps @travelkit/catalog's patch version when
+# the current version is already published on npm, runs pnpm check, redeploys mcp.travelkit.dev,
+# commits & pushes to main, and publishes the updated @travelkit/catalog version to npm.
 name: Sync Catalog Snapshot
 
 on:
@@ -22,6 +24,9 @@ jobs:
     environment:
       name: production
       url: https://mcp.travelkit.dev
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+      catalog_version: ${{ steps.bump.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
@@ -35,20 +40,30 @@ jobs:
       - name: Fetch live catalog snapshot from travelkit.dev
         run: node scripts/sync-catalog-data.mjs --remote
 
-      - name: Check for catalog or skills snapshot changes
+      - name: Check for semantic catalog snapshot changes
         id: diff
         run: |
-          if git diff --quiet servers/catalog/data/catalog.json servers/skills/src/data.generated.ts; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Catalog & skills snapshots are already up to date."
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            git diff --stat servers/catalog/data/catalog.json servers/skills/src/data.generated.ts
-          fi
+          node scripts/bump-catalog-version.mjs --check-content-diff
+          git diff --stat servers/catalog/data/catalog.json || true
 
-      - name: Build, typecheck, and test with updated snapshot
+      - name: Bump @travelkit/catalog patch version if current version is already on npm
+        id: bump
         if: steps.diff.outputs.changed == 'true'
-        run: pnpm check
+        run: node scripts/bump-catalog-version.mjs --if-published
+
+      - name: Build, typecheck, test, and verify server.json parity
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          pnpm check
+          node -e '
+            const fs = require("fs");
+            const j = JSON.parse(fs.readFileSync("servers/catalog/server.json", "utf8"));
+            const pkg = JSON.parse(fs.readFileSync("servers/catalog/package.json", "utf8"));
+            if (j.version !== pkg.version || j.packages?.[0]?.version !== pkg.version) {
+              throw new Error(`catalog server.json/package.json version mismatch: ${j.version} vs ${pkg.version}`);
+            }
+            console.log(`Catalog manifest parity OK: ${pkg.name}@${pkg.version}`);
+          '
 
       - name: Deploy updated mcp.travelkit.dev Worker
         if: steps.diff.outputs.changed == 'true'
@@ -65,13 +80,55 @@ jobs:
             exit 1
           fi
 
-      - name: Commit updated catalog snapshot (after successful deploy)
+      - name: Commit updated catalog snapshot & bumped version (after successful deploy)
         if: steps.diff.outputs.changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add servers/catalog/data/catalog.json
+          git add servers/catalog/data/catalog.json servers/catalog/package.json servers/catalog/server.json
           COUNT=$(node -p "JSON.parse(require('fs').readFileSync('servers/catalog/data/catalog.json','utf8')).counts.total")
           SNAP=$(node -p "JSON.parse(require('fs').readFileSync('servers/catalog/data/catalog.json','utf8')).snapshotDate")
-          git commit -m "chore(catalog): sync ${COUNT} published records (${SNAP})"
+          VER=$(node -p "JSON.parse(require('fs').readFileSync('servers/catalog/package.json','utf8')).version")
+          git commit -m "chore(catalog): sync ${COUNT} published records (${SNAP}, @travelkit/catalog@${VER})"
           git push origin HEAD:main
+
+  publish-catalog:
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    environment:
+      name: npm-publish
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+
+      - name: Publish updated @travelkit/catalog to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+            echo "::warning::NPM_TOKEN is not configured in npm-publish environment — skipping automatic npm publish (version is already bumped on main for manual publish workflow)."
+            exit 0
+          fi
+          pnpm install --frozen-lockfile
+          pnpm --filter @travelkit/catalog build
+          pnpm --filter @travelkit/catalog test
+          ver=$(node -p "require('./servers/catalog/package.json').version")
+          published_ver=$(npm view "@travelkit/catalog@$ver" version 2>/dev/null || true)
+          if [ "$published_ver" = "$ver" ]; then
+            echo "@travelkit/catalog@$ver is already published on npm — skipping."
+          else
+            pnpm --filter @travelkit/catalog publish --access public --provenance --no-git-checks
+          fi

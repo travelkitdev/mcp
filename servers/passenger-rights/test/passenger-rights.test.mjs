@@ -590,3 +590,232 @@ test("country aliases (EL -> GR, UK -> GB), invalid ISO country rejection, and c
     assert.match(res.error.message, /"id"/);
   }
 });
+
+test("Ercan (ECN / LCEN) in Northern Cyprus is excluded from EU261 under Protocol No. 10 and covered by SHY-YOLCU on TR routes", () => {
+  // IST -> ECN on EU or non-EU carrier: EU261 does NOT apply (never €250)
+  for (const carrier of ["non-eu", "eu", "uk"]) {
+    const istToEcn = evaluateEu261({
+      originCountry: "TR",
+      destinationCountry: "CY",
+      originAirport: "IST",
+      destinationAirport: "ECN",
+      operatingCarrierRegion: carrier,
+      distanceKm: 797,
+      arrivalDelayMinutes: 210,
+      disruptionType: "delay",
+      extraordinaryCircumstances: false,
+    });
+    assert.equal(istToEcn.regime, "none", `IST->ECN (${carrier}) must not trigger EU261/UK261`);
+    assert.equal(istToEcn.inScope, false);
+    assert.equal(istToEcn.eligible, false);
+    assert.equal(istToEcn.amount, 0);
+    assert.match(istToEcn.reason, /Protocol No\. 10/i);
+    assert.match(istToEcn.reason, /SHY-YOLCU/);
+    assert.match(istToEcn.legalCitation, /Protocol No\. 10/i);
+  }
+
+  // ECN -> IST on non-EU or EU carrier (using ICAO LCEN too): EU261 does NOT apply
+  const ecnToIst = evaluateEu261({
+    originCountry: "CY",
+    destinationCountry: "TR",
+    originAirport: "LCEN",
+    destinationAirport: "IST",
+    operatingCarrierRegion: "non-eu",
+    distanceKm: 797,
+    arrivalDelayMinutes: 240,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(ecnToIst.regime, "none");
+  assert.equal(ecnToIst.inScope, false);
+  assert.equal(ecnToIst.eligible, false);
+  assert.equal(ecnToIst.amount, 0);
+  assert.match(ecnToIst.reason, /Protocol No\. 10/i);
+
+  // ECN -> FRA (EU) on non-EU carrier: ECN is NOT an EU departure airport -> out of EU261 scope
+  const ecnToEuNonEuCarrier = evaluateEu261({
+    originCountry: "CY",
+    destinationCountry: "DE",
+    originAirport: "ECN",
+    destinationAirport: "FRA",
+    operatingCarrierRegion: "non-eu",
+    distanceKm: 2650,
+    arrivalDelayMinutes: 240,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(ecnToEuNonEuCarrier.regime, "none");
+  assert.equal(ecnToEuNonEuCarrier.inScope, false);
+  assert.equal(ecnToEuNonEuCarrier.eligible, false);
+  assert.equal(ecnToEuNonEuCarrier.amount, 0);
+
+  // ECN -> FRA (EU) on EU carrier: in scope ONLY via Art. 3(1)(b) inbound arrival into DE on EU carrier
+  const ecnToEuCarrier = evaluateEu261({
+    originCountry: "CY",
+    destinationCountry: "DE",
+    originAirport: "ECN",
+    destinationAirport: "FRA",
+    operatingCarrierRegion: "eu",
+    distanceKm: 2650,
+    arrivalDelayMinutes: 240,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(ecnToEuCarrier.regime, "EU261");
+  assert.equal(ecnToEuCarrier.inScope, true);
+  assert.equal(ecnToEuCarrier.eligible, true);
+  assert.equal(ecnToEuCarrier.amount, 400);
+  assert.ok(ecnToEuCarrier.assumptions.some((a) => /Protocol No\. 10/i.test(a)));
+
+  // LHR -> ECN on EU carrier: UK261 applies with NO EU261 alternativeRegime because ECN is not EU261
+  const lhrToEcn = evaluateEu261({
+    originCountry: "GB",
+    destinationCountry: "CY",
+    originAirport: "LHR",
+    destinationAirport: "ECN",
+    operatingCarrierRegion: "eu",
+    distanceKm: 3250,
+    arrivalDelayMinutes: 240,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(lhrToEcn.regime, "UK261");
+  assert.equal(lhrToEcn.alternativeRegime, null);
+
+  // Republic of Cyprus (LCA -> IST) IS in EU261 scope
+  const lcaToIst = evaluateEu261({
+    originCountry: "CY",
+    destinationCountry: "TR",
+    originAirport: "LCA",
+    destinationAirport: "IST",
+    operatingCarrierRegion: "non-eu",
+    distanceKm: 825,
+    arrivalDelayMinutes: 210,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(lcaToIst.regime, "EU261");
+  assert.equal(lcaToIst.inScope, true);
+  assert.equal(lcaToIst.eligible, true);
+  assert.equal(lcaToIst.unconditionallyEligible, true);
+  assert.equal(lcaToIst.amount, 250);
+
+  // Cyprus ('CY') WITHOUT originAirport/destinationAirport must require verification (never unconditionallyEligible)
+  const cyUnverified = evaluateEu261({
+    originCountry: "CY",
+    destinationCountry: "TR",
+    operatingCarrierRegion: "non-eu",
+    distanceKm: 800,
+    arrivalDelayMinutes: 210,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(cyUnverified.eligibilityStatus, "conditional");
+  assert.equal(cyUnverified.unconditionallyEligible, false);
+  assert.equal(cyUnverified.requiresVerification, true);
+  assert.ok(cyUnverified.missingInputs.includes("originAirport"));
+  assert.ok(cyUnverified.assumptions.some((a) => /Protocol No\. 10/i.test(a)));
+
+  // SHY-YOLCU covers IST <-> ECN as international <=1500km (€250) and rejects domestic classification for ECN
+  const shyIstEcn = evaluateShyYolcu({
+    flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "CY",
+    originAirport: "IST",
+    destinationAirport: "ECN",
+    distanceKm: 797,
+    arrivalDelayMinutes: 210,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(shyIstEcn.regime, "TR-SHY-YOLCU");
+  assert.equal(shyIstEcn.inScope, true);
+  assert.equal(shyIstEcn.eligible, true);
+  assert.equal(shyIstEcn.amountEur, 250);
+
+  const shyEcnDomestic = evaluateShyYolcu({
+    flightType: "domestic",
+    originAirport: "IST",
+    destinationAirport: "ECN",
+    distanceKm: 797,
+    arrivalDelayMinutes: 210,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(shyEcnDomestic.inScope, false);
+  assert.match(shyEcnDomestic.reason, /international/i);
+
+  // MCP tool call rejects ECN under evaluate_eu261 via originAirport/destinationAirport
+  const handle = createMcpHandler();
+  const rpcRes = handle({
+    jsonrpc: "2.0",
+    id: "ecn-1",
+    method: "tools/call",
+    params: {
+      _meta: META,
+      name: "evaluate_eu261",
+      arguments: {
+        originCountry: "TR",
+        destinationCountry: "CY",
+        originAirport: "IST",
+        destinationAirport: "ECN",
+        operatingCarrierRegion: "eu",
+        distanceKm: 797,
+        arrivalDelayMinutes: 210,
+        disruptionType: "delay",
+        extraordinaryCircumstances: false,
+      },
+    },
+  });
+  assert.equal(rpcRes.result.isError, false);
+  assert.equal(rpcRes.result.structuredContent.regime, "none");
+  assert.equal(rpcRes.result.structuredContent.eligible, false);
+  assert.equal(rpcRes.result.structuredContent.amount, 0);
+});
+
+test("SHY-YOLCU denied boarding is NEVER marked unconditionallyEligible and states Art. 2(2), Art. 4(1)(ğ), Art. 5 & Art. 8 conditions", () => {
+  // International TR departure denied boarding with all scope fields supplied
+  const intlIdb = evaluateShyYolcu({
+    flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "DE",
+    distanceKm: 1865,
+    arrivalDelayMinutes: 240,
+    disruptionType: "denied-boarding",
+    rerouted: false,
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(intlIdb.regime, "TR-SHY-YOLCU");
+  assert.equal(intlIdb.inScope, true);
+  assert.equal(intlIdb.eligible, true);
+  assert.equal(intlIdb.eligibilityStatus, "conditional");
+  assert.equal(intlIdb.unconditionallyEligible, false);
+  assert.equal(intlIdb.requiresVerification, true);
+  assert.ok(intlIdb.actionRequired !== null);
+  assert.equal(intlIdb.amountEur, 400);
+  assert.match(intlIdb.reason, /Conditionally eligible/i);
+  assert.match(intlIdb.reason, /against the passenger's will/i);
+  assert.match(intlIdb.reason, /confirmed reservation/i);
+  assert.match(intlIdb.reason, /timely check-in/i);
+  assert.match(intlIdb.reason, /health, safety, security, or inadequate travel documentation/i);
+  assert.ok(
+    intlIdb.assumptions.some((a) => /Art\. 4\(1\)\(ğ\)/.test(a) && /inadequate travel documentation/i.test(a)),
+  );
+
+  // Domestic TR denied boarding is ALSO conditional (never unconditional)
+  const domesticIdb = evaluateShyYolcu({
+    flightType: "domestic",
+    originCountry: "TR",
+    destinationCountry: "TR",
+    distanceKm: 482,
+    arrivalDelayMinutes: 180,
+    disruptionType: "denied-boarding",
+    rerouted: false,
+  });
+  assert.equal(domesticIdb.eligible, true);
+  assert.equal(domesticIdb.eligibilityStatus, "conditional");
+  assert.equal(domesticIdb.unconditionallyEligible, false);
+  assert.equal(domesticIdb.requiresVerification, true);
+  assert.ok(domesticIdb.actionRequired !== null);
+  assert.equal(domesticIdb.amountEur, 100);
+});

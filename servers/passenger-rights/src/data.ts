@@ -25,6 +25,13 @@ export const EU261_COUNTRIES = new Set<string>([
 export const UK_COUNTRIES = new Set<string>(["GB", "UK"]);
 
 /**
+ * IATA/ICAO airport codes where EU law (including Regulation (EC) No 261/2004) is legally suspended
+ * despite lying within an EU Member State ISO 3166-1 alpha-2 country code:
+ * - ECN / LCEN: Ercan International Airport (Northern Cyprus), suspended under Protocol No. 10 to the 2003 Act of Accession.
+ */
+export const EU261_SUSPENDED_AIRPORTS: ReadonlySet<string> = new Set<string>(["ECN", "LCEN"]);
+
+/**
  * Assigned ISO 3166-1 alpha-2 country/territory codes (249 official codes plus XK for Kosovo).
  * Common aliases 'UK' (-> 'GB') and 'EL' (-> 'GR') are normalized prior to lookup.
  */
@@ -140,7 +147,7 @@ export const REGIME_COMPARISONS: Readonly<Record<RegimeId, RegimeComparisonEntry
     dutyOfCare:
       "Art. 7 distance trigger thresholds: >=2h (domestic/<=1,500 km), >=3h (1,500–3,500 km), >=4h (>3,500 km). Once triggered, Art. 10 provides beverages (2–3h), meal (3–5h), extra snacks (5h+), 2 free communications, and hotel + airport transfer if overnight.",
     extraordinaryCircumstancesExemption:
-      "Force majeure / extraordinary circumstances exempt cash compensation for delays and cancellations, but NOT duty of care or involuntary denied boarding.",
+      "Force majeure / extraordinary circumstances exempt cash compensation for delays and cancellations, but NOT duty of care or involuntary denied boarding (SHY-YOLCU Art. 2(2), Art. 4(1)(ğ), Art. 5 & Art. 8 still require involuntary refusal against the passenger's will after calling for volunteers, a confirmed reservation, timely check-in, and absence of reasonable grounds such as health, safety, security, or inadequate travel documentation).",
     refundTrigger: "Departure delay >= 5 hours (Art. 7(1)(c) / Art. 9(1)(a) ticket reimbursement), cancellation, or technical/operational >= 3h arrival delay (Art. 7(3) / Art. 9).",
   },
   "US-DOT": {

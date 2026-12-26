@@ -60,7 +60,7 @@ test("GET / returns discovery index for JSON clients and HTML landing page for b
   assert.ok(healthRes.headers.get("Content-Type")?.includes("application/json"));
   const health = await healthRes.json();
   assert.equal(health.status, "ok");
-  assert.equal(health.version, "0.2.0");
+  assert.equal(health.version, "0.2.1");
   assert.equal(typeof health.buildSha, "string");
   assert.equal(typeof health.catalogRecordCount, "number");
   assert.equal(health.unifiedEndpoint, `${BASE}/mcp`);
@@ -726,7 +726,7 @@ test("Unified GET/POST /mcp exposes all 18 tools, 50 skill resources & prompts a
   assert.equal(discJson.result.resultType, "complete");
   assert.deepEqual(discJson.result._meta["io.modelcontextprotocol/serverInfo"], {
     name: "travelkit-mcp",
-    version: "0.2.0",
+    version: "0.2.1",
   });
   assert.ok(discJson.result.capabilities.tools);
   assert.ok(discJson.result.capabilities.resources);
@@ -804,7 +804,7 @@ test("Unified GET/POST /mcp exposes all 18 tools, 50 skill resources & prompts a
     assert.ok(c.check(json.result.structuredContent), `${c.name} structuredContent check failed`);
     assert.deepEqual(json.result._meta["io.modelcontextprotocol/serverInfo"], {
       name: "travelkit-mcp",
-      version: "0.2.0",
+      version: "0.2.1",
     });
   }
 
@@ -1116,4 +1116,94 @@ test("modular endpoints and /sandbox return empty lists for resources/list, reso
     });
     assert.equal((await unknown.json()).error.code, -32601);
   }
+});
+
+test("POST /mcp enforces ECN Protocol 10 exclusion, conditional SHY-YOLCU denied boarding, and unknown airport/hotel timezone safety", async () => {
+  // 1. ECN (Northern Cyprus) excluded from EU261 under Protocol No. 10
+  const ecnRes = await postRpc("/mcp", {
+    jsonrpc: "2.0",
+    id: "reg-ecn",
+    method: "tools/call",
+    params: {
+      _meta: META,
+      name: "evaluate_eu261",
+      arguments: {
+        originCountry: "TR",
+        destinationCountry: "CY",
+        originAirport: "IST",
+        destinationAirport: "ECN",
+        operatingCarrierRegion: "eu",
+        distanceKm: 797,
+        arrivalDelayMinutes: 210,
+        disruptionType: "delay",
+        extraordinaryCircumstances: false,
+      },
+    },
+  });
+  assert.equal(ecnRes.status, 200);
+  const ecnSc = (await ecnRes.json()).result.structuredContent;
+  assert.equal(ecnSc.regime, "none");
+  assert.equal(ecnSc.eligible, false);
+  assert.equal(ecnSc.amount, 0);
+  assert.match(ecnSc.reason, /Protocol No\. 10/i);
+
+  // 2. SHY-YOLCU denied boarding is ALWAYS conditional (unconditionallyEligible: false)
+  const shyIdbRes = await postRpc("/mcp", {
+    jsonrpc: "2.0",
+    id: "reg-shy-idb",
+    method: "tools/call",
+    params: {
+      _meta: META,
+      name: "evaluate_shy_yolcu",
+      arguments: {
+        flightType: "international",
+        originCountry: "TR",
+        destinationCountry: "DE",
+        distanceKm: 1865,
+        arrivalDelayMinutes: 240,
+        disruptionType: "denied-boarding",
+        rerouted: false,
+      },
+    },
+  });
+  assert.equal(shyIdbRes.status, 200);
+  const shyIdbSc = (await shyIdbRes.json()).result.structuredContent;
+  assert.equal(shyIdbSc.eligibilityStatus, "conditional");
+  assert.equal(shyIdbSc.unconditionallyEligible, false);
+  assert.equal(shyIdbSc.requiresVerification, true);
+
+  // 3. Unknown destination airport & timezone-less hotel do NOT silently assume UTC or misapply origin timezone
+  const itinRes = await postRpc("/mcp", {
+    jsonrpc: "2.0",
+    id: "reg-itin-tz",
+    method: "tools/call",
+    params: {
+      _meta: META,
+      name: "validate_itinerary",
+      arguments: {
+        segments: [
+          {
+            type: "flight",
+            originCode: "NRT",
+            destinationCode: "ANC",
+            startTime: "2026-07-10T17:00:00",
+            endTime: "2026-07-10T11:00:00",
+          },
+          {
+            type: "hotel",
+            title: "Anchorage Hotel",
+            startTime: "2026-07-10T15:00:00",
+            endTime: "2026-07-12T11:00:00",
+          },
+        ],
+      },
+    },
+  });
+  assert.equal(itinRes.status, 200);
+  const itinSc = (await itinRes.json()).result.structuredContent;
+  assert.equal(itinSc.valid, true);
+  assert.ok(itinSc.issues.some((i) => i.code === "unknown_airport_timezone"));
+  assert.ok(itinSc.issues.some((i) => i.code === "missing_timezone"));
+  assert.equal(itinSc.normalizedTimeline[0].endUtc, null);
+  assert.equal(itinSc.normalizedTimeline[1].startUtc, null);
 });

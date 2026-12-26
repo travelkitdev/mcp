@@ -1,5 +1,5 @@
 /**
- * Curated offline reference dataset of 163 major global airports and 27 metropolitan area groupings
+ * Curated offline reference dataset of 165 major global airports and 27 metropolitan area groupings
  * (25 official IATA metro codes + 2 TravelKit multi-airport convenience groupings: SFO, MIA).
  * Provenance: Independently curated factual reference subset using public-domain aeronautical /
  * OurAirports-compatible WGS84 decimal degrees (rounded to 4 decimals; NOT derived from ODbL OpenFlights)
@@ -17,6 +17,8 @@ export interface Airport {
   readonly lon: number;
   readonly tz: string;
   readonly metro?: string;
+  /** True for territories where EU law (including EC 261/2004) is legally suspended (e.g. ECN under Protocol No. 10). */
+  readonly euAcquisSuspended?: boolean;
   readonly note?: string;
 }
 
@@ -93,7 +95,9 @@ export const AIRPORTS: readonly Airport[] = [
   { iata: "DIY", icao: "LTCC", name: "Diyarbakır Airport", city: "Diyarbakır", country: "TR", countryName: "Türkiye", lat: 37.8939, lon: 40.201, tz: "Europe/Istanbul" },
   { iata: "ERZ", icao: "LTCE", name: "Erzurum Airport", city: "Erzurum", country: "TR", countryName: "Türkiye", lat: 39.9565, lon: 41.1702, tz: "Europe/Istanbul" },
   { iata: "VAN", icao: "LTCI", name: "Van Ferit Melen Airport", city: "Van", country: "TR", countryName: "Türkiye", lat: 38.4682, lon: 43.3323, tz: "Europe/Istanbul" },
-  { iata: "ECN", icao: "LCEN", name: "Ercan International Airport", city: "Nicosia", country: "CY", countryName: "Cyprus", lat: 35.1547, lon: 33.4961, tz: "Asia/Nicosia" },
+  { iata: "ECN", icao: "LCEN", name: "Ercan International Airport", city: "Nicosia", country: "CY", countryName: "Cyprus", lat: 35.1547, lon: 33.4961, tz: "Asia/Nicosia", euAcquisSuspended: true, note: "Northern Cyprus — EU law (including Regulation (EC) No 261/2004) is suspended under Protocol No. 10 to the 2003 Act of Accession. Flights between Türkiye and ECN are assessed under SHY-YOLCU rather than EU261." },
+  { iata: "LCA", icao: "LCLK", name: "Larnaca International Airport", city: "Larnaca", country: "CY", countryName: "Cyprus", lat: 34.8751, lon: 33.6249, tz: "Asia/Nicosia" },
+  { iata: "PFO", icao: "LCPH", name: "Paphos International Airport", city: "Paphos", country: "CY", countryName: "Cyprus", lat: 34.718, lon: 32.4857, tz: "Asia/Nicosia" },
   { iata: "SVO", icao: "UUEE", name: "Sheremetyevo International Airport", city: "Moscow", country: "RU", countryName: "Russia", lat: 55.9726, lon: 37.4146, tz: "Europe/Moscow" },
   // ---- EU Outermost Regions (French Overseas Departments, TFEU Art. 355(1)) -------------------
   { iata: "RUN", icao: "FMEE", name: "Roland Garros Airport", city: "Saint-Denis", country: "RE", countryName: "Réunion (France)", lat: -20.8871, lon: 55.5103, tz: "Indian/Reunion" },

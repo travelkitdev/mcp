@@ -1,7 +1,7 @@
 {
   "name": "@travelkit/passenger-rights-mcp",
   "mcpName": "dev.travelkit/passenger-rights-mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Offline, read-only travel MCP server for deterministic EU261, UK261, and Turkey SHY-YOLCU air passenger rights eligibility, statutory compensation, and duty-of-care evaluation, plus 4-regime comparison (incl. US DOT).",
   "keywords": [
     "travel",
