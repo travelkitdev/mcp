@@ -15334,7 +15334,7 @@
       "alternatives": [
         "mcp:wego-mcp",
         "mcp:kiwi-com-mcp",
-        "mcp:metasearch-com-tr-mcp"
+        "mcp:metasearch-dev-mcp"
       ]
     },
     {
@@ -16963,7 +16963,7 @@
         "mcp:enuygun-mcp",
         "mcp:trivago-mcp",
         "mcp:booking-com-demand-mcp",
-        "mcp:metasearch-com-tr-mcp"
+        "mcp:metasearch-dev-mcp"
       ]
     },
     {
@@ -27481,12 +27481,12 @@
       "alternatives": []
     },
     {
-      "id": "mcp:metasearch-com-tr-mcp",
-      "slug": "metasearch-com-tr-mcp",
+      "id": "mcp:metasearch-dev-mcp",
+      "slug": "metasearch-dev-mcp",
       "type": "mcp",
-      "name": "metasearch MCP",
-      "summary": "Hosted MCP server from metasearch.com.tr that detects, normalizes and validates hotel feeds for Google Hotel Center, Wego, trivago and others.",
-      "description": "Tools detect feed formats, normalize hotel field aliases, validate feeds against target rule packs, compare platform requirements, suggest fixes, search metasearch.com.tr guides and glossary terms, and audit travel websites for AI search readiness. The operator states that Google Hotel Center, Wego and trivago checks derive from published requirements, Meta and Criteo checks are readiness pre-checks only, and none is an official platform certification. It works on static feed content sent with the tool call, not live prices. Relationship: the site footer says \"Powered by bobin.tech\" and links to travelkit.dev, and its structured data names Bobin Technology (bobin.tech) as the parent organisation of both metasearch.com.tr and travelkit.dev.",
+      "name": "Metasearch MCP",
+      "summary": "Hosted MCP server from Metasearch.dev that detects, normalizes and validates hotel feeds (Google Hotel Center, Wego, trivago, Meta) and audits AI readiness.",
+      "description": "Tools detect feed formats, normalize hotel field aliases with pagination, validate inline payloads or remote feed URLs against target rule packs, compare platform requirements, diff and map feeds, generate Travel JSON-LD and llms.txt starters, search Metasearch.dev (EN) and metasearch.com.tr (TR) guides and glossary terms, and audit travel websites across 25 Travel AI Search (GEO/AEO) signals. Also exposes 2 interactive MCP Apps UI cards, 5 MCP Prompts, and the travel-ai-geo-audit skill. The operator states that Google Hotel Center, Wego, trivago and Meta Hotel Catalog (2027) checks derive from published contracts, Criteo checks are readiness pre-checks only, and none is an official platform certification. It works on static feed content, not live prices. Canonical endpoint is https://mcp.metasearch.dev/mcp (legacy alias https://metasearch.com.tr/mcp remains active). Relationship: operated by Bobin Technology (bobin.tech), which also operates travelkit.dev as a sister project.",
       "categories": [
         "lodging"
       ],
@@ -27497,104 +27497,115 @@
         "trivago",
         "wego"
       ],
-      "providerId": "provider:metasearch-com-tr",
+      "providerId": "provider:metasearch-dev",
       "sources": [
         {
-          "url": "https://metasearch.com.tr/en/mcp",
-          "label": "metasearch.com.tr: Metasearch MCP Server",
+          "url": "https://metasearch.dev/mcp",
+          "label": "Metasearch.dev: Metasearch MCP Server",
           "kind": "official-docs",
-          "accessedAt": "2026-11-26"
+          "accessedAt": "2026-12-26"
         },
         {
-          "url": "https://metasearch.com.tr/en/resources/validate-hotel-feeds-with-mcp",
-          "label": "metasearch.com.tr: Validate hotel feeds with an AI agent (client setup)",
+          "url": "https://metasearch.dev/resources/validate-hotel-feeds-with-mcp",
+          "label": "Metasearch.dev: Validate hotel feeds with an AI agent (client setup)",
           "kind": "official-docs",
-          "accessedAt": "2026-11-26"
+          "accessedAt": "2026-12-26"
         },
         {
-          "url": "https://github.com/metasearchcomtr/metasearch-mcp",
-          "label": "GitHub: metasearchcomtr/metasearch-mcp README",
+          "url": "https://github.com/metasearchdev/metasearch-mcp",
+          "label": "GitHub: metasearchdev/metasearch-mcp README",
           "kind": "repository",
-          "accessedAt": "2026-11-26"
+          "accessedAt": "2026-12-26"
         },
         {
-          "url": "https://github.com/metasearchcomtr/metasearch-mcp/blob/main/docs/tools.md",
-          "label": "GitHub: metasearchcomtr/metasearch-mcp docs/tools.md",
+          "url": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md",
+          "label": "GitHub: metasearchdev/metasearch-mcp docs/tools.md",
           "kind": "repository",
-          "accessedAt": "2026-11-26"
+          "accessedAt": "2026-12-26"
         },
         {
-          "url": "https://registry.modelcontextprotocol.io/v0.1/servers?search=metasearch&limit=100",
-          "label": "Official MCP Registry search: metasearch",
+          "url": "https://registry.modelcontextprotocol.io/v0.1/servers?search=dev.metasearch&limit=100",
+          "label": "Official MCP Registry search: dev.metasearch",
           "kind": "official-registry",
-          "accessedAt": "2026-11-26"
+          "accessedAt": "2026-12-26"
         },
         {
-          "url": "https://metasearch.com.tr/en",
-          "label": "metasearch.com.tr home page (footer and structured data)",
+          "url": "https://metasearch.dev/.well-known/mcp/server-card.json",
+          "label": "Metasearch.dev MCP Server Card",
           "kind": "official-docs",
-          "accessedAt": "2026-12-05"
+          "accessedAt": "2026-12-26"
+        },
+        {
+          "url": "https://metasearch.dev",
+          "label": "Metasearch.dev home page (footer and structured data)",
+          "kind": "official-docs",
+          "accessedAt": "2026-12-26"
         }
       ],
-      "repositoryUrl": "https://github.com/metasearchcomtr/metasearch-mcp",
+      "repositoryUrl": "https://github.com/metasearchdev/metasearch-mcp",
       "license": "MIT",
       "status": "active",
       "publication": "published",
       "verification": {
         "status": "source-verified",
-        "lastVerifiedAt": "2026-12-19",
+        "lastVerifiedAt": "2026-12-26",
         "verifiedBy": "travelkit-maintainers",
         "evidence": [
           {
             "kind": "source-check",
-            "url": "https://metasearch.com.tr/en/mcp",
-            "date": "2026-12-19"
+            "url": "https://metasearch.dev/mcp",
+            "date": "2026-12-26"
+          },
+          {
+            "kind": "test-run",
+            "url": "https://mcp.metasearch.dev/mcp",
+            "date": "2026-12-26"
           }
         ],
         "notes": null
       },
       "createdAt": "2026-11-26",
-      "updatedAt": "2026-12-19",
+      "updatedAt": "2026-12-26",
       "relatedIds": [
-        "provider:metasearch-com-tr"
+        "provider:metasearch-dev"
       ],
       "faq": null,
       "seo": null,
       "sponsored": {
         "active": true,
         "label": "Sister project",
-        "sponsorName": "metasearch.com.tr",
-        "url": "https://metasearch.com.tr/en/mcp",
-        "disclosure": "Sister project operated by Bobin Technology (bobin.tech), which also operates travelkit.dev. Featured placement never affects verification status, factual coverage, or Terms of Service notes."
+        "sponsorName": "Metasearch.dev",
+        "url": "https://metasearch.dev/mcp",
+        "disclosure": "Sister project operated by Bobin Technology (bobin.tech), which also operates travelkit.dev (Turkish edition: metasearch.com.tr). Featured placement never affects verification status, factual coverage, or Terms of Service notes."
       },
       "origin": "official",
       "officialRegistry": {
-        "name": "tr.com.metasearch/metasearch-mcp",
-        "version": "1.1.0",
+        "name": "dev.metasearch/metasearch-mcp",
+        "version": "1.5.0",
         "remotes": [
           {
             "type": "streamable-http",
-            "url": "https://metasearch.com.tr/mcp"
+            "url": "https://mcp.metasearch.dev/mcp"
           }
         ],
         "packages": [],
-        "retrievedAt": "2026-11-26"
+        "retrievedAt": "2026-12-26"
       },
       "transports": [
         "streamable-http"
       ],
       "hosting": "hosted",
-      "endpoint": "https://metasearch.com.tr/mcp",
+      "endpoint": "https://mcp.metasearch.dev/mcp",
       "auth": {
         "type": "none",
-        "notes": "The MCP page states the public endpoint currently requires no authentication.",
-        "source": "https://metasearch.com.tr/en/mcp"
+        "notes": "The MCP page states the public endpoint currently requires no authentication. Legacy alias https://metasearch.com.tr/mcp remains active for backward compatibility.",
+        "source": "https://metasearch.dev/mcp"
       },
       "tools": [
         {
           "name": "detect_feed_format",
-          "description": "Detect JSON, NDJSON, XML, CSV, or TSV.",
-          "readOnly": null,
+          "description": "Detect whether an inline feed payload is JSON, NDJSON, XML, CSV or TSV.",
+          "readOnly": true,
           "inputSchema": {
             "type": "object",
             "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -27602,11 +27613,11 @@
               "content": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 2000000,
-                "description": "Feed content. Paste the JSON, XML, CSV, TSV or NDJSON payload directly. Maximum size is 2 MB."
+                "maxLength": 180000,
+                "description": "Inline JSON/XML/CSV/TSV/NDJSON feed payload (<=180 KB within the 256 KB HTTP POST envelope; use validate_feed_url up to 2 MB)."
               },
-              "formatHint": {
-                "description": "Optional expected format hint. Omit or use auto when the format should be detected from the payload.",
+              "format": {
+                "description": "Format override (omit or auto to detect).",
                 "type": "string",
                 "enum": [
                   "auto",
@@ -27622,12 +27633,12 @@
               "content"
             ]
           },
-          "source": "https://github.com/metasearchcomtr/metasearch-mcp/blob/main/docs/tools.md"
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
         },
         {
           "name": "normalize_hotel_feed",
-          "description": "Parse a supplier/platform feed and map common field aliases into the canonical hotel record surface without rewriting the source payload.",
-          "readOnly": null,
+          "description": "Parse a hotel feed and normalize common supplier or platform aliases into a canonical hotel-record shape with optional pagination (offset/limit, max 500 records per call).",
+          "readOnly": true,
           "inputSchema": {
             "type": "object",
             "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -27635,11 +27646,11 @@
               "content": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 2000000,
-                "description": "Feed content. Paste the JSON, XML, CSV, TSV or NDJSON payload directly. Maximum size is 2 MB."
+                "maxLength": 180000,
+                "description": "Inline JSON/XML/CSV/TSV/NDJSON feed payload (<=180 KB within the 256 KB HTTP POST envelope; use validate_feed_url up to 2 MB)."
               },
               "format": {
-                "description": "Optional input-format override. Omit or use auto to detect JSON, NDJSON, XML, CSV or TSV automatically.",
+                "description": "Format override (omit or auto to detect).",
                 "type": "string",
                 "enum": [
                   "auto",
@@ -27661,18 +27672,30 @@
                   "criteo",
                   "hotel_master_data"
                 ]
+              },
+              "offset": {
+                "description": "Zero-based record offset for pagination. Defaults to 0.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "limit": {
+                "description": "Maximum records to return in this page (1-500). Defaults to 100.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 500
               }
             },
             "required": [
               "content"
             ]
           },
-          "source": "https://github.com/metasearchcomtr/metasearch-mcp/blob/main/docs/tools.md"
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
         },
         {
           "name": "validate_feed",
-          "description": "Validate against a selected target.",
-          "readOnly": null,
+          "description": "Validate a supplied static hotel or catalog feed against one selected platform rule pack or the generic hotel master-data audit.",
+          "readOnly": true,
           "inputSchema": {
             "type": "object",
             "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -27687,16 +27710,16 @@
                   "criteo",
                   "hotel_master_data"
                 ],
-                "description": "Validation target. Choose a published-contract validator, readiness checker or the generic hotel master data audit."
+                "description": "Target rule pack (google_hotel_center, wego, trivago, meta_catalog, criteo, hotel_master_data)."
               },
               "content": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 2000000,
-                "description": "Feed content. Paste the JSON, XML, CSV, TSV or NDJSON payload directly. Maximum size is 2 MB."
+                "maxLength": 180000,
+                "description": "Inline JSON/XML/CSV/TSV/NDJSON feed payload (<=180 KB within the 256 KB HTTP POST envelope; use validate_feed_url up to 2 MB)."
               },
               "format": {
-                "description": "Optional input-format override. Omit or use auto to detect JSON, NDJSON, XML, CSV or TSV automatically.",
+                "description": "Format override (omit or auto to detect).",
                 "type": "string",
                 "enum": [
                   "auto",
@@ -27713,24 +27736,36 @@
               "content"
             ]
           },
-          "source": "https://github.com/metasearchcomtr/metasearch-mcp/blob/main/docs/tools.md"
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
         },
         {
-          "name": "validate_google_hotel_center_list",
-          "description": "Validate Google Hotel Center hotel-list data.",
-          "readOnly": null,
+          "name": "validate_feed_url",
+          "description": "Fetch a public static hotel feed URL (up to 2 MB, bypassing the 256 KB inline MCP HTTP POST cap) under SSRF and XXE protections, then validate it against a selected target platform. For larger feeds up to 20 MB, use @metasearch/feed-validator CLI or web file upload.",
+          "readOnly": true,
           "inputSchema": {
             "type": "object",
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "properties": {
-              "content": {
+              "url": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 2000000,
-                "description": "Feed content. Paste the JSON, XML, CSV, TSV or NDJSON payload directly. Maximum size is 2 MB."
+                "minLength": 8,
+                "maxLength": 2000,
+                "description": "Public http(s) URL to a CSV, TSV, XML, JSON or NDJSON hotel feed (<= 2 MB)."
+              },
+              "target": {
+                "type": "string",
+                "enum": [
+                  "wego",
+                  "google_hotel_center",
+                  "trivago",
+                  "meta_catalog",
+                  "criteo",
+                  "hotel_master_data"
+                ],
+                "description": "Target rule pack (google_hotel_center, wego, trivago, meta_catalog, criteo, hotel_master_data)."
               },
               "format": {
-                "description": "Optional input-format override. Omit or use auto to detect JSON, NDJSON, XML, CSV or TSV automatically.",
+                "description": "Format override (omit or auto to detect).",
                 "type": "string",
                 "enum": [
                   "auto",
@@ -27743,15 +27778,16 @@
               }
             },
             "required": [
-              "content"
+              "url",
+              "target"
             ]
           },
-          "source": "https://github.com/metasearchcomtr/metasearch-mcp/blob/main/docs/tools.md"
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
         },
         {
           "name": "validate_wego_hotel_feed",
-          "description": "Validate Wego hotel-feed data.",
-          "readOnly": null,
+          "description": "Shortcut for validate_feed(target=\"wego\"). Checks Wego published hotel feed fields.",
+          "readOnly": true,
           "inputSchema": {
             "type": "object",
             "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -27759,11 +27795,11 @@
               "content": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 2000000,
-                "description": "Feed content. Paste the JSON, XML, CSV, TSV or NDJSON payload directly. Maximum size is 2 MB."
+                "maxLength": 180000,
+                "description": "Inline JSON/XML/CSV/TSV/NDJSON feed payload (<=180 KB within the 256 KB HTTP POST envelope; use validate_feed_url up to 2 MB)."
               },
               "format": {
-                "description": "Optional input-format override. Omit or use auto to detect JSON, NDJSON, XML, CSV or TSV automatically.",
+                "description": "Format override (omit or auto to detect).",
                 "type": "string",
                 "enum": [
                   "auto",
@@ -27779,12 +27815,45 @@
               "content"
             ]
           },
-          "source": "https://github.com/metasearchcomtr/metasearch-mcp/blob/main/docs/tools.md"
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
+        },
+        {
+          "name": "validate_google_hotel_center_list",
+          "description": "Shortcut for validate_feed(target=\"google_hotel_center\"). Checks Google Hotel List fields.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "content": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180000,
+                "description": "Inline JSON/XML/CSV/TSV/NDJSON feed payload (<=180 KB within the 256 KB HTTP POST envelope; use validate_feed_url up to 2 MB)."
+              },
+              "format": {
+                "description": "Format override (omit or auto to detect).",
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "json",
+                  "xml",
+                  "csv",
+                  "tsv",
+                  "ndjson"
+                ]
+              }
+            },
+            "required": [
+              "content"
+            ]
+          },
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
         },
         {
           "name": "validate_trivago_hotel_data",
-          "description": "Validate trivago hotel data.",
-          "readOnly": null,
+          "description": "Shortcut for validate_feed(target=\"trivago\"). Checks trivago FastConnect Hotel Data fields.",
+          "readOnly": true,
           "inputSchema": {
             "type": "object",
             "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -27792,11 +27861,11 @@
               "content": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 2000000,
-                "description": "Feed content. Paste the JSON, XML, CSV, TSV or NDJSON payload directly. Maximum size is 2 MB."
+                "maxLength": 180000,
+                "description": "Inline JSON/XML/CSV/TSV/NDJSON feed payload (<=180 KB within the 256 KB HTTP POST envelope; use validate_feed_url up to 2 MB)."
               },
               "format": {
-                "description": "Optional input-format override. Omit or use auto to detect JSON, NDJSON, XML, CSV or TSV automatically.",
+                "description": "Format override (omit or auto to detect).",
                 "type": "string",
                 "enum": [
                   "auto",
@@ -27812,12 +27881,12 @@
               "content"
             ]
           },
-          "source": "https://github.com/metasearchcomtr/metasearch-mcp/blob/main/docs/tools.md"
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
         },
         {
           "name": "validate_meta_catalog",
-          "description": "Run Meta catalog readiness checks.",
-          "readOnly": null,
+          "description": "Shortcut for validate_feed(target=\"meta_catalog\"). Checks Meta Feb 2027 hotel catalog contract.",
+          "readOnly": true,
           "inputSchema": {
             "type": "object",
             "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -27825,11 +27894,11 @@
               "content": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 2000000,
-                "description": "Feed content. Paste the JSON, XML, CSV, TSV or NDJSON payload directly. Maximum size is 2 MB."
+                "maxLength": 180000,
+                "description": "Inline JSON/XML/CSV/TSV/NDJSON feed payload (<=180 KB within the 256 KB HTTP POST envelope; use validate_feed_url up to 2 MB)."
               },
               "format": {
-                "description": "Optional input-format override. Omit or use auto to detect JSON, NDJSON, XML, CSV or TSV automatically.",
+                "description": "Format override (omit or auto to detect).",
                 "type": "string",
                 "enum": [
                   "auto",
@@ -27845,12 +27914,12 @@
               "content"
             ]
           },
-          "source": "https://github.com/metasearchcomtr/metasearch-mcp/blob/main/docs/tools.md"
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
         },
         {
           "name": "validate_criteo_catalog",
-          "description": "Run Criteo catalog readiness checks.",
-          "readOnly": null,
+          "description": "Shortcut for validate_feed(target=\"criteo\"). Runs Criteo catalog readiness pre-check.",
+          "readOnly": true,
           "inputSchema": {
             "type": "object",
             "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -27858,11 +27927,11 @@
               "content": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 2000000,
-                "description": "Feed content. Paste the JSON, XML, CSV, TSV or NDJSON payload directly. Maximum size is 2 MB."
+                "maxLength": 180000,
+                "description": "Inline JSON/XML/CSV/TSV/NDJSON feed payload (<=180 KB within the 256 KB HTTP POST envelope; use validate_feed_url up to 2 MB)."
               },
               "format": {
-                "description": "Optional input-format override. Omit or use auto to detect JSON, NDJSON, XML, CSV or TSV automatically.",
+                "description": "Format override (omit or auto to detect).",
                 "type": "string",
                 "enum": [
                   "auto",
@@ -27878,12 +27947,12 @@
               "content"
             ]
           },
-          "source": "https://github.com/metasearchcomtr/metasearch-mcp/blob/main/docs/tools.md"
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
         },
         {
           "name": "validate_hotel_master_data",
-          "description": "Run generic hotel master-data quality checks.",
-          "readOnly": null,
+          "description": "Shortcut for validate_feed(target=\"hotel_master_data\"). Runs generic hotel master-data audit.",
+          "readOnly": true,
           "inputSchema": {
             "type": "object",
             "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -27891,11 +27960,11 @@
               "content": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 2000000,
-                "description": "Feed content. Paste the JSON, XML, CSV, TSV or NDJSON payload directly. Maximum size is 2 MB."
+                "maxLength": 180000,
+                "description": "Inline JSON/XML/CSV/TSV/NDJSON feed payload (<=180 KB within the 256 KB HTTP POST envelope; use validate_feed_url up to 2 MB)."
               },
               "format": {
-                "description": "Optional input-format override. Omit or use auto to detect JSON, NDJSON, XML, CSV or TSV automatically.",
+                "description": "Format override (omit or auto to detect).",
                 "type": "string",
                 "enum": [
                   "auto",
@@ -27911,12 +27980,12 @@
               "content"
             ]
           },
-          "source": "https://github.com/metasearchcomtr/metasearch-mcp/blob/main/docs/tools.md"
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
         },
         {
           "name": "compare_feed_readiness",
-          "description": "Run one payload through several rule packs and compare scores/issues.",
-          "readOnly": null,
+          "description": "Run the same static feed through multiple platform rule packs and compare readiness scores, errors, warnings and validation issues.",
+          "readOnly": true,
           "inputSchema": {
             "type": "object",
             "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -27924,11 +27993,11 @@
               "content": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 2000000,
-                "description": "Feed content. Paste the JSON, XML, CSV, TSV or NDJSON payload directly. Maximum size is 2 MB."
+                "maxLength": 180000,
+                "description": "Inline JSON/XML/CSV/TSV/NDJSON feed payload (<=180 KB within the 256 KB HTTP POST envelope; use validate_feed_url up to 2 MB)."
               },
               "format": {
-                "description": "Optional input-format override. Omit or use auto to detect JSON, NDJSON, XML, CSV or TSV automatically.",
+                "description": "Format override (omit or auto to detect).",
                 "type": "string",
                 "enum": [
                   "auto",
@@ -27940,7 +28009,7 @@
                 ]
               },
               "targets": {
-                "description": "Optional list of validation targets. Omit to use every supported target.",
+                "description": "Optional targets (omit for all).",
                 "minItems": 1,
                 "maxItems": 6,
                 "type": "array",
@@ -27954,7 +28023,7 @@
                     "criteo",
                     "hotel_master_data"
                   ],
-                  "description": "Validation target. Choose a published-contract validator, readiness checker or the generic hotel master data audit."
+                  "description": "Target rule pack (google_hotel_center, wego, trivago, meta_catalog, criteo, hotel_master_data)."
                 }
               }
             },
@@ -27962,18 +28031,18 @@
               "content"
             ]
           },
-          "source": "https://github.com/metasearchcomtr/metasearch-mcp/blob/main/docs/tools.md"
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
         },
         {
           "name": "compare_platform_requirements",
-          "description": "Compare known published/readiness requirements before designing a mapping.",
-          "readOnly": null,
+          "description": "Compare documented or readiness-oriented field requirements across supported hotel and catalog platforms before designing a feed mapping.",
+          "readOnly": true,
           "inputSchema": {
             "type": "object",
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "properties": {
               "targets": {
-                "description": "Optional list of validation targets. Omit to use every supported target.",
+                "description": "Optional targets (omit for all).",
                 "minItems": 1,
                 "maxItems": 6,
                 "type": "array",
@@ -27987,17 +28056,17 @@
                     "criteo",
                     "hotel_master_data"
                   ],
-                  "description": "Validation target. Choose a published-contract validator, readiness checker or the generic hotel master data audit."
+                  "description": "Target rule pack (google_hotel_center, wego, trivago, meta_catalog, criteo, hotel_master_data)."
                 }
               }
             }
           },
-          "source": "https://github.com/metasearchcomtr/metasearch-mcp/blob/main/docs/tools.md"
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
         },
         {
           "name": "suggest_feed_fixes",
-          "description": "Return deterministic remediation steps derived from validation issue codes.",
-          "readOnly": null,
+          "description": "Validate a supplied feed for one target and turn deterministic validation issues into remediation actions for the affected records.",
+          "readOnly": true,
           "inputSchema": {
             "type": "object",
             "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -28012,16 +28081,16 @@
                   "criteo",
                   "hotel_master_data"
                 ],
-                "description": "Validation target. Choose a published-contract validator, readiness checker or the generic hotel master data audit."
+                "description": "Target rule pack (google_hotel_center, wego, trivago, meta_catalog, criteo, hotel_master_data)."
               },
               "content": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 2000000,
-                "description": "Feed content. Paste the JSON, XML, CSV, TSV or NDJSON payload directly. Maximum size is 2 MB."
+                "maxLength": 180000,
+                "description": "Inline JSON/XML/CSV/TSV/NDJSON feed payload (<=180 KB within the 256 KB HTTP POST envelope; use validate_feed_url up to 2 MB)."
               },
               "format": {
-                "description": "Optional input-format override. Omit or use auto to detect JSON, NDJSON, XML, CSV or TSV automatically.",
+                "description": "Format override (omit or auto to detect).",
                 "type": "string",
                 "enum": [
                   "auto",
@@ -28038,11 +28107,199 @@
               "content"
             ]
           },
-          "source": "https://github.com/metasearchcomtr/metasearch-mcp/blob/main/docs/tools.md"
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
+        },
+        {
+          "name": "diff_feeds",
+          "description": "Compare two static hotel feed snapshots (before vs after) to detect added, removed and modified properties, changed canonical fields, and optional target validation score delta.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "before": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 90000,
+                "description": "Baseline static feed payload (<= 90 KB; JSON, XML, CSV, TSV or NDJSON)."
+              },
+              "after": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 90000,
+                "description": "Updated static feed payload to compare against baseline (<= 90 KB)."
+              },
+              "format": {
+                "description": "Format override (omit or auto to detect).",
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "json",
+                  "xml",
+                  "csv",
+                  "tsv",
+                  "ndjson"
+                ]
+              },
+              "target": {
+                "description": "Optional target platform to compute before/after validation score delta.",
+                "type": "string",
+                "enum": [
+                  "wego",
+                  "google_hotel_center",
+                  "trivago",
+                  "meta_catalog",
+                  "criteo",
+                  "hotel_master_data"
+                ]
+              }
+            },
+            "required": [
+              "before",
+              "after"
+            ]
+          },
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
+        },
+        {
+          "name": "map_feed_to_target",
+          "description": "Normalize a hotel feed and map its canonical properties into the expected column or field names of a target platform (Google Hotel Center, Wego, trivago, Meta 2027, Criteo or generic).",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "target": {
+                "type": "string",
+                "enum": [
+                  "wego",
+                  "google_hotel_center",
+                  "trivago",
+                  "meta_catalog",
+                  "criteo",
+                  "hotel_master_data"
+                ],
+                "description": "Target rule pack (google_hotel_center, wego, trivago, meta_catalog, criteo, hotel_master_data)."
+              },
+              "content": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180000,
+                "description": "Inline JSON/XML/CSV/TSV/NDJSON feed payload (<=180 KB within the 256 KB HTTP POST envelope; use validate_feed_url up to 2 MB)."
+              },
+              "format": {
+                "description": "Format override (omit or auto to detect).",
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "json",
+                  "xml",
+                  "csv",
+                  "tsv",
+                  "ndjson"
+                ]
+              },
+              "offset": {
+                "description": "Zero-based record offset. Defaults to 0.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "limit": {
+                "description": "Maximum mapped records to return (1-500). Defaults to 100.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 500
+              }
+            },
+            "required": [
+              "target",
+              "content"
+            ]
+          },
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
+        },
+        {
+          "name": "generate_jsonld",
+          "description": "Generate a domain- and vertical-tailored Travel JSON-LD starter snippet (Hotel, TravelAgency, Airline or SoftwareApplication) with Google self-serving review and FAQPage SERP restriction notes.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "url": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 500,
+                "description": "Public website domain or URL (e.g. https://example-hotel.com)."
+              },
+              "vertical": {
+                "description": "Travel industry vertical profile. Defaults to hotel.",
+                "type": "string",
+                "enum": [
+                  "hotel",
+                  "ota",
+                  "airline",
+                  "travel-tech"
+                ]
+              },
+              "locale": {
+                "description": "Language for notes and placeholders. Defaults to en.",
+                "type": "string",
+                "enum": [
+                  "tr",
+                  "en"
+                ]
+              }
+            },
+            "required": [
+              "url"
+            ]
+          },
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
+        },
+        {
+          "name": "generate_llms_txt",
+          "description": "Generate a domain- and vertical-tailored /llms.txt community-proposal starter file alongside recommended robots.txt directives for live AI search crawlers.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "url": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 500,
+                "description": "Public website domain or URL (e.g. https://example-hotel.com)."
+              },
+              "vertical": {
+                "description": "Travel industry vertical profile. Defaults to hotel.",
+                "type": "string",
+                "enum": [
+                  "hotel",
+                  "ota",
+                  "airline",
+                  "travel-tech"
+                ]
+              },
+              "locale": {
+                "description": "Language for descriptions and headings. Defaults to en.",
+                "type": "string",
+                "enum": [
+                  "tr",
+                  "en"
+                ]
+              }
+            },
+            "required": [
+              "url"
+            ]
+          },
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
         },
         {
           "name": "get_glossary_term",
-          "description": "Look up a travel metasearch and distribution term (for example ARI, CPC, Rate Parity, NDC, Idempotency Key) in the metasearch.com.tr glossary.",
+          "description": "Look up a travel metasearch and distribution term (for example ARI, CPC, Rate Parity, NDC, Idempotency Key) in the Metasearch glossary (metasearch.dev EN / metasearch.com.tr TR). Returns the definition, canonical URL, the main article about the term when one exists, and related terms; unmatched queries return close suggestions.",
           "readOnly": true,
           "inputSchema": {
             "type": "object",
@@ -28067,11 +28324,11 @@
               "term"
             ]
           },
-          "source": "https://metasearch.com.tr/en/mcp"
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
         },
         {
           "name": "search_docs",
-          "description": "Search metasearch.com.tr technical guides, platform profiles, integration references, architecture playbooks, tools and glossary entries by keyword, locale and optional type.",
+          "description": "Search Metasearch.dev (EN) and metasearch.com.tr (TR) technical guides, platform profiles, integration references, architecture playbooks, tools and glossary entries by keyword, locale and optional type.",
           "readOnly": true,
           "inputSchema": {
             "type": "object",
@@ -28099,6 +28356,7 @@
                   "guide",
                   "profile",
                   "integration",
+                  "architecture",
                   "comparison",
                   "report",
                   "playbook",
@@ -28118,11 +28376,11 @@
               "query"
             ]
           },
-          "source": "https://metasearch.com.tr/en/mcp"
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
         },
         {
           "name": "get_article",
-          "description": "Retrieve the markdown content and metadata of a metasearch.com.tr article, platform profile, comparison or glossary page by localized path (e.g. /en/metasearch/hotels/google-hotels).",
+          "description": "Retrieve the markdown content and metadata of a Metasearch.dev (EN) or metasearch.com.tr (TR) article, platform profile, comparison or glossary page by path (e.g. /metasearch/hotels/google-hotels or legacy /en/metasearch/hotels/google-hotels). Supports offset/maxChars pagination when hasMore is true.",
           "readOnly": true,
           "inputSchema": {
             "type": "object",
@@ -28132,10 +28390,24 @@
                 "type": "string",
                 "minLength": 4,
                 "maxLength": 200,
-                "description": "Localized path starting with /tr/ or /en/ (or full metasearch.com.tr URL)."
+                "description": "Article path such as /metasearch/hotels/google-hotels, legacy /en/... or /tr/..., or full metasearch.dev / metasearch.com.tr URL."
+              },
+              "locale": {
+                "description": "Language edition (en -> metasearch.dev, tr -> metasearch.com.tr). Defaults to en when not inferred from path or URL.",
+                "type": "string",
+                "enum": [
+                  "tr",
+                  "en"
+                ]
+              },
+              "offset": {
+                "description": "Zero-based character offset for reading subsequent chunks. Defaults to 0.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
               },
               "maxChars": {
-                "description": "Maximum markdown body characters to return. Defaults to 16000.",
+                "description": "Maximum markdown body characters to return per call. Defaults to 16000.",
                 "type": "integer",
                 "minimum": 500,
                 "maximum": 24000
@@ -28145,11 +28417,11 @@
               "path"
             ]
           },
-          "source": "https://metasearch.com.tr/en/mcp"
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
         },
         {
           "name": "audit_travel_ai_readiness",
-          "description": "Audit a travel, hotel, OTA or airline website for AI search (ChatGPT, Gemini, Claude, Perplexity) readiness across 25 technical signals: AI crawler/WAF access, Travel JSON-LD schemas, SSR HTML readability, llms.txt/MCP discovery and technical AEO.",
+          "description": "Audit a travel, hotel, OTA or airline website for AI search (ChatGPT, Gemini, Claude, Perplexity) readiness across 25 technical signals: AI crawler/WAF access, Travel JSON-LD schemas, SSR HTML readability, llms.txt/MCP discovery and technical AEO. Provide a public URL for a live scan or raw HTML for offline analysis.",
           "readOnly": true,
           "inputSchema": {
             "type": "object",
@@ -28162,10 +28434,10 @@
                 "maxLength": 2000
               },
               "html": {
-                "description": "Optional raw HTML snapshot for offline analysis without outbound network requests. Provide either url or html.",
+                "description": "Optional raw HTML snapshot (up to ~180 KB within the 256 KB HTTP POST envelope) for offline analysis without outbound network requests. Provide either url or html.",
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 250000
+                "maxLength": 180000
               },
               "locale": {
                 "description": "Language for check titles, evidence and remediation steps. Defaults to en.",
@@ -28174,68 +28446,50 @@
                   "tr",
                   "en"
                 ]
+              },
+              "vertical": {
+                "description": "Travel industry vertical profile for schema evaluation. Defaults to hotel.",
+                "type": "string",
+                "enum": [
+                  "hotel",
+                  "ota",
+                  "airline",
+                  "travel-tech"
+                ]
               }
             }
           },
-          "source": "https://metasearch.com.tr/en/mcp"
-        },
-        {
-          "name": "diff_feeds",
-          "description": "Compare two hotel feed snapshots and report added, removed, or changed records.",
-          "readOnly": true,
-          "inputSchema": null,
-          "source": "https://metasearch.com.tr/mcp"
-        },
-        {
-          "name": "generate_jsonld",
-          "description": "Generate Schema.org Hotel/LodgingBusiness JSON-LD markup from structured property fields.",
-          "readOnly": true,
-          "inputSchema": null,
-          "source": "https://metasearch.com.tr/mcp"
-        },
-        {
-          "name": "generate_llms_txt",
-          "description": "Generate a structured llms.txt discovery file for a hotel or travel website.",
-          "readOnly": true,
-          "inputSchema": null,
-          "source": "https://metasearch.com.tr/mcp"
-        },
-        {
-          "name": "map_feed_to_target",
-          "description": "Map source hotel feed fields to a target metasearch channel schema.",
-          "readOnly": true,
-          "inputSchema": null,
-          "source": "https://metasearch.com.tr/mcp"
-        },
-        {
-          "name": "validate_feed_url",
-          "description": "Fetch and validate a remote hotel feed URL against metasearch schema rules.",
-          "readOnly": true,
-          "inputSchema": null,
-          "source": "https://metasearch.com.tr/mcp"
+          "source": "https://github.com/metasearchdev/metasearch-mcp/blob/main/docs/tools.md"
         }
       ],
       "install": [
         {
           "client": "claude-code",
           "method": "command",
-          "snippet": "claude mcp add --transport http metasearch https://metasearch.com.tr/mcp",
-          "source": "https://metasearch.com.tr/en/resources/validate-hotel-feeds-with-mcp",
-          "verifiedAt": "2026-11-26"
+          "snippet": "claude mcp add --transport http metasearch https://mcp.metasearch.dev/mcp",
+          "source": "https://metasearch.dev/resources/validate-hotel-feeds-with-mcp",
+          "verifiedAt": "2026-12-26"
         },
         {
           "client": "cursor",
           "method": "config-json",
-          "snippet": "{\n  \"mcpServers\": {\n    \"metasearch\": {\n      \"url\": \"https://metasearch.com.tr/mcp\"\n    }\n  }\n}",
-          "source": "https://metasearch.com.tr/en/resources/validate-hotel-feeds-with-mcp",
-          "verifiedAt": "2026-11-26"
+          "snippet": "{\n  \"mcpServers\": {\n    \"metasearch\": {\n      \"url\": \"https://mcp.metasearch.dev/mcp\"\n    }\n  }\n}",
+          "source": "https://metasearch.dev/resources/validate-hotel-feeds-with-mcp",
+          "verifiedAt": "2026-12-26"
+        },
+        {
+          "client": "generic",
+          "method": "config-json",
+          "snippet": "{\n  \"servers\": {\n    \"metasearch\": {\n      \"type\": \"http\",\n      \"url\": \"https://mcp.metasearch.dev/mcp\"\n    }\n  }\n}",
+          "source": "https://github.com/metasearchdev/metasearch-mcp",
+          "verifiedAt": "2026-12-26"
         }
       ],
       "capabilities": {
-        "search": null,
-        "booking": null,
-        "payments": null,
-        "affiliateLinks": null
+        "search": false,
+        "booking": false,
+        "payments": false,
+        "affiliateLinks": false
       },
       "pricing": {
         "model": null,
@@ -28244,7 +28498,7 @@
       },
       "rateLimits": null,
       "security": {
-        "notes": "The operator states validation payloads are not intentionally persisted, telemetry records only the tool name and explicit target, and hosted tools enforce a 2 MB feed-content limit per request. Do not send credentials or secrets as feed content.",
+        "notes": "The operator states validation payloads are not intentionally persisted, inline MCP HTTP POST calls enforce a 256 KB cap, and validate_feed_url fetches public static feed URLs up to 2 MB under SSRF and XXE protections. Do not send credentials or secrets as feed content.",
         "scopes": null
       },
       "alternatives": [],
@@ -97147,12 +97401,12 @@
       "logo": null
     },
     {
-      "id": "provider:metasearch-com-tr",
-      "slug": "metasearch-com-tr",
+      "id": "provider:metasearch-dev",
+      "slug": "metasearch-dev",
       "type": "provider",
-      "name": "metasearch.com.tr",
-      "summary": "Independent technical reference on hotel, flight and car-rental metasearch that also runs a hotel feed validator and an MCP server.",
-      "description": "The site describes itself as an independent technical reference covering platform profiles, feed and API integrations, mapping, attribution and booking handoff for travel metasearch. It is not a metasearch engine itself. Relationship: the site footer says \"Powered by bobin.tech\" and links to travelkit.dev, and its structured data names Bobin Technology (bobin.tech) as the parent organisation of both metasearch.com.tr and travelkit.dev.",
+      "name": "Metasearch.dev",
+      "summary": "Independent technical reference on hotel, flight and car-rental metasearch that also runs hotel feed validators and an MCP server.",
+      "description": "Metasearch.dev (global English edition; Turkish edition at metasearch.com.tr) is an independent technical reference covering platform profiles, feed and API integrations, mapping, attribution and booking handoff for travel metasearch. It is not a metasearch engine itself. Relationship: the site footer and llms.txt state that Metasearch.dev is operated by Bobin Technology (bobin.tech), which also operates travelkit.dev as a sister project.",
       "categories": [
         "lodging"
       ],
@@ -97162,16 +97416,22 @@
       "providerId": null,
       "sources": [
         {
-          "url": "https://metasearch.com.tr/en",
-          "label": "metasearch.com.tr home page",
+          "url": "https://metasearch.dev",
+          "label": "Metasearch.dev home page",
           "kind": "official-docs",
-          "accessedAt": "2026-12-05"
+          "accessedAt": "2026-12-26"
         },
         {
-          "url": "https://metasearch.com.tr/en/about",
-          "label": "About metasearch.com.tr",
+          "url": "https://metasearch.dev/about",
+          "label": "About Metasearch.dev",
           "kind": "official-docs",
-          "accessedAt": "2026-11-26"
+          "accessedAt": "2026-12-26"
+        },
+        {
+          "url": "https://metasearch.dev/disclosure",
+          "label": "Metasearch.dev disclosure & sister-project notice",
+          "kind": "official-docs",
+          "accessedAt": "2026-12-26"
         }
       ],
       "repositoryUrl": null,
@@ -97180,27 +97440,28 @@
       "publication": "published",
       "verification": {
         "status": "source-verified",
-        "lastVerifiedAt": "2026-11-26",
+        "lastVerifiedAt": "2026-12-26",
         "verifiedBy": "travelkit-maintainers",
         "evidence": [
           {
             "kind": "source-check",
-            "url": "https://metasearch.com.tr/en",
-            "date": "2026-11-26"
+            "url": "https://metasearch.dev",
+            "date": "2026-12-26"
           }
         ],
         "notes": null
       },
       "createdAt": "2026-11-26",
-      "updatedAt": "2026-12-05",
+      "updatedAt": "2026-12-26",
       "relatedIds": [
-        "mcp:metasearch-com-tr-mcp"
+        "mcp:metasearch-dev-mcp"
       ],
       "faq": null,
       "seo": null,
-      "officialWebsite": "https://metasearch.com.tr",
+      "officialWebsite": "https://metasearch.dev",
       "aliases": [
-        "metasearch"
+        "metasearch",
+        "metasearch.com.tr"
       ],
       "kind": "other",
       "relationships": [],
@@ -104281,9 +104542,9 @@
       "page": "https://travelkit.dev/mcp/maratsarbasov-flights-mcp",
       "json": "https://travelkit.dev/catalog/v1/mcp/maratsarbasov-flights-mcp.json"
     },
-    "mcp:metasearch-com-tr-mcp": {
-      "page": "https://travelkit.dev/mcp/metasearch-com-tr-mcp",
-      "json": "https://travelkit.dev/catalog/v1/mcp/metasearch-com-tr-mcp.json"
+    "mcp:metasearch-dev-mcp": {
+      "page": "https://travelkit.dev/mcp/metasearch-dev-mcp",
+      "json": "https://travelkit.dev/catalog/v1/mcp/metasearch-dev-mcp.json"
     },
     "mcp:meteosource-weather-mcp": {
       "page": "https://travelkit.dev/mcp/meteosource-weather-mcp",
@@ -105853,9 +106114,9 @@
       "page": "https://travelkit.dev/providers/maptiler",
       "json": "https://travelkit.dev/catalog/v1/provider/maptiler.json"
     },
-    "provider:metasearch-com-tr": {
-      "page": "https://travelkit.dev/providers/metasearch-com-tr",
-      "json": "https://travelkit.dev/catalog/v1/provider/metasearch-com-tr.json"
+    "provider:metasearch-dev": {
+      "page": "https://travelkit.dev/providers/metasearch-dev",
+      "json": "https://travelkit.dev/catalog/v1/provider/metasearch-dev.json"
     },
     "provider:meteosource": {
       "page": "https://travelkit.dev/providers/meteosource",
