@@ -1141,7 +1141,7 @@ function renderLandingHtml(origin: string): string {
     <header>
       <p class="eyebrow">Streamable HTTP · Zero API Keys · 180 req/min per IP</p>
       <h1>TravelKit Remote MCP Host</h1>
-      <p class="lead">Six deterministic, read-only travel MCP servers hosted on Cloudflare Workers (<code>/mcp</code> and 6 modular routes) plus a clearly separated Stateful Synthetic Booking Sandbox (<code>/sandbox</code>, 20 tools across all 9 mock travel providers). Connect directly from Claude Code, Cursor, VS Code, Codex, Claude Desktop, or ChatGPT Connectors — zero signup, zero API keys.</p>
+      <p class="lead">Six deterministic, read-only travel MCP servers hosted on Cloudflare Workers (<code>/mcp</code> and 6 modular routes) plus a clearly separated Stateful Synthetic Booking Sandbox (<code>/sandbox</code>, 20 tools across 9 mock travel providers). Connect directly from Claude Code, Cursor, VS Code, Codex, Claude Desktop, or ChatGPT Connectors — zero signup, zero API keys.</p>
       <div class="links">
         <a href="https://travelkit.dev/tools/mcp-playground">Interactive MCP Playground</a>
         <a href="https://travelkit.dev/mcp">Browse Travel MCPs</a>

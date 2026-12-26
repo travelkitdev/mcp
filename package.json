@@ -8,6 +8,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "test:workerd": "pnpm --filter @travelkit/remote-mcp-worker test:workerd",
+    "sync:catalog": "node scripts/sync-catalog-data.mjs",
     "sync:skills": "node scripts/sync-skills-data.mjs",
     "check": "pnpm build && pnpm typecheck && pnpm test",
     "smoke": "pnpm -r smoke",
