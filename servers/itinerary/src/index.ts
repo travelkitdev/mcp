@@ -788,14 +788,32 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
       "RFC 5545 DTSTAMP defaulted deterministically to earliest event start in UTC; pass generatedAt (ISO 8601) to set an explicit creation timestamp.";
   }
 
-  // Collect distinct non-UTC TZIDs referenced by VEVENTs so every TZID has a matching VTIMEZONE (RFC 5545 §3.2.19)
+  // Collect distinct non-UTC TZIDs referenced by VEVENTs so every TZID has a matching VTIMEZONE (RFC 5545 §3.2.19).
+  // If a non-all-day event crosses a DST offset transition or lands inside an ambiguous fall-back hour
+  // (where local wall-clock time repeats and DTEND could appear <= DTSTART), emit UTC timestamps (Z)
+  // per RFC 5545 §3.3.5 so every calendar client resolves the exact duration unambiguously.
   const referencedTimezones = new Map<string, number[]>();
   const resolvedEvents = parsedEvents.map(({ ev, idx, startMs, endMs }) => {
     const isAllDay =
       ev.allDay ??
       (DATE_ONLY_RE.test(ev.startTime.trim()) && DATE_ONLY_RE.test(ev.endTime.trim()));
     const safeTz = !isAllDay && ev.timezone ? sanitizeIcsLineValue(ev.timezone) : "";
-    const effectiveTz = safeTz && !isUtcTimezone(safeTz) ? safeTz : null;
+    let effectiveTz = safeTz && !isUtcTimezone(safeTz) ? safeTz : null;
+    if (effectiveTz) {
+      const startOff = getTzOffsetMinutes(startMs, effectiveTz);
+      const endOff = getTzOffsetMinutes(endMs, effectiveTz);
+      const localStart = formatTzIcs(startMs, effectiveTz);
+      const localEnd = formatTzIcs(endMs, effectiveTz);
+      const crossesDst = startOff !== endOff;
+      const inFallbackRepeat =
+        getTzOffsetMinutes(startMs - 3_600_000, effectiveTz) > startOff ||
+        startOff > getTzOffsetMinutes(startMs + 3_600_000, effectiveTz) ||
+        getTzOffsetMinutes(endMs - 3_600_000, effectiveTz) > endOff ||
+        endOff > getTzOffsetMinutes(endMs + 3_600_000, effectiveTz);
+      if (crossesDst || inFallbackRepeat || (endMs > startMs && localEnd <= localStart)) {
+        effectiveTz = null;
+      }
+    }
     if (effectiveTz) {
       const instants = referencedTimezones.get(effectiveTz);
       if (instants) {

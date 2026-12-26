@@ -2,7 +2,7 @@
  * Stateful Synthetic Booking Sandbox MCP Server (`/sandbox`).
  *
  * Strictly separated from TravelKit's read-only Unified (`/mcp`) and modular endpoints.
- * Bridges all 9 TravelKit mock providers via Cloudflare Workers Service Binding (`env.MOCK_API`)
+ * Bridges all 13 TravelKit mock providers via Cloudflare Workers Service Binding (`env.MOCK_API`)
  * or optional `MOCK_API_BASE_URL` / injected `mockFetch` (for local dev and unit tests).
  *
  * Supports dual-era MCP JSON-RPC 2.0 (`2026-07-28` + legacy `2025-11-25`..`2024-11-05`).
@@ -29,7 +29,7 @@ export const SANDBOX_CAPABILITIES = {
 } as const;
 
 export const SANDBOX_INSTRUCTIONS =
-  "Stateful synthetic booking sandbox MCP server covering all 9 TravelKit mock providers (Duffel Air v2, Expedia Group Rapid v3, Booking.com Demand v3.3, Hotelbeds 1.0, GetYourGuide v1, Apaleo PMS v1, Airwallex Issuing v1, Rail Europe ERA v1, Avis Budget v2). All inventory, bookings, folios, and virtual cards are 100% synthetic (~30-minute session TTL). Reuse the returned session_id across turns (or via Mcp-Session-Id / X-TravelKit-Session) to chain search -> price check -> book -> retrieve -> cancel/refund flows, and inject deterministic failures with the scenario parameter. Never send real credentials or real passenger PII.";
+  "Stateful synthetic booking sandbox MCP server covering all 13 TravelKit mock providers (Duffel Air v2, Expedia Group Rapid v3, Booking.com Demand v3.3, Hotelbeds 1.0, GetYourGuide v1, Apaleo PMS v1, Airwallex Issuing v1, Rail Europe ERA v1, Avis Budget v2, Amadeus Self-Service v2, OCTO v1, RateHawk ETG v3, Airalo eSIM v2). All inventory, bookings, folios, and virtual cards are 100% synthetic (~30-minute session TTL). Reuse the returned session_id across turns (or via Mcp-Session-Id / X-TravelKit-Session) to chain search -> price check -> book -> retrieve -> cancel/refund flows, and inject deterministic failures with the scenario parameter. Never send real credentials or real passenger PII.";
 
 export type SandboxProviderId =
   | "duffel"
@@ -40,7 +40,11 @@ export type SandboxProviderId =
   | "apaleo"
   | "airwallex"
   | "rail-europe"
-  | "avis-budget";
+  | "avis-budget"
+  | "amadeus-self-service"
+  | "octo"
+  | "ratehawk"
+  | "airalo";
 
 export const SANDBOX_PROVIDER_IDS: readonly SandboxProviderId[] = [
   "duffel",
@@ -52,6 +56,10 @@ export const SANDBOX_PROVIDER_IDS: readonly SandboxProviderId[] = [
   "airwallex",
   "rail-europe",
   "avis-budget",
+  "amadeus-self-service",
+  "octo",
+  "ratehawk",
+  "airalo",
 ] as const;
 
 const SANDBOX_PROVIDER_SET = new Set<string>(SANDBOX_PROVIDER_IDS);
@@ -92,6 +100,10 @@ const PROVIDER_EXTRA_HEADERS: Readonly<Record<SandboxProviderId, Readonly<Record
   airwallex: {},
   "rail-europe": { "X-Point-Of-Sale": "FR-DEMO" },
   "avis-budget": { client_id: "tk_abg_demo_client" },
+  "amadeus-self-service": {},
+  octo: { "Octo-Capabilities": "octo/pricing" },
+  ratehawk: {},
+  airalo: {},
 };
 
 export interface ServiceBindingFetcher {
@@ -317,6 +329,77 @@ const PROVIDER_CATALOG: readonly ProviderCatalogItem[] = [
       { trigger: "driver_email=decline@mock.travelkit.dev", behavior: "402 PAYMENT_DECLINED on book" },
     ],
   },
+  {
+    id: "amadeus-self-service",
+    name: "Amadeus Self-Service Flight API v2",
+    vertical: "flights",
+    version: "v2",
+    tools: ["sandbox_raw_request"],
+    workflow: [
+      "1. sandbox_raw_request(provider='amadeus-self-service', method='GET', path='/v2/shopping/flight-offers', query={originLocationCode:'IST',destinationLocationCode:'LHR',departureDate:'2027-07-01',adults:1})",
+      "2. sandbox_raw_request(provider='amadeus-self-service', method='POST', path='/v1/shopping/flight-offers/pricing', body={data:{type:'flight-offers-pricing',flightOffers:[offer]}})",
+      "3. sandbox_raw_request(provider='amadeus-self-service', method='POST', path='/v1/booking/flight-orders', body={...})",
+    ],
+    default_headers: ["X-TravelKit-Auth-Mode: permissive"],
+    magic_fixtures: [
+      { trigger: "destinationLocationCode=PC1", behavior: "+12% PRICE DISCREPANCY on pricing" },
+      { trigger: "destinationLocationCode=SO1", behavior: "400 NO FARE APPLICABLE on pricing" },
+      { trigger: "destinationLocationCode=EM1", behavior: "200 empty data: []" },
+    ],
+  },
+  {
+    id: "octo",
+    name: "OCTO Open Connectivity API v1",
+    vertical: "activities",
+    version: "v1",
+    tools: ["sandbox_raw_request"],
+    workflow: [
+      "1. sandbox_raw_request(provider='octo', method='GET', path='/products')",
+      "2. sandbox_raw_request(provider='octo', method='POST', path='/availability', body={productId:'prod_tk_bosphorus',optionId:'opt_standard',localDateStart:'2027-07-01'})",
+      "3. sandbox_raw_request(provider='octo', method='POST', path='/bookings', body={...}) -> POST /bookings/{uuid}/confirm",
+    ],
+    default_headers: ["Octo-Capabilities: octo/pricing", "X-TravelKit-Auth-Mode: permissive"],
+    magic_fixtures: [
+      { trigger: "productId=prod_tk_pricechange", behavior: "+12% pricing on hold" },
+      { trigger: "productId=prod_tk_soldout", behavior: "400 AVAILABILITY_NOT_AVAILABLE" },
+      { trigger: "productId=prod_tk_empty", behavior: "200 empty []" },
+    ],
+  },
+  {
+    id: "ratehawk",
+    name: "RateHawk / ETG B2B Hotel API v3",
+    vertical: "lodging-bedbank",
+    version: "v3",
+    tools: ["sandbox_raw_request"],
+    workflow: [
+      "1. sandbox_raw_request(provider='ratehawk', method='POST', path='/search/serp/region', body={checkin:'2027-07-01',checkout:'2027-07-03',residency:'gb',region_id:1639,currency:'EUR'})",
+      "2. sandbox_raw_request(provider='ratehawk', method='POST', path='/hotel/prebook', body={hash})",
+      "3. sandbox_raw_request(provider='ratehawk', method='POST', path='/hotel/order/booking/form', body={...}) -> /hotel/order/booking/finish",
+    ],
+    default_headers: ["X-TravelKit-Auth-Mode: permissive"],
+    magic_fixtures: [
+      { trigger: "region_id=99005", behavior: "429 endpoint_exceeded_limit" },
+      { trigger: "region_id=99004", behavior: "200 empty hotels []" },
+      { trigger: "user.email=decline@mock.travelkit.dev", behavior: "402 insufficient_b2b_balance" },
+    ],
+  },
+  {
+    id: "airalo",
+    name: "Airalo Partner eSIM API v2",
+    vertical: "esim",
+    version: "v2",
+    tools: ["sandbox_raw_request"],
+    workflow: [
+      "1. sandbox_raw_request(provider='airalo', method='GET', path='/v2/packages', query={'filter[country]':'JP'})",
+      "2. sandbox_raw_request(provider='airalo', method='POST', path='/v2/orders', body={package_id:'japan-5gb-30days',quantity:1})",
+      "3. sandbox_raw_request(provider='airalo', method='GET', path='/v2/sims/{iccid}/usage')",
+    ],
+    default_headers: ["X-TravelKit-Auth-Mode: permissive"],
+    magic_fixtures: [
+      { trigger: "package_id=pkg_tk_soldout", behavior: "422 out of stock on order" },
+      { trigger: "scenario=payment-failed", behavior: "402 partner credit declined" },
+    ],
+  },
 ];
 
 const CONTROL_INPUT_PROPS = {
@@ -402,9 +485,9 @@ const ANN_STATEFUL_DESTRUCTIVE = {
 export const SANDBOX_TOOLS = [
   {
     name: "sandbox_list_providers",
-    title: "List all 9 synthetic sandbox providers",
+    title: "List all 13 synthetic sandbox providers",
     description:
-      "List all 9 TravelKit synthetic mock providers (flights, lodging, bedbank, activities, PMS, virtual cards, rail, car rental), their MCP workflows, magic test fixtures, and supported failure-injection scenarios.",
+      "List all 13 TravelKit synthetic mock providers (flights, lodging, bedbank, activities, PMS, virtual cards, rail, car rental, eSIM), their MCP workflows, magic test fixtures, and supported failure-injection scenarios.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1506,7 +1589,7 @@ export const SANDBOX_TOOLS = [
     name: "sandbox_raw_request",
     title: "Send raw HTTP request to any mock provider endpoint",
     description:
-      "SSRF-safe escape hatch to invoke any supported endpoint on any of the 9 TravelKit mock providers (e.g. GET /v3/regions on expedia-rapid or GET /_endpoints on any provider). Rejects unknown providers, external URLs, and path traversal.",
+      "SSRF-safe escape hatch to invoke any supported endpoint on any of the 13 TravelKit mock providers (e.g. GET /v3/regions on expedia-rapid, POST /bookings on octo, GET /v2/packages on airalo, or GET /_endpoints on any provider). Rejects unknown providers, external URLs, and path traversal.",
     inputSchema: {
       type: "object",
       properties: {

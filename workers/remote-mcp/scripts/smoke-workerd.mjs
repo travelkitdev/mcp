@@ -243,7 +243,7 @@ async function main() {
     assert.equal(sandboxProvidersRes.status, 200);
     const sandboxProvidersJson = await sandboxProvidersRes.json();
     assert.equal(sandboxProvidersJson.result.isError, false);
-    assert.equal(sandboxProvidersJson.result.structuredContent.provider_count, 9);
+    assert.equal(sandboxProvidersJson.result.structuredContent.provider_count, 13);
     assert.equal(sandboxProvidersJson.result.structuredContent.synthetic, true);
 
     const ogRes = await fetch(`${baseUrl}/og.png`);

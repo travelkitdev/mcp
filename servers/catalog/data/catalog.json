@@ -26413,7 +26413,7 @@
             "date": "2026-12-13"
           }
         ],
-        "notes": "Verified against corporate.lastminute.com official press release."
+        "notes": "Verified against corporate.lastminute.com official press release. Automated MCP health probes currently receive HTTP 403 (likely WAF/bot protection on mcp.lastminute.com)."
       },
       "createdAt": "2026-12-13",
       "updatedAt": "2026-12-13",
@@ -57817,6 +57817,9 @@
       "evals": [
         "evals/clear-48h.yaml",
         "evals/conflicting.yaml",
+        "evals/dst-fall-back-berlin-48h.yaml",
+        "evals/dst-fall-back-new-york-24h.yaml",
+        "evals/dst-spring-forward-berlin-48h.yaml",
         "evals/tiered-with-context.yaml"
       ]
     },
@@ -58467,7 +58470,7 @@
             "date": "2026-12-14"
           }
         ],
-        "notes": "Authored, structurally verified, and passed live behavioural evals (3/3 on claude-opus-5-5) on 2026-12-14."
+        "notes": "Authored, structurally verified, and passed live behavioural evals (6/6 on claude-opus-5-5) on 2026-12-26."
       },
       "createdAt": "2026-12-12",
       "updatedAt": "2026-12-19",
@@ -58507,7 +58510,10 @@
       "outputs": "An informational (non-legal-advice) assessment with a four-regime scope matrix, separated refund/care/compensation analysis, missing-fact flags and regulator escalation steps.",
       "requiresAuthoritativeSources": true,
       "evals": [
+        "evals/istanbul-antalya-domestic-shy.yaml",
         "evals/istanbul-frankfurt-shy-vs-eu261.yaml",
+        "evals/istanbul-london-shy-extraordinary-care.yaml",
+        "evals/istanbul-new-york-shy-longhaul.yaml",
         "evals/london-new-york-uk261-extraordinary.yaml",
         "evals/us-domestic-significant-delay-refund.yaml"
       ]

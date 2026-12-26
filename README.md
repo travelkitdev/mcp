@@ -7,7 +7,7 @@
 
 Open-source travel integration hub & deterministic **Model Context Protocol (MCP)** servers maintained by **[TravelKit.dev](https://travelkit.dev)** — **not a booking broker or OTA**.
 
-All **6 read-only first-party servers** require **zero API keys**, make **zero outbound network requests**, and support dual-era MCP JSON-RPC (**`2026-07-28`** stateless + legacy **`2025-11-25`..`2024-11-05`** `initialize` handshake). The Cloudflare Worker also hosts a clearly separated **7th endpoint**, **`POST /sandbox`** (20 stateful synthetic booking & failure-simulation tools across all 9 `mock.travelkit.dev` travel APIs, `readOnly: false`, synthetic data only).
+All **6 read-only first-party servers** require **zero API keys**, make **zero outbound network requests**, and support dual-era MCP JSON-RPC (**`2026-07-28`** stateless + legacy **`2025-11-25`..`2024-11-05`** `initialize` handshake). The Cloudflare Worker also hosts a clearly separated **7th endpoint**, **`POST /sandbox`** (20 stateful synthetic booking & failure-simulation tools across all 13 `mock.travelkit.dev` travel APIs, `readOnly: false`, synthetic data only).
 
 ### 10-Second Quick Start (Zero API Key)
 
@@ -49,7 +49,7 @@ Example call (`airport_distance` between `IST` and `LHR`):
 [`workers/remote-mcp`](./workers/remote-mcp/) (`@travelkit/remote-mcp-worker`) hosts all 6 read-only servers on Cloudflare Workers at `https://mcp.travelkit.dev`, both as a **single unified endpoint** (`POST /mcp`) and as **6 modular per-server endpoints**, plus the dedicated **stateful synthetic booking sandbox** (`POST /sandbox`):
 
 - `POST https://mcp.travelkit.dev/mcp` — **Unified read-only endpoint (Recommended for IDEs, Claude/ChatGPT Connectors & exploration):** all 18 read-only tools + 50 skill `resources/*` & `prompts/*` behind one keyless URL
-- `POST https://mcp.travelkit.dev/sandbox` — **Stateful Synthetic Booking Sandbox (`readOnly: false`, synthetic only):** 20 booking, retrieval, cancellation & failure-simulation tools across all 9 `mock.travelkit.dev` travel APIs
+- `POST https://mcp.travelkit.dev/sandbox` — **Stateful Synthetic Booking Sandbox (`readOnly: false`, synthetic only):** 20 booking, retrieval, cancellation & failure-simulation tools across all 13 `mock.travelkit.dev` travel APIs
 - `GET https://mcp.travelkit.dev/` — HTML landing page (browser) or JSON discovery index
 - `GET https://mcp.travelkit.dev/health` — Slim operational health JSON (`status`, `version`, `unifiedEndpoint`, `serverCount`, `toolCount`, `sandboxEndpoint`, `sandboxToolCount`)
 - `GET https://mcp.travelkit.dev/index.json` — Full JSON discovery index (`unifiedEndpoint`, `sandboxEndpoint`, 6 modular `endpoints`, `rateLimit`, `usageGuidance`, `selfHost`)

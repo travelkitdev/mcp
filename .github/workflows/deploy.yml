@@ -160,7 +160,7 @@ jobs:
                 }),
               });
               assert.equal(sandboxProviders.result.isError, false);
-              assert.equal(sandboxProviders.result.structuredContent.provider_count, 9);
+              assert.equal(sandboxProviders.result.structuredContent.provider_count, 13);
             }
 
             (async () => {
@@ -171,7 +171,7 @@ jobs:
               for (let attempt = 1; attempt <= maxAttempts; attempt++) {
                 try {
                   await runChecks();
-                  console.log(`Post-deploy smoke checks passed on attempt ${attempt}/${maxAttempts}: /health, /index.json, server-card.json, /og.png, /copy.js, POST /mcp (18 tools), POST /sandbox (20 tools + 9 providers).`);
+                  console.log(`Post-deploy smoke checks passed on attempt ${attempt}/${maxAttempts}: /health, /index.json, server-card.json, /og.png, /copy.js, POST /mcp (18 tools), POST /sandbox (20 tools + 13 providers).`);
                   return;
                 } catch (err) {
                   lastErr = err;

@@ -600,3 +600,22 @@ test("itinerary_to_ics supports optional generatedAt DTSTAMP, outputSchema, case
     assert.match(res.error.message, /"id"/);
   }
 });
+
+test("itinerary_to_ics emits unambiguous UTC timestamps across winter DST fall-back so DTEND is never before DTSTART", () => {
+  // Europe/Berlin falls back on 2026-10-25 from 03:00+02:00 to 02:00+01:00.
+  // 02:30+02:00 (00:30Z) -> 02:15+01:00 (01:15Z) is a valid 45-minute event whose local wall-clock end looks earlier than start.
+  const res = itineraryToIcs({
+    calendarName: "DST Fallback Test",
+    events: [
+      {
+        summary: "Overnight train across fall-back",
+        startTime: "2026-10-25T02:30:00+02:00",
+        endTime: "2026-10-25T02:15:00+01:00",
+        timezone: "Europe/Berlin",
+      },
+    ],
+  });
+  assert.ok(res.ics.includes("DTSTART:20261025T003000Z\r\n"), `Expected UTC DTSTART, got:\n${res.ics}`);
+  assert.ok(res.ics.includes("DTEND:20261025T011500Z\r\n"), `Expected UTC DTEND, got:\n${res.ics}`);
+  assert.ok(!res.ics.includes("DTEND;TZID=Europe/Berlin:20261025T021500"), "Must not emit inverted local wall-clock DTEND");
+});

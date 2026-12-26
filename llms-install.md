@@ -65,7 +65,7 @@ Use individual modules (2–4 tools each) in production pipelines:
 
 ## Optional: Stateful Synthetic Booking Sandbox (`readOnly: false`)
 
-Connect only when testing synthetic booking lifecycles against `mock.travelkit.dev` (20 stateful tools across 9 mock providers; **100% synthetic data, no real bookings or payments**):
+Connect only when testing synthetic booking lifecycles against `mock.travelkit.dev` (20 stateful tools across all 13 mock providers; **100% synthetic data, no real bookings or payments**):
 
 - Endpoint URL: `https://mcp.travelkit.dev/sandbox`
 

@@ -76,10 +76,11 @@ export const REGIME_COMPARISONS: Readonly<Record<RegimeId, RegimeComparisonEntry
     regime: "EU261",
     name: "EU Air Passenger Rights (EC 261/2004)",
     jurisdiction: "European Union, EEA (IS, LI, NO), and Switzerland",
-    legalCitation: "Regulation (EC) No 261/2004; CJEU Joined Cases C-402/07 & C-432/07 (Sturgeon)",
+    legalCitation:
+      "Regulation (EC) No 261/2004; CJEU Joined Cases C-402/07 & C-432/07 (Sturgeon) & C-581/10 (Nelson). Upcoming reform: Regulation (EU) 2026/2202 applies from 23 October 2027; EC 261/2004 remains in force until then.",
     scopeSummary:
       "All flights departing an EU/EEA/CH airport (any carrier), plus flights arriving into EU/EEA/CH operated by an EU/EEA/CH carrier.",
-    delayCompensationThreshold: "Arrival delay >= 3 hours (180 min) at final destination.",
+    delayCompensationThreshold: "Arrival delay >= 3 hours (180 min) at final destination (until EU Regulation 2026/2202 takes effect on 23 Oct 2027).",
     cancellationNoticeExemption: "No cash compensation if notified >= 14 days before scheduled departure.",
     statutoryAmounts: [
       { band: "<= 1,500 km", amount: "EUR 250" },
@@ -87,7 +88,7 @@ export const REGIME_COMPARISONS: Readonly<Record<RegimeId, RegimeComparisonEntry
       { band: "> 3,500 km (non-intra-EU)", amount: "EUR 600" },
     ],
     reroutingReduction50Pct:
-      "50% reduction (Art. 7(2)) if rerouted arrival delay <= 2h (<=1500km), <= 3h (1500-3500km / intra-EU), or <= 4h (>3500km); also applies to 3h-to-<4h delays on >3500km flights.",
+      "50% reduction (Art. 7(2)) if rerouted arrival delay does not exceed 2h (<=1500km), 3h (1500-3500km / intra-EU), or 4h (>3500km); also applies to arrival delays of 3h to <=4h (<=240 min, Art. 7(2)(c) 'does not exceed four hours' per Sturgeon/Nelson) on >3500km flights.",
     dutyOfCare:
       "Meals/refreshments & 2 free communications at >=2h (<=1500km), >=3h (1500-3500km / intra-EU), >=4h (>3500km); hotel + transfer for overnight waits. Applies even in extraordinary circumstances.",
     extraordinaryCircumstancesExemption:

@@ -2,7 +2,7 @@
  * Cloudflare Worker hosting TravelKit's 6 first-party read-only MCP servers
  * over Streamable HTTP (JSON-RPC 2.0 POST + CORS + GET / HTML landing or JSON discovery),
  * both as a single unified endpoint (`POST /mcp`) and as 6 modular per-server endpoints,
- * plus a clearly separated stateful synthetic booking sandbox (`POST /sandbox`, 20 tools across 9 mock providers).
+ * plus a clearly separated stateful synthetic booking sandbox (`POST /sandbox`, 20 tools across 13 mock providers).
  *
  * Routes:
  *   GET/HEAD /                                 -> HTML landing page (Accept: text/html) or JSON discovery index
@@ -17,7 +17,7 @@
  *   GET/HEAD /favicon.svg                      -> Scalable SVG TravelKit brand favicon
  *   GET/HEAD /copy.js                          -> Zero-dependency CSP-safe clipboard copy helper for landing page
  *   POST     /mcp                              -> Unified Read-Only TravelKit MCP (all 6 servers: 18 tools + 50 skill resources & prompts)
- *   POST     /sandbox                          -> Stateful Synthetic Booking Sandbox MCP (20 tools · all 9 mock providers · readOnly: false)
+ *   POST     /sandbox                          -> Stateful Synthetic Booking Sandbox MCP (20 tools · all 13 mock providers · readOnly: false)
  *   POST     /catalog                          -> @travelkit/catalog
  *   POST     /airports                         -> @travelkit/airports-mcp
  *   POST     /codes                            -> @travelkit/codes-mcp
@@ -363,7 +363,7 @@ const ROUTE_MAP = new Map<string, RouteDef>(ALL_ROUTES.map((r) => [r.path, r]));
 
 const SANDBOX_PATH = "/sandbox";
 const SANDBOX_DESCRIPTION =
-  "Stateful synthetic booking sandbox MCP server covering all 9 TravelKit mock providers (Duffel Air v2, Expedia Rapid v3, Booking.com Demand v3.3, Hotelbeds 1.0, GetYourGuide v1, Apaleo PMS v1, Airwallex Issuing v1, Rail Europe ERA v1, Avis Budget v2) — 20 tools, 100% synthetic data, ~30-minute session TTL, readOnly: false.";
+  `Stateful synthetic booking sandbox MCP server covering all ${SANDBOX_PROVIDER_IDS.length} TravelKit mock providers (Duffel Air v2, Expedia Rapid v3, Booking.com Demand v3.3, Hotelbeds 1.0, GetYourGuide v1, Apaleo PMS v1, Airwallex Issuing v1, Rail Europe ERA v1, Avis Budget v2, Amadeus Self-Service v2, OCTO v1, RateHawk ETG v3, Airalo eSIM v2) — 20 tools, 100% synthetic data, ~30-minute session TTL, readOnly: false.`;
 const AVAILABLE_MCP_ENDPOINTS: readonly string[] = [
   ...ALL_ROUTES.map((r) => r.path),
   SANDBOX_PATH,
@@ -931,7 +931,7 @@ function renderLandingHtml(origin: string): string {
   const sandboxUrl = `${origin}${SANDBOX_PATH}`;
   const pageTitle = "TravelKit Remote MCP — Free Keyless Travel MCP Servers";
   const pageDesc =
-    "Unified read-only TravelKit MCP endpoint (/mcp, 18 tools + 50 skills), 6 modular read-only travel MCP servers, and a dedicated Stateful Synthetic Booking Sandbox (/sandbox, 20 tools across 9 mock providers) over Streamable HTTP — zero API keys.";
+    "Unified read-only TravelKit MCP endpoint (/mcp, 18 tools + 50 skills), 6 modular read-only travel MCP servers, and a dedicated Stateful Synthetic Booking Sandbox (/sandbox, 20 tools across 13 mock providers) over Streamable HTTP — zero API keys.";
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "WebAPI",
@@ -1141,7 +1141,7 @@ function renderLandingHtml(origin: string): string {
     <header>
       <p class="eyebrow">Streamable HTTP · Zero API Keys · 180 req/min per IP</p>
       <h1>TravelKit Remote MCP Host</h1>
-      <p class="lead">Six deterministic, read-only travel MCP servers hosted on Cloudflare Workers (<code>/mcp</code> and 6 modular routes) plus a clearly separated Stateful Synthetic Booking Sandbox (<code>/sandbox</code>, 20 tools across 9 mock travel providers). Connect directly from Claude Code, Cursor, VS Code, Codex, Claude Desktop, or ChatGPT Connectors — zero signup, zero API keys.</p>
+      <p class="lead">Six deterministic, read-only travel MCP servers hosted on Cloudflare Workers (<code>/mcp</code> and 6 modular routes) plus a clearly separated Stateful Synthetic Booking Sandbox (<code>/sandbox</code>, 20 tools across 13 mock travel providers). Connect directly from Claude Code, Cursor, VS Code, Codex, Claude Desktop, or ChatGPT Connectors — zero signup, zero API keys.</p>
       <div class="links">
         <a href="https://travelkit.dev/tools/mcp-playground">Interactive MCP Playground</a>
         <a href="https://travelkit.dev/mcp">Browse Travel MCPs</a>
@@ -1166,7 +1166,7 @@ function renderLandingHtml(origin: string): string {
         <div class="guidance">
           <div><strong>Unified <code>/mcp</code> (${UNIFIED_TOOLS.length} tools + 50 skills · read-only):</strong> Best for IDEs, Claude/ChatGPT Connectors, and interactive exploration behind a single keyless URL.</div>
           <div><strong>Modular endpoints (2–4 tools each · read-only):</strong> Best for production agents that need minimal tool-definition context-window overhead (<code>/catalog</code>, <code>/airports</code>, <code>/codes</code>, <code>/passenger-rights</code>, <code>/itinerary</code>, <code>/skills</code>).</div>
-          <div><strong>Stateful Sandbox <code>/sandbox</code> (${SANDBOX_TOOLS.length} tools · 9 mock providers · <code>readOnly: false</code>):</strong> Dedicated synthetic booking sandbox (<code>${escapeHtml(sandboxUrl)}</code>) for testing flights, hotels, activities, rail, cars, PMS folios, and virtual cards with zero real credentials.</div>
+          <div><strong>Stateful Sandbox <code>/sandbox</code> (${SANDBOX_TOOLS.length} tools · ${SANDBOX_PROVIDER_IDS.length} mock providers · <code>readOnly: false</code>):</strong> Dedicated synthetic booking sandbox (<code>${escapeHtml(sandboxUrl)}</code>) for testing flights, hotels, activities, rail, cars, PMS folios, virtual cards, and eSIMs with zero real credentials.</div>
         </div>
       </div>
 

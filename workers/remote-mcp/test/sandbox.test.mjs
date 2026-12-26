@@ -20,6 +20,10 @@ const EXPECTED_PROVIDERS = [
   "airwallex",
   "rail-europe",
   "avis-budget",
+  "amadeus-self-service",
+  "octo",
+  "ratehawk",
+  "airalo",
 ];
 
 const EXPECTED_SANDBOX_TOOLS = [
@@ -810,7 +814,7 @@ test("Trust boundary, discovery metadata, CORS headers, and landing page expose 
   assert.equal(index.sandboxEndpoint.name, "travelkit-sandbox-mcp");
   assert.equal(index.sandboxEndpoint.readOnly, false);
   assert.equal(index.sandboxEndpoint.stateful, true);
-  assert.equal(index.sandboxEndpoint.providers.length, 9);
+  assert.equal(index.sandboxEndpoint.providers.length, 13);
   assert.equal(index.sandboxEndpoint.tools.length, 20);
 
   // 3. /.well-known/mcp/server-card.json exposes sandbox block alongside unified & 6 servers
@@ -821,7 +825,7 @@ test("Trust boundary, discovery metadata, CORS headers, and landing page expose 
   assert.equal(card.sandbox.endpoint, `${BASE}/sandbox`);
   assert.equal(card.sandbox.readOnly, false);
   assert.equal(card.sandbox.tools.length, 20);
-  assert.equal(card.sandbox.providers.length, 9);
+  assert.equal(card.sandbox.providers.length, 13);
 
   // 4. /llms.txt & HTML landing page showcase /sandbox and playground link
   const llmsText = await (await worker.fetch(new Request(`${BASE}/llms.txt`))).text();
@@ -953,7 +957,7 @@ test("/sandbox MCP handshake (2026-07-28 + legacy initialize), 20 tools schema/a
   assert.equal(lpResult.isError, false);
   assert.equal(lpSc.synthetic, true);
   assert.equal(lpSc.ok, true);
-  assert.equal(lpSc.provider_count, 9);
+  assert.equal(lpSc.provider_count, 13);
   assert.deepEqual(
     lpSc.providers.map((p) => p.id),
     EXPECTED_PROVIDERS,
