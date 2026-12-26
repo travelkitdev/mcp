@@ -1,7 +1,7 @@
 {
   "name": "@travelkit/skills-mcp",
   "mcpName": "dev.travelkit/skills-mcp",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Offline, read-only travel MCP server serving all 50 first-party TravelKit agent skills (SKILL.md) and 8 curated skill packs as MCP tools, resources, and prompts.",
   "keywords": [
     "travel",

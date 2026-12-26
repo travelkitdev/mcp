@@ -1,7 +1,7 @@
 {
   "name": "@travelkit/itinerary-mcp",
   "mcpName": "dev.travelkit/itinerary-mcp",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Offline, read-only travel MCP server for validating multi-segment travel itineraries (chronology, overlaps, MCT, metro airport transfers, hotel alignment) and converting itineraries to RFC 5545 .ics calendars.",
   "keywords": [
     "travel",

@@ -19,9 +19,18 @@ claude mcp add --transport http travelkit https://mcp.travelkit.dev/mcp
 # https://travelkit.dev/tools/mcp-playground
 ```
 
-Example call (`airport_distance` between `IST` and `LHR`):
+Example call (`airport_distance` between `IST` and `LHR` — `structuredContent` output):
 ```json
-{ "from": "IST", "to": "LHR", "greatCircleKm": 2488.3, "eu261Band": "1500_to_3500km" }
+{
+  "from": { "iata": "IST", "icao": "LTFM", "name": "Istanbul Airport", "city": "Istanbul", "country": "TR", "countryName": "Türkiye", "lat": 41.2753, "lon": 28.7519, "tz": "Europe/Istanbul", "metro": "IST" },
+  "to": { "iata": "LHR", "icao": "EGLL", "name": "London Heathrow Airport", "city": "London", "country": "GB", "countryName": "United Kingdom", "lat": 51.47, "lon": -0.4543, "tz": "Europe/London", "metro": "LON" },
+  "distanceKm": 2488.3,
+  "distanceNm": 1343.6,
+  "distanceMiles": 1546.1,
+  "estimatedFlightMinutes": 208,
+  "estimatedFlightDuration": "3h 28m",
+  "eu261Band": "1500-3500km"
+}
 ```
 
 > **Runtime requirement for local stdio / development:** **Node.js `>= 22.0.0`** (zero local runtime needed when connecting to the hosted Streamable HTTP endpoints at `https://mcp.travelkit.dev`).

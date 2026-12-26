@@ -760,14 +760,42 @@ function createMockApiBinding() {
 }
 
 async function postSandbox(body, env = {}, headers = {}) {
+  const autoHeaders = {};
+  if (
+    body &&
+    typeof body === "object" &&
+    !Array.isArray(body) &&
+    body.params &&
+    typeof body.params === "object" &&
+    body.params._meta &&
+    body.params._meta["io.modelcontextprotocol/protocolVersion"] === "2026-07-28"
+  ) {
+    autoHeaders["MCP-Protocol-Version"] = "2026-07-28";
+    if (typeof body.method === "string") {
+      autoHeaders["Mcp-Method"] = body.method;
+      if (
+        (body.method === "tools/call" || body.method === "prompts/get") &&
+        typeof body.params.name === "string"
+      ) {
+        autoHeaders["Mcp-Name"] = body.params.name;
+      } else if (body.method === "resources/read" && typeof body.params.uri === "string") {
+        autoHeaders["Mcp-Name"] = body.params.uri;
+      }
+    }
+  }
+  const merged = {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    ...autoHeaders,
+    ...headers,
+  };
+  for (const [k, v] of Object.entries(merged)) {
+    if (v === undefined) delete merged[k];
+  }
   return handleRequest(
     new Request(`${BASE}/sandbox`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        ...headers,
-      },
+      headers: merged,
       body: JSON.stringify(body),
     }),
     env,
@@ -886,7 +914,7 @@ test("/sandbox MCP handshake (2026-07-28 + legacy initialize), 20 tools schema/a
   assert.equal(disc.result.resultType, "complete");
   assert.deepEqual(disc.result._meta["io.modelcontextprotocol/serverInfo"], {
     name: "travelkit-sandbox-mcp",
-    version: "0.2.1",
+    version: "0.2.2",
   });
 
   // 2. Legacy initialize (2025-11-25) + notification (202)
@@ -1495,6 +1523,9 @@ test("Privacy-first MCP_ANALYTICS writes 1 anonymous datapoint per non-OPTIONS r
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "tools/call",
+        "Mcp-Name": "airport_lookup",
         "CF-Connecting-IP": sensitiveIp,
       },
       body: JSON.stringify({
@@ -1577,4 +1608,53 @@ test("Privacy-first MCP_ANALYTICS writes 1 anonymous datapoint per non-OPTIONS r
     },
   });
   assert.equal(resilientRes.status, 200);
+});
+
+test("/sandbox enforces MCP 2026-07-28 required headers and accepts valid Base64 Mcp-Name", async () => {
+  // Missing Mcp-Method on modern 2026-07-28 /sandbox request -> 400 -32020
+  const missingMethod = await postSandbox(
+    {
+      jsonrpc: "2.0",
+      id: "sbx-h-1",
+      method: "tools/list",
+      params: { _meta: META },
+    },
+    {},
+    { "Mcp-Method": undefined },
+  );
+  assert.equal(missingMethod.status, 400);
+  assert.equal((await missingMethod.json()).error.code, -32020);
+
+  // Missing Mcp-Name on modern tools/call -> 400 -32020
+  const missingName = await postSandbox(
+    {
+      jsonrpc: "2.0",
+      id: "sbx-h-2",
+      method: "tools/call",
+      params: { _meta: META, name: "sandbox_list_providers", arguments: {} },
+    },
+    {},
+    { "Mcp-Name": undefined },
+  );
+  assert.equal(missingName.status, 400);
+  assert.equal((await missingName.json()).error.code, -32020);
+
+  // Valid Base64 Mcp-Name (sentinel =?base64?...?= and bare Base64) succeeds on /sandbox
+  const encodedTool = Buffer.from("sandbox_list_providers", "utf8").toString("base64");
+  for (const mcpName of [`=?base64?${encodedTool}?=`, encodedTool]) {
+    const res = await postSandbox(
+      {
+        jsonrpc: "2.0",
+        id: `sbx-b64-${mcpName}`,
+        method: "tools/call",
+        params: { _meta: META, name: "sandbox_list_providers", arguments: {} },
+      },
+      {},
+      { "Mcp-Name": mcpName },
+    );
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.result.isError, false);
+    assert.equal(json.result.structuredContent.provider_count, 13);
+  }
 });

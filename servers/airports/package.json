@@ -1,7 +1,7 @@
 {
   "name": "@travelkit/airports-mcp",
   "mcpName": "dev.travelkit/airports-mcp",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Offline, read-only travel MCP server for global airport lookup (IATA/ICAO/metro), Haversine great-circle distance, EU261 bands, and nearby airport search.",
   "keywords": [
     "travel",

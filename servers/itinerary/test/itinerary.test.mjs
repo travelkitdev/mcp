@@ -882,3 +882,257 @@ test("itinerary_to_ics handles hotel floating local times and rejects mixed offs
     /mixes a date-only timestamp with a date-time timestamp/i,
   );
 });
+
+test("validateItinerary still flags impossible 20-minute connections even when an unknown-timezone flight sits in between or is one of the legs", () => {
+  // Case A: An unrelated unknown-timezone flight (DPS->ANC) sits chronologically between two known-TZ flights
+  // whose connection at IST is an impossible 20 minutes -> MUST still be invalid with tight_connection error!
+  const withInterveningUnknown = validateItinerary([
+    {
+      type: "flight",
+      title: "TK1598 FRA-IST",
+      originCode: "FRA",
+      destinationCode: "IST",
+      startTime: "2026-07-10T07:00:00Z",
+      endTime: "2026-07-10T10:00:00Z",
+    },
+    {
+      type: "flight",
+      title: "Unknown TZ side leg",
+      originCode: "DPS",
+      destinationCode: "ANC",
+      startTime: "2026-07-10T09:00:00",
+      endTime: "2026-07-10T11:00:00",
+    },
+    {
+      type: "flight",
+      title: "TK2410 IST-AYT",
+      originCode: "IST",
+      destinationCode: "AYT",
+      startTime: "2026-07-10T10:20:00Z",
+      endTime: "2026-07-10T11:30:00Z",
+    },
+  ]);
+  assert.equal(withInterveningUnknown.valid, false, "20-minute impossible connection must not be masked by unknown-TZ flight");
+  const tightErr = withInterveningUnknown.issues.find(
+    (i) => i.code === "tight_connection" && i.severity === "error",
+  );
+  assert.ok(tightErr, `Expected tight_connection error, got: ${JSON.stringify(withInterveningUnknown.issues)}`);
+  assert.equal(tightErr.details?.actualMinutes, 20);
+  assert.deepEqual(tightErr.segmentIndices, [0, 2]);
+
+  // Case B: Connecting leg 2 departs known airport IST 20 minutes after leg 1 lands at IST,
+  // while leg 2's destination ANC has an unknown timezone -> IST layover MUST STILL be caught as error!
+  const unknownDestLeg = validateItinerary([
+    {
+      type: "flight",
+      title: "TK1598 FRA-IST",
+      originCode: "FRA",
+      destinationCode: "IST",
+      startTime: "2026-07-10T07:00:00Z",
+      endTime: "2026-07-10T10:00:00Z",
+    },
+    {
+      type: "flight",
+      title: "XX101 IST-ANC",
+      originCode: "IST",
+      destinationCode: "ANC",
+      startTime: "2026-07-10T13:20:00",
+      endTime: "2026-07-10T15:00:00",
+    },
+  ]);
+  assert.equal(unknownDestLeg.valid, false);
+  const partialErr = unknownDestLeg.issues.find(
+    (i) => i.code === "tight_connection" && i.severity === "error",
+  );
+  assert.ok(partialErr, `Expected tight_connection error for IST->ANC, got: ${JSON.stringify(unknownDestLeg.issues)}`);
+  assert.equal(partialErr.details?.actualMinutes, 20);
+
+  // Case C: Leg 1 originates at unknown-TZ airport DPS and lands at known IST 20m before leg 2 departs IST
+  const unknownOriginLeg = validateItinerary([
+    {
+      type: "flight",
+      title: "XX201 DPS-IST",
+      originCode: "DPS",
+      destinationCode: "IST",
+      startTime: "2026-07-10T14:00:00",
+      endTime: "2026-07-10T13:00:00",
+    },
+    {
+      type: "flight",
+      title: "TK1985 IST-LHR",
+      originCode: "IST",
+      destinationCode: "LHR",
+      startTime: "2026-07-10T13:20:00",
+      endTime: "2026-07-10T15:30:00",
+    },
+  ]);
+  assert.equal(unknownOriginLeg.valid, false);
+  assert.ok(
+    unknownOriginLeg.issues.some((i) => i.code === "tight_connection" && i.severity === "error" && i.details?.actualMinutes === 20),
+    `Expected 20m tight_connection error even when origin TZ is unknown, got: ${JSON.stringify(unknownOriginLeg.issues)}`,
+  );
+});
+
+test("validateItinerary detects uncovered nights on a 5-night trip with only 1 hotel night and stays silent when all 5 nights are covered", () => {
+  const partialHotel = validateItinerary([
+    {
+      type: "flight",
+      title: "TK1985 IST-LHR",
+      originCode: "IST",
+      destinationCode: "LHR",
+      startTime: "2026-07-10T09:00:00",
+      startTimezone: "Europe/Istanbul",
+      endTime: "2026-07-10T11:10:00",
+      endTimezone: "Europe/London",
+    },
+    {
+      type: "hotel",
+      title: "Night 1 Only Hotel",
+      startTime: "2026-07-10T15:00:00",
+      endTime: "2026-07-11T11:00:00",
+      startTimezone: "Europe/London",
+      endTimezone: "Europe/London",
+    },
+    {
+      type: "flight",
+      title: "TK1986 LHR-IST",
+      originCode: "LHR",
+      destinationCode: "IST",
+      startTime: "2026-07-15T16:30:00",
+      startTimezone: "Europe/London",
+      endTime: "2026-07-15T22:25:00",
+      endTimezone: "Europe/Istanbul",
+    },
+  ]);
+  assert.equal(partialHotel.valid, true);
+  const accIssue = partialHotel.issues.find((i) => i.code === "missing_accommodation");
+  assert.ok(accIssue, `Expected missing_accommodation warning for 4 uncovered nights, got: ${JSON.stringify(partialHotel.issues)}`);
+  assert.equal(accIssue.severity, "warning");
+  assert.equal(accIssue.details?.totalNights, 5);
+  assert.equal(accIssue.details?.coveredNightCount, 1);
+  assert.equal(accIssue.details?.uncoveredNightCount, 4);
+  assert.deepEqual(accIssue.details?.uncoveredNights, [
+    "2026-07-11",
+    "2026-07-12",
+    "2026-07-13",
+    "2026-07-14",
+  ]);
+
+  // All 5 nights covered (across two consecutive hotels) -> zero missing_accommodation warnings
+  const fullCoverage = validateItinerary([
+    {
+      type: "flight",
+      title: "TK1985 IST-LHR",
+      originCode: "IST",
+      destinationCode: "LHR",
+      startTime: "2026-07-10T09:00:00",
+      startTimezone: "Europe/Istanbul",
+      endTime: "2026-07-10T11:10:00",
+      endTimezone: "Europe/London",
+    },
+    {
+      type: "hotel",
+      title: "London Hotel Part 1",
+      startTime: "2026-07-10T15:00:00",
+      endTime: "2026-07-12T11:00:00",
+      startTimezone: "Europe/London",
+      endTimezone: "Europe/London",
+    },
+    {
+      type: "hotel",
+      title: "London Hotel Part 2",
+      startTime: "2026-07-12T15:00:00",
+      endTime: "2026-07-15T11:00:00",
+      startTimezone: "Europe/London",
+      endTimezone: "Europe/London",
+    },
+    {
+      type: "flight",
+      title: "TK1986 LHR-IST",
+      originCode: "LHR",
+      destinationCode: "IST",
+      startTime: "2026-07-15T16:30:00",
+      startTimezone: "Europe/London",
+      endTime: "2026-07-15T22:25:00",
+      endTimezone: "Europe/Istanbul",
+    },
+  ]);
+  assert.equal(fullCoverage.valid, true);
+  assert.equal(fullCoverage.summary.warningCount, 0);
+  assert.ok(!fullCoverage.issues.some((i) => i.code === "missing_accommodation"));
+});
+
+test("itinerary_to_ics produces stable deterministic UIDs when startTime/endTime change and supports optional SEQUENCE", () => {
+  const extractUids = (ics) =>
+    [...ics.replace(/\r\n /g, "").matchAll(/^UID:([^\r\n]+)$/gm)].map((m) => m[1]);
+
+  const original = itineraryToIcs({
+    calendarName: "London Trip",
+    events: [
+      {
+        type: "flight",
+        summary: "TK1985 IST -> LHR",
+        startTime: "2026-07-10T06:00:00Z",
+        endTime: "2026-07-10T10:10:00Z",
+        location: "IST",
+        confirmationCode: "PNR777",
+      },
+      {
+        type: "hotel",
+        summary: "Paddington Grand Hotel",
+        startTime: "2026-07-10T15:00:00Z",
+        endTime: "2026-07-12T11:00:00Z",
+        location: "London",
+      },
+    ],
+  });
+
+  // Reschedule BOTH events' startTime and endTime by +2 hours -> UIDs MUST stay identical!
+  const rescheduled = itineraryToIcs({
+    calendarName: "London Trip",
+    events: [
+      {
+        type: "flight",
+        summary: "TK1985 IST -> LHR",
+        startTime: "2026-07-10T08:00:00Z",
+        endTime: "2026-07-10T12:10:00Z",
+        location: "IST",
+        confirmationCode: "PNR777",
+        sequence: 1,
+      },
+      {
+        type: "hotel",
+        summary: "Paddington Grand Hotel",
+        startTime: "2026-07-10T17:00:00Z",
+        endTime: "2026-07-13T11:00:00Z",
+        location: "London",
+        sequence: 2,
+      },
+    ],
+  });
+
+  assert.deepEqual(extractUids(rescheduled.ics), extractUids(original.ics));
+  assert.ok(rescheduled.ics.includes("SEQUENCE:1\r\n"));
+  assert.ok(rescheduled.ics.includes("SEQUENCE:2\r\n"));
+
+  // Duplicate identical events in the same calendar still receive distinct UIDs
+  const dupes = itineraryToIcs({
+    events: [
+      {
+        type: "transfer",
+        summary: "Airport Shuttle",
+        startTime: "2026-07-10T10:30:00Z",
+        endTime: "2026-07-10T11:15:00Z",
+      },
+      {
+        type: "transfer",
+        summary: "Airport Shuttle",
+        startTime: "2026-07-15T12:00:00Z",
+        endTime: "2026-07-15T12:45:00Z",
+      },
+    ],
+  });
+  const dupeUids = extractUids(dupes.ics);
+  assert.equal(dupeUids.length, 2);
+  assert.notEqual(dupeUids[0], dupeUids[1]);
+});

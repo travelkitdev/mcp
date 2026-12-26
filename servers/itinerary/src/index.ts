@@ -63,6 +63,8 @@ export interface ValidateItineraryResult {
 
 export interface IcsEventInput {
   readonly uid?: string;
+  readonly id?: string;
+  readonly sequence?: number;
   readonly type?: IcsEventType;
   readonly summary: string;
   readonly startTime: string;
@@ -294,7 +296,42 @@ interface ParsedEntry {
 }
 
 const MAX_GLOBAL_TZ_SPREAD_MS = 26 * 3_600_000;
-const MAX_SINGLE_TZ_OFFSET_MS = 14 * 3_600_000;
+
+function extractIsoDatePrefix(iso: string): string | null {
+  const m = /^(\d{4}-\d{2}-\d{2})/.exec(iso.trim());
+  return m ? m[1]! : null;
+}
+
+function utcMsToCalendarDate(ms: number, timeZone?: string): string {
+  if (timeZone && isValidIanaTimezone(timeZone)) {
+    const p = getTzParts(ms, timeZone);
+    return `${p.yearStr}-${p.monthStr}-${p.dayStr}`;
+  }
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+
+function enumerateCalendarDates(startDate: string, endDate: string, maxDays = 366): string[] {
+  if (endDate <= startDate) return [];
+  const startMs = Date.UTC(
+    Number(startDate.slice(0, 4)),
+    Number(startDate.slice(5, 7)) - 1,
+    Number(startDate.slice(8, 10)),
+  );
+  const endMs = Date.UTC(
+    Number(endDate.slice(0, 4)),
+    Number(endDate.slice(5, 7)) - 1,
+    Number(endDate.slice(8, 10)),
+  );
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) return [];
+  const totalDays = Math.min(maxDays, Math.round((endMs - startMs) / 86_400_000));
+  const dates: string[] = [];
+  for (let d = 0; d < totalDays; d++) {
+    dates.push(utcMsToCalendarDate(startMs + d * 86_400_000));
+  }
+  return dates;
+}
 
 /**
  * Validate a multi-segment travel itinerary for timestamp/timezone validity, chronology,
@@ -526,26 +563,31 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
     });
   }
 
-  // 1. Chronological order check on input sequence (only when both segments have resolved UTC start instants)
-  for (let i = 1; i < parsed.length; i++) {
-    const prev = parsed[i - 1]!;
-    const curr = parsed[i]!;
-    if (!prev.startTzResolved || !curr.startTzResolved) continue;
-    if (curr.startMs < prev.startMs) {
+  // 1. Chronological order check on input sequence across resolved UTC start instants
+  // (tracks last resolved segment so an unknown-timezone segment in between cannot mask out-of-order segments)
+  let lastResolvedStart: ParsedEntry | null = null;
+  for (const curr of parsed) {
+    if (!curr.startTzResolved) continue;
+    if (lastResolvedStart && curr.startMs < lastResolvedStart.startMs) {
       issues.push({
         severity: "warning",
         code: "out_of_order",
-        message: `Segment "${curr.title}" starts before previous segment "${prev.title}" in input order.`,
-        segmentIndices: [prev.index, curr.index],
+        message: `Segment "${curr.title}" starts before previous segment "${lastResolvedStart.title}" in input order.`,
+        segmentIndices: [lastResolvedStart.index, curr.index],
       });
     }
+    lastResolvedStart = curr;
   }
 
   // Sort copy chronologically by UTC start instant (or wall-clock fallback for floating segments)
   const sorted = [...parsed].sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs || a.index - b.index);
 
-  // 2. Impossible overlaps (only between segments with resolved UTC start and end instants)
+  // 2. Impossible overlaps (between fully-resolved segments AND partially-resolved transport legs with known connection instants)
   const resolvedForOverlap = sorted.filter((e) => e.startTzResolved && e.endTzResolved);
+  const flaggedOverlapPairs = new Set<string>();
+  const overlapPairKey = (idxA: number, idxB: number) =>
+    idxA < idxB ? `${idxA}:${idxB}` : `${idxB}:${idxA}`;
+
   for (let i = 0; i < resolvedForOverlap.length; i++) {
     const a = resolvedForOverlap[i]!;
     for (let j = i + 1; j < resolvedForOverlap.length; j++) {
@@ -556,6 +598,7 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
       if (overlapMinutes <= 0) continue;
 
       if (isTransport(a.segment.type) && isTransport(b.segment.type)) {
+        flaggedOverlapPairs.add(overlapPairKey(a.index, b.index));
         issues.push({
           severity: "error",
           code: "impossible_overlap",
@@ -567,6 +610,7 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
         (isTransport(a.segment.type) && b.segment.type === "activity") ||
         (a.segment.type === "activity" && isTransport(b.segment.type))
       ) {
+        flaggedOverlapPairs.add(overlapPairKey(a.index, b.index));
         issues.push({
           severity: "error",
           code: "impossible_overlap",
@@ -589,16 +633,71 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
     }
   }
 
-  // 3. Connection times (MCT) & same-metro airport changes between consecutive flights/trains
+  // 2b. Catch overlaps involving partially-resolved transports whose connection instants ARE known in UTC
   const transports = sorted.filter((e) => e.segment.type === "flight" || e.segment.type === "train");
-  for (let i = 1; i < transports.length; i++) {
-    const prev = transports[i - 1]!;
-    const next = transports[i]!;
-    if (!prev.endTzResolved || !next.startTzResolved) continue;
-    const gapMinutes = Math.round((next.startMs - prev.endMs) / 60_000);
-    if (gapMinutes < 0) continue; // already flagged as impossible_overlap
+  for (const a of transports) {
+    for (const b of transports) {
+      if (a.index === b.index) continue;
+      if (a.startTzResolved && a.endTzResolved && b.startTzResolved && b.endTzResolved) continue;
+      const pk = overlapPairKey(a.index, b.index);
+      if (flaggedOverlapPairs.has(pk)) continue;
 
-    // Only treat as a connection (not a multi-day stay) if gap < 24h
+      let overlapMinutes = 0;
+      if (a.startTzResolved && a.endTzResolved && b.startTzResolved && a.startMs <= b.startMs && b.startMs < a.endMs) {
+        // b starts while fully-resolved a is still in progress
+        overlapMinutes = Math.round((a.endMs - b.startMs) / 60_000);
+      } else if (
+        !a.startTzResolved &&
+        a.endTzResolved &&
+        b.startTzResolved &&
+        b.endTzResolved &&
+        b.startMs < a.endMs &&
+        a.endMs <= b.endMs
+      ) {
+        // a lands after fully-resolved b has already departed
+        overlapMinutes = Math.round((a.endMs - b.startMs) / 60_000);
+      } else if (a.endTzResolved && b.startTzResolved && a.index < b.index && b.startMs < a.endMs) {
+        // Both outer endpoints unknown, but input-ordered connecting legs have negative layover at the same airport/metro
+        const aDest = a.segment.destinationCode?.trim().toUpperCase();
+        const bOrig = b.segment.originCode?.trim().toUpperCase();
+        const sameSpot =
+          Boolean(aDest && bOrig) &&
+          (aDest === bOrig ||
+            Boolean(
+              AIRPORT_REFS[aDest!]?.metro &&
+                AIRPORT_REFS[bOrig!]?.metro &&
+                AIRPORT_REFS[aDest!]!.metro === AIRPORT_REFS[bOrig!]!.metro,
+            ));
+        if (sameSpot) {
+          overlapMinutes = Math.round((a.endMs - b.startMs) / 60_000);
+        }
+      }
+
+      if (overlapMinutes > 0) {
+        flaggedOverlapPairs.add(pk);
+        issues.push({
+          severity: "error",
+          code: "impossible_overlap",
+          message: `Transport segments "${a.title}" and "${b.title}" overlap by ${overlapMinutes} minutes.`,
+          segmentIndices: [a.index, b.index],
+          details: { overlapMinutes },
+        });
+      }
+    }
+  }
+
+  // 3. Connection times (MCT) & same-metro airport changes between consecutive flights/trains
+  const resolvedTransports = transports.filter((t) => t.startTzResolved && t.endTzResolved);
+  const checkedConnections = new Set<string>();
+
+  const checkTransportConnection = (prev: ParsedEntry, next: ParsedEntry) => {
+    const connKey = `${prev.index}->${next.index}`;
+    if (checkedConnections.has(connKey)) return;
+    checkedConnections.add(connKey);
+
+    const gapMinutes = Math.round((next.startMs - prev.endMs) / 60_000);
+    if (gapMinutes < 0) return; // already flagged as impossible_overlap
+
     const prevDest = prev.segment.destinationCode?.trim().toUpperCase();
     const nextOrig = next.segment.originCode?.trim().toUpperCase();
 
@@ -675,35 +774,123 @@ export function validateItinerary(segments: readonly ItinerarySegment[]): Valida
         }
       }
     }
+  };
+
+  // 3a. Always check consecutive fully-resolved transports so an unknown-timezone flight
+  // sitting between them can never mask a tight or impossible connection.
+  for (let i = 1; i < resolvedTransports.length; i++) {
+    checkTransportConnection(resolvedTransports[i - 1]!, resolvedTransports[i]!);
+  }
+
+  // 3b. Also check connections where at least one leg is partially resolved, as long as the
+  // arrival instant of prev and departure instant of next are BOTH known in UTC and no other
+  // resolved transport lies strictly between them.
+  for (const prev of transports) {
+    if (!prev.endTzResolved) continue;
+    for (const next of transports) {
+      if (next.index === prev.index || !next.startTzResolved) continue;
+      if (prev.startTzResolved && prev.endTzResolved && next.startTzResolved && next.endTzResolved) {
+        continue; // already evaluated in consecutive resolvedTransports pass (3a)
+      }
+      const gapMs = next.startMs - prev.endMs;
+      if (gapMs < 0 || gapMs >= 24 * 3_600_000) continue;
+      const hasInterveningResolved = resolvedTransports.some(
+        (r) =>
+          r.index !== prev.index &&
+          r.index !== next.index &&
+          r.startMs >= prev.endMs &&
+          r.endMs <= next.startMs,
+      );
+      if (hasInterveningResolved) continue;
+      checkTransportConnection(prev, next);
+    }
   }
 
   // 4. Hotel check-in / check-out alignment against flights & trains
   const hotels = sorted.filter((e) => e.segment.type === "hotel");
-  const resolvedTransports = transports.filter((t) => t.startTzResolved && t.endTzResolved);
 
-  // 4a. Check overnight gaps between arrival and next departure that lack hotel coverage
+  // 4a. Check every overnight calendar night between arrival and next departure for hotel coverage
   for (let i = 1; i < resolvedTransports.length; i++) {
     const arr = resolvedTransports[i - 1]!;
     const dep = resolvedTransports[i]!;
     const stayHours = (dep.startMs - arr.endMs) / 3_600_000;
     if (stayHours >= 18) {
-      const hasHotel = hotels.some((h) => {
-        if (h.startTzResolved && h.endTzResolved) {
-          return h.startMs < dep.startMs && h.endMs > arr.endMs;
+      const arrDest = arr.segment.destinationCode?.trim().toUpperCase();
+      const depOrig = dep.segment.originCode?.trim().toUpperCase();
+      const stayTz =
+        (arr.segment.endTimezone && isValidIanaTimezone(arr.segment.endTimezone)
+          ? arr.segment.endTimezone
+          : undefined) ??
+        (arrDest ? AIRPORT_REFS[arrDest]?.tz : undefined) ??
+        (dep.segment.startTimezone && isValidIanaTimezone(dep.segment.startTimezone)
+          ? dep.segment.startTimezone
+          : undefined) ??
+        (depOrig ? AIRPORT_REFS[depOrig]?.tz : undefined);
+
+      const arrDate = stayTz
+        ? utcMsToCalendarDate(arr.endMs, stayTz)
+        : (hasExplicitTimezoneOffset(arr.segment.endTime)
+            ? extractIsoDatePrefix(arr.segment.endTime)
+            : null) ?? utcMsToCalendarDate(arr.endMs);
+      const depDate = stayTz
+        ? utcMsToCalendarDate(dep.startMs, stayTz)
+        : (hasExplicitTimezoneOffset(dep.segment.startTime)
+            ? extractIsoDatePrefix(dep.segment.startTime)
+            : null) ?? utcMsToCalendarDate(dep.startMs);
+
+      const requiredNights = enumerateCalendarDates(arrDate, depDate);
+      if (requiredNights.length === 0) continue;
+
+      const coveredNights = new Set<string>();
+      for (const h of hotels) {
+        let checkInDate: string | null = null;
+        let checkOutDate: string | null = null;
+        if (h.startTzResolved && h.endTzResolved && !h.startDateOnly && !h.endDateOnly) {
+          const hotelTz =
+            (h.segment.startTimezone && isValidIanaTimezone(h.segment.startTimezone)
+              ? h.segment.startTimezone
+              : undefined) ??
+            (h.segment.endTimezone && isValidIanaTimezone(h.segment.endTimezone)
+              ? h.segment.endTimezone
+              : undefined) ??
+            stayTz;
+          if (hotelTz) {
+            checkInDate = utcMsToCalendarDate(h.startMs, hotelTz);
+            checkOutDate = utcMsToCalendarDate(h.endMs, hotelTz);
+          } else {
+            checkInDate = extractIsoDatePrefix(h.segment.startTime) ?? utcMsToCalendarDate(h.startMs);
+            checkOutDate = extractIsoDatePrefix(h.segment.endTime) ?? utcMsToCalendarDate(h.endMs);
+          }
+        } else {
+          checkInDate = extractIsoDatePrefix(h.segment.startTime);
+          checkOutDate = extractIsoDatePrefix(h.segment.endTime);
         }
-        // Floating/date-only hotel: allow global timezone offset tolerance so a present hotel isn't flagged missing.
-        return (
-          h.startMs - MAX_SINGLE_TZ_OFFSET_MS < dep.startMs &&
-          h.endMs + MAX_SINGLE_TZ_OFFSET_MS > arr.endMs
-        );
-      });
-      if (!hasHotel) {
+        if (!checkInDate || !checkOutDate || checkOutDate <= checkInDate) continue;
+        const overlapStart = checkInDate > arrDate ? checkInDate : arrDate;
+        const overlapEnd = checkOutDate < depDate ? checkOutDate : depDate;
+        for (const night of enumerateCalendarDates(overlapStart, overlapEnd)) {
+          coveredNights.add(night);
+        }
+      }
+
+      const uncoveredNights = requiredNights.filter((night) => !coveredNights.has(night));
+      if (uncoveredNights.length > 0) {
+        const coveredCount = requiredNights.length - uncoveredNights.length;
         issues.push({
           severity: "warning",
           code: "missing_accommodation",
-          message: `No hotel/accommodation segment covers the ${Math.round(stayHours)}-hour stay between "${arr.title}" and "${dep.title}".`,
+          message:
+            coveredCount === 0
+              ? `No hotel/accommodation segment covers the ${requiredNights.length}-night (${Math.round(stayHours)}-hour) stay between "${arr.title}" and "${dep.title}" (uncovered nights: ${uncoveredNights.join(", ")}).`
+              : `Partial hotel/accommodation coverage during the ${Math.round(stayHours)}-hour stay between "${arr.title}" and "${dep.title}": ${uncoveredNights.length} of ${requiredNights.length} nights lack coverage (${uncoveredNights.join(", ")}).`,
           segmentIndices: [arr.index, dep.index],
-          details: { gapHours: Math.round(stayHours) },
+          details: {
+            gapHours: Math.round(stayHours),
+            totalNights: requiredNights.length,
+            coveredNightCount: coveredCount,
+            uncoveredNightCount: uncoveredNights.length,
+            uncoveredNights,
+          },
         });
       }
     }
@@ -1083,14 +1270,33 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
     lines.push(...buildVtimezoneLines(tzid, instants));
   }
 
-  for (const { ev, idx, startMs, endMs, isAllDay, effectiveTz, isFloatingLocal } of resolvedEvents) {
-    const uid =
-      sanitizeIcsLineValue(ev.uid ?? "") ||
-      deterministicUid(`${idx}|${ev.summary}|${ev.startTime}|${ev.endTime}|${ev.location ?? ""}`);
+  const identityOccurrences = new Map<string, number>();
+
+  for (const { ev, startMs, endMs, isAllDay, effectiveTz, isFloatingLocal } of resolvedEvents) {
+    if (ev.sequence !== undefined && (!Number.isInteger(ev.sequence) || ev.sequence < 0)) {
+      throw new Error(`Event "${ev.summary}" has invalid sequence "${String(ev.sequence)}": must be a non-negative integer.`);
+    }
+    const explicitUid = sanitizeIcsLineValue(ev.uid ?? "");
+    let uid: string;
+    if (explicitUid) {
+      uid = explicitUid;
+    } else {
+      // Derive deterministic UID from stable event identity (NEVER startTime/endTime) so
+      // rescheduling an event preserves its UID and calendar re-imports update in place instead of duplicating.
+      const stableBase = ev.id?.trim()
+        ? `id|${ev.id.trim()}`
+        : `event|${ev.type ?? ""}|${ev.confirmationCode?.trim() ?? ""}|${ev.summary.trim()}|${ev.location?.trim() ?? ""}`;
+      const occ = identityOccurrences.get(stableBase) ?? 0;
+      identityOccurrences.set(stableBase, occ + 1);
+      uid = deterministicUid(occ === 0 ? stableBase : `${stableBase}#${occ}`);
+    }
 
     lines.push("BEGIN:VEVENT");
     lines.push(`UID:${uid}`);
     lines.push(`DTSTAMP:${dtstamp}`);
+    if (ev.sequence !== undefined) {
+      lines.push(`SEQUENCE:${ev.sequence}`);
+    }
 
     if (isAllDay) {
       const startDate = formatDateOnlyIcs(ev.startTime, startMs);

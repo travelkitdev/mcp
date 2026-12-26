@@ -773,7 +773,7 @@ test("Ercan (ECN / LCEN) in Northern Cyprus is excluded from EU261 under Protoco
   assert.equal(rpcRes.result.structuredContent.amount, 0);
 });
 
-test("SHY-YOLCU denied boarding is NEVER marked unconditionallyEligible and states Art. 2(2), Art. 4(1)(ğ), Art. 5 & Art. 8 conditions", () => {
+test("SHY-YOLCU denied boarding is NEVER marked unconditionallyEligible and states Art. 2(1)(a), Art. 4(1)(n), Art. 5 & Art. 8 conditions", () => {
   // International TR departure denied boarding with all scope fields supplied
   const intlIdb = evaluateShyYolcu({
     flightType: "international",
@@ -799,8 +799,18 @@ test("SHY-YOLCU denied boarding is NEVER marked unconditionallyEligible and stat
   assert.match(intlIdb.reason, /timely check-in/i);
   assert.match(intlIdb.reason, /health, safety, security, or inadequate travel documentation/i);
   assert.ok(
-    intlIdb.assumptions.some((a) => /Art\. 4\(1\)\(ğ\)/.test(a) && /inadequate travel documentation/i.test(a)),
+    intlIdb.assumptions.some((a) => /Art\. 2\(1\)\(a\)/.test(a) && /Art\. 4\(1\)\(n\)/.test(a) && /inadequate travel documentation/i.test(a)),
   );
+  assert.ok(
+    intlIdb.assumptions.every((a) => !/Art\. 4\(1\)\(ğ\)/.test(a) && !/Art\. 2\(2\)/.test(a)),
+    "Must not cite wrong SHY-YOLCU articles 4(1)(ğ) or 2(2)",
+  );
+
+  // passenger_rights_summary also cites Art. 2(1)(a) and Art. 4(1)(n), never 2(2) or 4(1)(ğ)
+  const shySummary = passengerRightsSummary(["TR-SHY-YOLCU"]).regimes[0];
+  assert.match(shySummary.extraordinaryCircumstancesExemption, /Art\. 2\(1\)\(a\)/);
+  assert.match(shySummary.extraordinaryCircumstancesExemption, /Art\. 4\(1\)\(n\)/);
+  assert.doesNotMatch(shySummary.extraordinaryCircumstancesExemption, /Art\. 4\(1\)\(ğ\)|Art\. 2\(2\)/);
 
   // Domestic TR denied boarding is ALSO conditional (never unconditional)
   const domesticIdb = evaluateShyYolcu({
@@ -818,4 +828,222 @@ test("SHY-YOLCU denied boarding is NEVER marked unconditionallyEligible and stat
   assert.equal(domesticIdb.requiresVerification, true);
   assert.ok(domesticIdb.actionRequired !== null);
   assert.equal(domesticIdb.amountEur, 100);
+});
+
+test("SHY-YOLCU Art. 6(2) cancellation rerouting bounds are inclusive at exact 240 min (7-13d) and 120 min (<7d)", () => {
+  // 7-13 days notice, rerouted <=2h earlier and arrives EXACTLY 240 min ("en fazla 4 saat") -> €0 (exempt!)
+  const exact240 = evaluateShyYolcu({
+    flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "DE",
+    distanceKm: 2000,
+    arrivalDelayMinutes: 240,
+    disruptionType: "cancellation",
+    noticeDaysBeforeDeparture: 10,
+    extraordinaryCircumstances: false,
+    rerouted: true,
+    reroutedDepartureEarlierMinutes: 120,
+  });
+  assert.equal(exact240.eligible, false);
+  assert.equal(exact240.eligibilityStatus, "ineligible");
+  assert.equal(exact240.amountEur, 0);
+
+  // 7-13 days notice, arrives 241 min -> triggers €400 compensation
+  const over240 = evaluateShyYolcu({
+    flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "DE",
+    distanceKm: 2000,
+    arrivalDelayMinutes: 241,
+    disruptionType: "cancellation",
+    noticeDaysBeforeDeparture: 10,
+    extraordinaryCircumstances: false,
+    rerouted: true,
+    reroutedDepartureEarlierMinutes: 120,
+  });
+  assert.equal(over240.eligible, true);
+  assert.equal(over240.eligibilityStatus, "eligible");
+  assert.equal(over240.amountEur, 400);
+
+  // 7-13 days notice, exact 240 min without reroutedDepartureEarlierMinutes -> unknown (not €400!)
+  const exact240MissingDep = evaluateShyYolcu({
+    flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "DE",
+    distanceKm: 2000,
+    arrivalDelayMinutes: 240,
+    disruptionType: "cancellation",
+    noticeDaysBeforeDeparture: 10,
+    extraordinaryCircumstances: false,
+    rerouted: true,
+  });
+  assert.equal(exact240MissingDep.eligible, false);
+  assert.equal(exact240MissingDep.eligibilityStatus, "unknown");
+  assert.equal(exact240MissingDep.amountEur, 0);
+  assert.ok(exact240MissingDep.missingInputs.includes("reroutedDepartureEarlierMinutes"));
+
+  // <7 days notice, rerouted <=1h earlier and arrives EXACTLY 120 min ("en fazla 2 saat") -> €0 (exempt!)
+  const exact120 = evaluateShyYolcu({
+    flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "DE",
+    distanceKm: 2000,
+    arrivalDelayMinutes: 120,
+    disruptionType: "cancellation",
+    noticeDaysBeforeDeparture: 3,
+    extraordinaryCircumstances: false,
+    rerouted: true,
+    reroutedDepartureEarlierMinutes: 60,
+  });
+  assert.equal(exact120.eligible, false);
+  assert.equal(exact120.eligibilityStatus, "ineligible");
+  assert.equal(exact120.amountEur, 0);
+
+  // <7 days notice, arrives 121 min -> triggers compensation (€200 with Art. 8(3) 50% reduction for 1500-3500km <=180m)
+  const over120 = evaluateShyYolcu({
+    flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "DE",
+    distanceKm: 2000,
+    arrivalDelayMinutes: 121,
+    disruptionType: "cancellation",
+    noticeDaysBeforeDeparture: 3,
+    extraordinaryCircumstances: false,
+    rerouted: true,
+    reroutedDepartureEarlierMinutes: 60,
+  });
+  assert.equal(over120.eligible, true);
+  assert.equal(over120.eligibilityStatus, "eligible");
+  assert.equal(over120.amountEur, 200);
+  assert.equal(over120.reductionApplied, true);
+
+  // <7 days notice, exact 120 min without reroutedDepartureEarlierMinutes -> unknown (not €200!)
+  const exact120MissingDep = evaluateShyYolcu({
+    flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "DE",
+    distanceKm: 2000,
+    arrivalDelayMinutes: 120,
+    disruptionType: "cancellation",
+    noticeDaysBeforeDeparture: 3,
+    extraordinaryCircumstances: false,
+    rerouted: true,
+  });
+  assert.equal(exact120MissingDep.eligible, false);
+  assert.equal(exact120MissingDep.eligibilityStatus, "unknown");
+  assert.equal(exact120MissingDep.amountEur, 0);
+  assert.ok(exact120MissingDep.missingInputs.includes("reroutedDepartureEarlierMinutes"));
+});
+
+test("evaluate_eu261 validates Cyprus airport codes and rejects airport/country mismatches on TR -> CY routes", () => {
+  // TR -> CY with destinationAirport "IST" (belongs to TR, not CY!) must throw, NEVER return €250
+  assert.throws(
+    () =>
+      evaluateEu261({
+        originCountry: "TR",
+        destinationCountry: "CY",
+        originAirport: "IST",
+        destinationAirport: "IST",
+        operatingCarrierRegion: "eu",
+        distanceKm: 800,
+        arrivalDelayMinutes: 210,
+        disruptionType: "delay",
+        extraordinaryCircumstances: false,
+      }),
+    /belongs to country "TR", not "CY"/i,
+  );
+
+  // TR -> CY with unknown destinationAirport "ZZZ" must throw, NEVER return €250
+  assert.throws(
+    () =>
+      evaluateEu261({
+        originCountry: "TR",
+        destinationCountry: "CY",
+        originAirport: "IST",
+        destinationAirport: "ZZZ",
+        operatingCarrierRegion: "eu",
+        distanceKm: 800,
+        arrivalDelayMinutes: 210,
+        disruptionType: "delay",
+        extraordinaryCircumstances: false,
+      }),
+    /Unrecognized Cyprus airport code "ZZZ"/i,
+  );
+
+  // General airport/country mismatch (DE + LHR) also throws
+  assert.throws(
+    () =>
+      evaluateEu261({
+        originCountry: "DE",
+        destinationCountry: "FR",
+        originAirport: "LHR",
+        destinationAirport: "CDG",
+        operatingCarrierRegion: "eu",
+        distanceKm: 500,
+        arrivalDelayMinutes: 210,
+        disruptionType: "delay",
+        extraordinaryCircumstances: false,
+      }),
+    /belongs to country "GB", not "DE"/i,
+  );
+
+  // TR -> CY with ECN: suspended under Protocol No. 10 -> regime: "none", amount: 0
+  const trToEcn = evaluateEu261({
+    originCountry: "TR",
+    destinationCountry: "CY",
+    originAirport: "IST",
+    destinationAirport: "ECN",
+    operatingCarrierRegion: "eu",
+    distanceKm: 800,
+    arrivalDelayMinutes: 210,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(trToEcn.regime, "none");
+  assert.equal(trToEcn.eligible, false);
+  assert.equal(trToEcn.amount, 0);
+
+  // TR -> CY with verified Republic of Cyprus airports (LCA, PFO) on EU carrier -> EU261 €250
+  for (const cyAirport of ["LCA", "LCLK", "PFO", "LCPH"]) {
+    const verified = evaluateEu261({
+      originCountry: "TR",
+      destinationCountry: "CY",
+      originAirport: "IST",
+      destinationAirport: cyAirport,
+      operatingCarrierRegion: "eu",
+      distanceKm: 800,
+      arrivalDelayMinutes: 210,
+      disruptionType: "delay",
+      extraordinaryCircumstances: false,
+    });
+    assert.equal(verified.regime, "EU261");
+    assert.equal(verified.eligible, true);
+    assert.equal(verified.unconditionallyEligible, true);
+    assert.equal(verified.amount, 250);
+  }
+
+  // MCP tool returns isError: true for TR -> CY with destinationAirport "ZZZ" or "IST"
+  const handle = createMcpHandler();
+  for (const badAirport of ["IST", "ZZZ"]) {
+    const rpcRes = handle({
+      jsonrpc: "2.0",
+      id: `cy-bad-${badAirport}`,
+      method: "tools/call",
+      params: {
+        _meta: META,
+        name: "evaluate_eu261",
+        arguments: {
+          originCountry: "TR",
+          destinationCountry: "CY",
+          destinationAirport: badAirport,
+          operatingCarrierRegion: "eu",
+          distanceKm: 800,
+          arrivalDelayMinutes: 210,
+          disruptionType: "delay",
+          extraordinaryCircumstances: false,
+        },
+      },
+    });
+    assert.equal(rpcRes.result.isError, true, `TR->CY with ${badAirport} must return isError: true`);
+  }
 });

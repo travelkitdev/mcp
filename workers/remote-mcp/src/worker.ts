@@ -101,7 +101,7 @@ const SUPPORTED_VERSIONS = [MODERN_VERSION, ...LEGACY_VERSIONS] as const;
 const META_VERSION = "io.modelcontextprotocol/protocolVersion";
 const META_SERVER_INFO = "io.modelcontextprotocol/serverInfo";
 
-const UNIFIED_SERVER_INFO = { name: "travelkit-mcp", version: "0.2.1" } as const;
+const UNIFIED_SERVER_INFO = { name: "travelkit-mcp", version: "0.2.2" } as const;
 const UNIFIED_CAPABILITIES = {
   tools: { listChanged: false },
   resources: { subscribe: false, listChanged: false },
@@ -565,14 +565,122 @@ function resolveNegotiatedVersion(rawMessage: unknown, headerVersion: string | n
   return LEGACY_VERSIONS[0];
 }
 
-function acceptsJson(request: Request): boolean {
+function acceptsJson(request: Request, requireHeader = false): boolean {
   const accept = request.headers.get("Accept")?.trim().toLowerCase();
-  if (!accept) return true;
+  if (!accept) return !requireHeader;
   return (
     accept.includes("application/json") ||
     accept.includes("application/*") ||
     accept.includes("*/*")
   );
+}
+
+const BASE64_STD_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+const BASE64_URL_RE = /^[A-Za-z0-9_-]+={0,2}$/;
+const MCP_NAME_B64_PREFIX = "=?base64?";
+const MCP_NAME_B64_SUFFIX = "?=";
+
+/**
+ * Decode an RFC 4648 Base64 string (standard `+/` or URL-safe `-_`, padded or unpadded)
+ * into a strict UTF-8 string. Returns null on invalid Base64 syntax, invalid padding, or invalid UTF-8.
+ */
+function decodeBase64Utf8(payload: string): string | null {
+  if (!payload || payload.length % 4 === 1) return null;
+  let std: string;
+  if (BASE64_STD_RE.test(payload)) {
+    std = payload;
+  } else if (BASE64_URL_RE.test(payload)) {
+    std = payload.replace(/-/g, "+").replace(/_/g, "/");
+  } else {
+    return null;
+  }
+  const eqIdx = std.indexOf("=");
+  if (eqIdx !== -1) {
+    if (std.length % 4 !== 0 || !/^={1,2}$/.test(std.slice(eqIdx))) return null;
+  } else if (std.length % 4 !== 0) {
+    std = std.padEnd(std.length + (4 - (std.length % 4)), "=");
+  }
+  try {
+    const binary = atob(std);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Extract the target identifier mirrored by the MCP 2026-07-28 `Mcp-Name` header:
+ * - `tools/call` & `prompts/get` -> `params.name`
+ * - `resources/read` -> `params.uri`
+ */
+function extractExpectedMcpTarget(
+  body: unknown,
+): { field: "name" | "uri"; value: string } | null {
+  if (!isObject(body) || typeof body.method !== "string" || !isObject(body.params)) {
+    return null;
+  }
+  if (body.method === "tools/call" || body.method === "prompts/get") {
+    return typeof body.params.name === "string" ? { field: "name", value: body.params.name } : null;
+  }
+  if (body.method === "resources/read") {
+    return typeof body.params.uri === "string" ? { field: "uri", value: body.params.uri } : null;
+  }
+  return null;
+}
+
+/**
+ * Validate `Mcp-Name` header against the JSON-RPC body target.
+ * Accepts plaintext ASCII matches as well as valid RFC 4648 Base64 encodings:
+ * - MCP 2026-07-28 sentinel syntax: `=?base64?<base64-utf8>?=`
+ * - RFC 8941 byte sequence syntax: `:<base64-utf8>:`
+ * - Bare RFC 4648 Base64 (standard or URL-safe, padded or unpadded)
+ */
+function matchesMcpNameHeader(
+  rawHeader: string,
+  expectedTarget: string,
+): { ok: true } | { ok: false; reason: string } {
+  if (rawHeader.startsWith(MCP_NAME_B64_PREFIX)) {
+    if (!rawHeader.endsWith(MCP_NAME_B64_SUFFIX)) {
+      return { ok: false, reason: 'malformed Mcp-Name base64 sentinel (missing closing "?=")' };
+    }
+    const payload = rawHeader.slice(MCP_NAME_B64_PREFIX.length, -MCP_NAME_B64_SUFFIX.length);
+    const decoded = decodeBase64Utf8(payload);
+    if (decoded === null) {
+      return { ok: false, reason: "invalid Base64/UTF-8 payload in Mcp-Name header" };
+    }
+    if (decoded !== expectedTarget) {
+      return {
+        ok: false,
+        reason: `decoded Mcp-Name "${decoded}" does not match target "${expectedTarget}"`,
+      };
+    }
+    return { ok: true };
+  }
+
+  if (rawHeader === expectedTarget) {
+    return { ok: true };
+  }
+
+  if (rawHeader.length >= 2 && rawHeader.startsWith(":") && rawHeader.endsWith(":")) {
+    const decoded = decodeBase64Utf8(rawHeader.slice(1, -1));
+    if (decoded !== null && decoded === expectedTarget) {
+      return { ok: true };
+    }
+  }
+
+  const bareDecoded = decodeBase64Utf8(rawHeader);
+  if (bareDecoded !== null && bareDecoded === expectedTarget) {
+    return { ok: true };
+  }
+
+  return {
+    ok: false,
+    reason: `Mcp-Name "${rawHeader}" does not match target "${expectedTarget}"`,
+  };
 }
 
 /**
@@ -994,11 +1102,17 @@ function renderLandingHtml(origin: string): string {
     `  -H "Content-Type: application/json" \\`,
     `  -H "Accept: application/json" \\`,
     `  -H "MCP-Protocol-Version: ${MODERN_VERSION}" \\`,
+    `  -H "Mcp-Method: tools/call" \\`,
+    `  -H "Mcp-Name: airport_distance" \\`,
     `  -d '${JSON.stringify({
       jsonrpc: "2.0",
       id: 1,
       method: "tools/call",
-      params: { name: "airport_distance", arguments: { from: "IST", to: "LHR" } },
+      params: {
+        name: "airport_distance",
+        arguments: { from: "IST", to: "LHR" },
+        _meta: { [META_VERSION]: MODERN_VERSION },
+      },
     })}'`,
   ].join("\n");
 
@@ -1853,6 +1967,16 @@ async function handleRequestInner(
     );
   }
 
+  const reqId =
+    isObject(body) && "id" in body && isValidJsonRpcId(body.id) ? body.id : null;
+  const metaVersion =
+    isObject(body) &&
+    isObject(body.params) &&
+    isObject(body.params._meta) &&
+    typeof body.params._meta[META_VERSION] === "string"
+      ? (body.params._meta[META_VERSION] as string).trim()
+      : null;
+
   if (isObject(body) && "id" in body && !isValidJsonRpcId(body.id)) {
     const ver = resolveNegotiatedVersion(body, headerVersion);
     analytics.outcome = "rpc_error";
@@ -1876,8 +2000,6 @@ async function handleRequestInner(
     !isInitializeRequest &&
     !(SUPPORTED_VERSIONS as readonly string[]).includes(headerVersion)
   ) {
-    const reqId =
-      isObject(body) && "id" in body && isValidJsonRpcId(body.id) ? body.id : null;
     analytics.outcome = "rpc_error";
     return jsonResponse(
       {
@@ -1894,12 +2016,27 @@ async function handleRequestInner(
     );
   }
 
-  const negotiatedVersion = resolveNegotiatedVersion(body, headerVersion);
+  if (
+    metaVersion !== null &&
+    !(SUPPORTED_VERSIONS as readonly string[]).includes(metaVersion)
+  ) {
+    analytics.outcome = "rpc_error";
+    return jsonResponse(
+      {
+        jsonrpc: "2.0",
+        id: reqId,
+        error: {
+          code: -32022,
+          message: "Unsupported protocol version",
+          data: { supported: [...SUPPORTED_VERSIONS], requested: metaVersion },
+        },
+      },
+      400,
+      { "MCP-Protocol-Version": MODERN_VERSION },
+    );
+  }
 
-  // MCP 2026-07-28 routing header consistency checks (Mcp-Method / Mcp-Name -> -32020 HeaderMismatch)
-  const mcpMethodHeader = request.headers.get("Mcp-Method")?.trim() || null;
-  if (mcpMethodHeader && isObject(body) && typeof body.method === "string" && mcpMethodHeader !== body.method) {
-    const reqId = "id" in body && isValidJsonRpcId(body.id) ? body.id : null;
+  if (headerVersion !== null && metaVersion !== null && headerVersion !== metaVersion) {
     analytics.outcome = "rpc_error";
     return jsonResponse(
       {
@@ -1907,22 +2044,70 @@ async function handleRequestInner(
         id: reqId,
         error: {
           code: -32020,
-          message: `Header mismatch: Mcp-Method "${mcpMethodHeader}" does not match JSON-RPC method "${body.method}"`,
+          message: `Header mismatch: MCP-Protocol-Version "${headerVersion}" does not match _meta["${META_VERSION}"] "${metaVersion}"`,
+        },
+      },
+      400,
+      { "MCP-Protocol-Version": MODERN_VERSION },
+    );
+  }
+
+  const negotiatedVersion = resolveNegotiatedVersion(body, headerVersion);
+  const isModernRequest = headerVersion === MODERN_VERSION || metaVersion === MODERN_VERSION;
+
+  // Under MCP 2026-07-28 Streamable HTTP, clients MUST send an Accept header allowing application/json
+  // and MUST send MCP-Protocol-Version, Mcp-Method, and (for named targets) Mcp-Name headers.
+  // Legacy 2025-* / 2024-11-05 clients remain fully backward-compatible without these headers.
+  if (isModernRequest && !acceptsJson(request, true)) {
+    analytics.outcome = "client_error";
+    return jsonResponse(
+      {
+        jsonrpc: "2.0",
+        id: reqId,
+        error: {
+          code: -32600,
+          message: "Not Acceptable: MCP 2026-07-28 requests must include an Accept header allowing application/json",
+        },
+      },
+      406,
+      { "MCP-Protocol-Version": MODERN_VERSION },
+    );
+  }
+
+  if (isModernRequest && headerVersion === null) {
+    analytics.outcome = "rpc_error";
+    return jsonResponse(
+      {
+        jsonrpc: "2.0",
+        id: reqId,
+        error: {
+          code: -32020,
+          message: `Header mismatch: missing required MCP-Protocol-Version header ("${MODERN_VERSION}") for MCP 2026-07-28 request`,
+        },
+      },
+      400,
+      { "MCP-Protocol-Version": MODERN_VERSION },
+    );
+  }
+
+  const bodyMethod = isObject(body) && typeof body.method === "string" ? body.method : null;
+  const mcpMethodHeader = request.headers.get("Mcp-Method")?.trim() || null;
+  if (isModernRequest && bodyMethod !== null && mcpMethodHeader === null) {
+    analytics.outcome = "rpc_error";
+    return jsonResponse(
+      {
+        jsonrpc: "2.0",
+        id: reqId,
+        error: {
+          code: -32020,
+          message: `Header mismatch: missing required Mcp-Method header for method "${bodyMethod}"`,
         },
       },
       400,
       { "MCP-Protocol-Version": negotiatedVersion },
     );
   }
-  const mcpNameHeader = request.headers.get("Mcp-Name")?.trim() || null;
-  if (
-    mcpNameHeader &&
-    isObject(body) &&
-    isObject(body.params) &&
-    typeof body.params.name === "string" &&
-    mcpNameHeader !== body.params.name
-  ) {
-    const reqId = "id" in body && isValidJsonRpcId(body.id) ? body.id : null;
+  if (mcpMethodHeader !== null && bodyMethod !== null && mcpMethodHeader !== bodyMethod) {
     analytics.outcome = "rpc_error";
     return jsonResponse(
       {
@@ -1930,12 +2115,64 @@ async function handleRequestInner(
         id: reqId,
         error: {
           code: -32020,
-          message: `Header mismatch: Mcp-Name "${mcpNameHeader}" does not match params.name "${body.params.name}"`,
+          message: `Header mismatch: Mcp-Method "${mcpMethodHeader}" does not match JSON-RPC method "${bodyMethod}"`,
         },
       },
       400,
       { "MCP-Protocol-Version": negotiatedVersion },
     );
+  }
+
+  const expectedTarget = extractExpectedMcpTarget(body);
+  const mcpNameHeader = request.headers.get("Mcp-Name")?.trim() || null;
+  if (isModernRequest && expectedTarget !== null && mcpNameHeader === null) {
+    analytics.outcome = "rpc_error";
+    return jsonResponse(
+      {
+        jsonrpc: "2.0",
+        id: reqId,
+        error: {
+          code: -32020,
+          message: `Header mismatch: missing required Mcp-Name header for ${bodyMethod} (params.${expectedTarget.field})`,
+        },
+      },
+      400,
+      { "MCP-Protocol-Version": negotiatedVersion },
+    );
+  }
+  if (mcpNameHeader !== null) {
+    if (expectedTarget !== null) {
+      const match = matchesMcpNameHeader(mcpNameHeader, expectedTarget.value);
+      if (!match.ok) {
+        analytics.outcome = "rpc_error";
+        return jsonResponse(
+          {
+            jsonrpc: "2.0",
+            id: reqId,
+            error: {
+              code: -32020,
+              message: `Header mismatch: ${match.reason}`,
+            },
+          },
+          400,
+          { "MCP-Protocol-Version": negotiatedVersion },
+        );
+      }
+    } else if (isModernRequest && bodyMethod !== null) {
+      analytics.outcome = "rpc_error";
+      return jsonResponse(
+        {
+          jsonrpc: "2.0",
+          id: reqId,
+          error: {
+            code: -32020,
+            message: `Header mismatch: unexpected Mcp-Name header for method "${bodyMethod}"`,
+          },
+        },
+        400,
+        { "MCP-Protocol-Version": negotiatedVersion },
+      );
+    }
   }
 
   // Under MCP 2026-07-28, map transport/routing JSON-RPC errors to spec-mandated HTTP status codes:

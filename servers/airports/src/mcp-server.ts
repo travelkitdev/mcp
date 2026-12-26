@@ -347,7 +347,7 @@ function runTool(name: string, rawArgs: unknown): JsonObject {
 }
 
 export function createMcpHandler(
-  info: ServerInfo = { name: "@travelkit/airports-mcp", version: "0.2.1" },
+  info: ServerInfo = { name: "@travelkit/airports-mcp", version: "0.2.2" },
 ) {
   const state = { legacy: null as string | null };
   const instructions = `Read-only, offline airport reference server (${AIRPORTS.length} major global airports, ${METRO_AREAS.length} IATA metro areas). Provides IATA/ICAO/metro lookup, Haversine great-circle distances, EU261 bands, and nearby airport search.`;

@@ -7,7 +7,9 @@ import test from "node:test";
 import {
   bumpCatalogPackageFiles,
   bumpPatchVersion,
+  checkCatalogPublishStatus,
   hasCatalogContentChanged,
+  validateDeployedHealth,
 } from "../../../scripts/bump-catalog-version.mjs";
 
 test("bumpPatchVersion increments patch component and rejects invalid semver", () => {
@@ -100,4 +102,75 @@ test("bumpCatalogPackageFiles bumps package.json + server.json in lockstep and s
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("checkCatalogPublishStatus flags unpublished local version for automatic retry even with zero catalog diff", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "tk-catalog-status-"));
+  try {
+    fs.writeFileSync(
+      path.join(tmpDir, "package.json"),
+      JSON.stringify({ name: "@travelkit/catalog", version: "0.2.2" }, null, 2),
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, "server.json"),
+      JSON.stringify(
+        {
+          name: "dev.travelkit/catalog",
+          version: "0.2.2",
+          packages: [{ registryType: "npm", identifier: "@travelkit/catalog", version: "0.2.2" }],
+        },
+        null,
+        2,
+      ),
+    );
+
+    const unpublished = checkCatalogPublishStatus({
+      catalogDir: tmpDir,
+      publishedVersion: null,
+    });
+    assert.equal(unpublished.version, "0.2.2");
+    assert.equal(unpublished.published, false);
+    assert.equal(unpublished.needsPublish, true);
+
+    const alreadyPublished = checkCatalogPublishStatus({
+      catalogDir: tmpDir,
+      publishedVersion: "0.2.2",
+    });
+    assert.equal(alreadyPublished.published, true);
+    assert.equal(alreadyPublished.needsPublish, false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("validateDeployedHealth verifies status, catalogRecordCount, snapshotDate, and buildSha after deploy", () => {
+  const ok = validateDeployedHealth(
+    {
+      status: "ok",
+      version: "0.2.2",
+      buildSha: "abc1234",
+      catalogRecordCount: 250,
+      catalogSnapshotDate: "2026-12-26",
+    },
+    { catalogRecordCount: 250, catalogSnapshotDate: "2026-12-26", buildSha: "abc1234" },
+  );
+  assert.equal(ok.ok, true);
+  assert.equal(ok.catalogRecordCount, 250);
+
+  assert.throws(
+    () => validateDeployedHealth({ status: "degraded", catalogRecordCount: 250 }, { catalogRecordCount: 250 }),
+    /status expected "ok"/,
+  );
+  assert.throws(
+    () => validateDeployedHealth({ status: "ok", catalogRecordCount: 200 }, { catalogRecordCount: 250 }),
+    /catalogRecordCount \(200\) does not match expected \(250\)/,
+  );
+  assert.throws(
+    () =>
+      validateDeployedHealth(
+        { status: "ok", catalogRecordCount: 250, buildSha: "oldsha" },
+        { catalogRecordCount: 250, buildSha: "newsha" },
+      ),
+    /buildSha \(oldsha\) does not match expected \(newsha\)/,
+  );
 });

@@ -26,7 +26,8 @@ jobs:
       url: https://mcp.travelkit.dev
     outputs:
       changed: ${{ steps.diff.outputs.changed }}
-      catalog_version: ${{ steps.bump.outputs.version }}
+      needs_publish: ${{ steps.npm_status.outputs.needs_publish }}
+      catalog_version: ${{ steps.npm_status.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
@@ -50,6 +51,10 @@ jobs:
         id: bump
         if: steps.diff.outputs.changed == 'true'
         run: node scripts/bump-catalog-version.mjs --if-published
+
+      - name: Check whether local @travelkit/catalog version is unpublished on npm
+        id: npm_status
+        run: node scripts/bump-catalog-version.mjs --check-npm-status
 
       - name: Build, typecheck, test, and verify server.json parity
         if: steps.diff.outputs.changed == 'true'
@@ -80,6 +85,12 @@ jobs:
             exit 1
           fi
 
+      - name: Post-deploy smoke check (https://mcp.travelkit.dev/health)
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          EXPECTED_BUILD_SHA: ${{ github.sha }}
+        run: node scripts/bump-catalog-version.mjs --verify-health https://mcp.travelkit.dev/health
+
       - name: Commit updated catalog snapshot & bumped version (after successful deploy)
         if: steps.diff.outputs.changed == 'true'
         run: |
@@ -94,7 +105,7 @@ jobs:
 
   publish-catalog:
     needs: sync
-    if: needs.sync.outputs.changed == 'true'
+    if: needs.sync.outputs.changed == 'true' || needs.sync.outputs.needs_publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

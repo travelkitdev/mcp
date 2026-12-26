@@ -32,6 +32,85 @@ export const UK_COUNTRIES = new Set<string>(["GB", "UK"]);
 export const EU261_SUSPENDED_AIRPORTS: ReadonlySet<string> = new Set<string>(["ECN", "LCEN"]);
 
 /**
+ * Verified Republic of Cyprus commercial passenger airports where EU law (EC 261/2004) applies:
+ * - LCA / LCLK: Larnaca International Airport
+ * - PFO / LCPH: Paphos International Airport
+ */
+export const EU261_CYPRUS_VERIFIED_AIRPORTS: ReadonlySet<string> = new Set<string>([
+  "LCA",
+  "LCLK",
+  "PFO",
+  "LCPH",
+]);
+
+/**
+ * Compact offline IATA/ICAO -> ISO 3166-1 alpha-2 country reference table used to detect
+ * airport/country mismatches (e.g. passing originAirport/destinationAirport "IST" with country "CY").
+ */
+export const KNOWN_AIRPORT_COUNTRIES: Readonly<Record<string, string>> = {
+  // Cyprus (Republic of Cyprus EU261 airports + Northern Cyprus Protocol No. 10 suspended ECN)
+  LCA: "CY", LCLK: "CY", PFO: "CY", LCPH: "CY", ECN: "CY", LCEN: "CY",
+  // Türkiye
+  IST: "TR", LTFM: "TR", SAW: "TR", LTFJ: "TR", ESB: "TR", LTAC: "TR",
+  AYT: "TR", LTAI: "TR", ADB: "TR", LTBJ: "TR", DLM: "TR", LTBS: "TR",
+  BJV: "TR", LTFE: "TR", TZX: "TR", LTCG: "TR", GZT: "TR", ASR: "TR",
+  COV: "TR", ADA: "TR", NAV: "TR", GZP: "TR", KYA: "TR", SZF: "TR",
+  DIY: "TR", ERZ: "TR", VAN: "TR",
+  // United Kingdom & Ireland
+  LHR: "GB", EGLL: "GB", LGW: "GB", EGKK: "GB", STN: "GB", EGSS: "GB",
+  LTN: "GB", EGGW: "GB", LCY: "GB", EGLC: "GB", MAN: "GB", EGCC: "GB",
+  EDI: "GB", EGPH: "GB", BHX: "GB", GLA: "GB", BRS: "GB",
+  DUB: "IE", EIDW: "IE",
+  // EU / EEA / Switzerland major hubs
+  FRA: "DE", EDDF: "DE", MUC: "DE", EDDM: "DE", BER: "DE", EDDB: "DE",
+  DUS: "DE", EDDL: "DE", HAM: "DE", EDDH: "DE", STR: "DE", CGN: "DE",
+  CDG: "FR", LFPG: "FR", ORY: "FR", LFPO: "FR", NCE: "FR", LFMN: "FR",
+  LYS: "FR", MRS: "FR", TLS: "FR",
+  AMS: "NL", EHAM: "NL", RTM: "NL", EIN: "NL",
+  BRU: "BE", EBBR: "BE", CRL: "BE",
+  ZRH: "CH", LSZH: "CH", GVA: "CH", LSGG: "CH", BSL: "CH",
+  VIE: "AT", LOWW: "AT",
+  MAD: "ES", LEMD: "ES", BCN: "ES", LEBL: "ES", PMI: "ES", AGP: "ES",
+  LPA: "ES", TFS: "ES", ALC: "ES", VLC: "ES",
+  LIS: "PT", LPPT: "PT", OPO: "PT", FAO: "PT", FNC: "PT",
+  FCO: "IT", LIRF: "IT", CIA: "IT", MXP: "IT", LIMC: "IT", LIN: "IT",
+  BGY: "IT", VCE: "IT", NAP: "IT", BLQ: "IT",
+  ATH: "GR", LGAV: "GR", SKG: "GR", HER: "GR", RHO: "GR", CFU: "GR",
+  SPU: "HR", DBV: "HR", ZAG: "HR",
+  CPH: "DK", EKCH: "DK", ARN: "SE", ESSA: "SE", OSL: "NO", ENGM: "NO",
+  HEL: "FI", EFHK: "FI", WAW: "PL", EPWA: "PL", KRK: "PL",
+  PRG: "CZ", LKPR: "CZ", BUD: "HU", LHBP: "HU", OTP: "RO", LROP: "RO",
+  SOF: "BG", RIX: "LV", VNO: "LT", TLL: "EE", MLA: "MT", LUX: "LU",
+  KEF: "IS", BIKF: "IS",
+  // French outermost regions (TFEU Art. 355(1))
+  RUN: "RE", PTP: "GP", FDF: "MQ", CAY: "GF", DZA: "YT", SFG: "MF",
+  // North America
+  JFK: "US", KJFK: "US", EWR: "US", KEWR: "US", LGA: "US", KLGA: "US",
+  LAX: "US", KLAX: "US", SFO: "US", KSFO: "US", ORD: "US", KORD: "US",
+  ATL: "US", KATL: "US", DFW: "US", KDFW: "US", DEN: "US", KDEN: "US",
+  SEA: "US", KSEA: "US", BOS: "US", KBOS: "US", MIA: "US", KMIA: "US",
+  IAD: "US", KIAD: "US", DCA: "US", IAH: "US", PHX: "US", LAS: "US",
+  MCO: "US", MSP: "US", DTW: "US", PHL: "US", HNL: "US",
+  YYZ: "CA", CYYZ: "CA", YVR: "CA", YUL: "CA",
+  MEX: "MX", CUN: "MX",
+  // Middle East, Africa, Asia-Pacific, South America
+  DXB: "AE", OMDB: "AE", DWC: "AE", AUH: "AE", OMAA: "AE",
+  DOH: "QA", OTHH: "QA", RUH: "SA", JED: "SA",
+  CAI: "EG", HECA: "EG", TLV: "IL", LLBG: "IL", AMM: "JO",
+  JNB: "ZA", CPT: "ZA", ADD: "ET", NBO: "KE", CMN: "MA",
+  HND: "JP", RJTT: "JP", NRT: "JP", RJAA: "JP", KIX: "JP",
+  ICN: "KR", RKSI: "KR", GMP: "KR",
+  PEK: "CN", PKX: "CN", PVG: "CN", SHA: "CN", CAN: "CN",
+  HKG: "HK", VHHH: "HK", TPE: "TW",
+  SIN: "SG", WSSS: "SG", BKK: "TH", VTBS: "TH", DMK: "TH",
+  KUL: "MY", CGK: "ID", MNL: "PH", SGN: "VN",
+  DEL: "IN", VIDP: "IN", BOM: "IN", BLR: "IN",
+  SYD: "AU", YSSY: "AU", MEL: "AU", YMML: "AU", BNE: "AU", AKL: "NZ",
+  GRU: "BR", GIG: "BR", EZE: "AR", BOG: "CO", LIM: "PE", SCL: "CL", PTY: "PA",
+  SVO: "RU",
+};
+
+/**
  * Assigned ISO 3166-1 alpha-2 country/territory codes (249 official codes plus XK for Kosovo).
  * Common aliases 'UK' (-> 'GB') and 'EL' (-> 'GR') are normalized prior to lookup.
  */
@@ -147,7 +226,7 @@ export const REGIME_COMPARISONS: Readonly<Record<RegimeId, RegimeComparisonEntry
     dutyOfCare:
       "Art. 7 distance trigger thresholds: >=2h (domestic/<=1,500 km), >=3h (1,500–3,500 km), >=4h (>3,500 km). Once triggered, Art. 10 provides beverages (2–3h), meal (3–5h), extra snacks (5h+), 2 free communications, and hotel + airport transfer if overnight.",
     extraordinaryCircumstancesExemption:
-      "Force majeure / extraordinary circumstances exempt cash compensation for delays and cancellations, but NOT duty of care or involuntary denied boarding (SHY-YOLCU Art. 2(2), Art. 4(1)(ğ), Art. 5 & Art. 8 still require involuntary refusal against the passenger's will after calling for volunteers, a confirmed reservation, timely check-in, and absence of reasonable grounds such as health, safety, security, or inadequate travel documentation).",
+      "Force majeure / extraordinary circumstances exempt cash compensation for delays and cancellations, but NOT duty of care or involuntary denied boarding (SHY-YOLCU Art. 2(1)(a), Art. 4(1)(n), Art. 5 & Art. 8 still require involuntary refusal against the passenger's will after calling for volunteers, a confirmed reservation, timely check-in, and absence of reasonable grounds such as health, safety, security, or inadequate travel documentation).",
     refundTrigger: "Departure delay >= 5 hours (Art. 7(1)(c) / Art. 9(1)(a) ticket reimbursement), cancellation, or technical/operational >= 3h arrival delay (Art. 7(3) / Art. 9).",
   },
   "US-DOT": {

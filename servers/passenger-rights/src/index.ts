@@ -6,8 +6,10 @@
 import {
   DISCLAIMER,
   EU261_COUNTRIES,
+  EU261_CYPRUS_VERIFIED_AIRPORTS,
   EU261_SUSPENDED_AIRPORTS,
   ISO_3166_ALPHA2_COUNTRIES,
+  KNOWN_AIRPORT_COUNTRIES,
   REGIME_COMPARISONS,
   REGIME_IDS,
   UK_COUNTRIES,
@@ -158,6 +160,30 @@ function normalizeAirportCode(code: string | undefined, fieldName: string): stri
   return normalized;
 }
 
+function validateAirportForCountry(
+  airport: string | undefined,
+  country: string | undefined,
+  fieldName: string,
+  countryFieldName: string,
+): void {
+  if (!airport || !country) return;
+  const knownCountry = KNOWN_AIRPORT_COUNTRIES[airport];
+  if (knownCountry && knownCountry !== country) {
+    throw new Error(
+      `Invalid ${fieldName} "${airport}" for ${countryFieldName} "${country}": airport "${airport}" belongs to country "${knownCountry}", not "${country}".`,
+    );
+  }
+  if (
+    country === "CY" &&
+    !EU261_CYPRUS_VERIFIED_AIRPORTS.has(airport) &&
+    !EU261_SUSPENDED_AIRPORTS.has(airport)
+  ) {
+    throw new Error(
+      `Unrecognized Cyprus airport code "${airport}" for ${fieldName}: EU261 territorial coverage in Cyprus depends on the exact airport. Provide a verified Republic of Cyprus airport (LCA/LCLK, PFO/LCPH) or Northern Cyprus Ercan (ECN/LCEN, where EU261 is suspended under Protocol No. 10), or omit ${fieldName} for a conditional assessment requiring airport verification.`,
+    );
+  }
+}
+
 function buildVerificationFlags(
   eligible: boolean,
   eligibilityStatus: EligibilityStatus,
@@ -198,6 +224,8 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
   const destination = normalizeCountry(input.destinationCountry, "destinationCountry");
   const originAirport = normalizeAirportCode(input.originAirport, "originAirport");
   const destinationAirport = normalizeAirportCode(input.destinationAirport, "destinationAirport");
+  validateAirportForCountry(originAirport, origin, "originAirport", "originCountry");
+  validateAirportForCountry(destinationAirport, destination, "destinationAirport", "destinationCountry");
   const carrier = input.operatingCarrierRegion;
   const extraordinary = input.extraordinaryCircumstances ?? false;
   const reroutedExplicit = input.rerouted;
@@ -630,9 +658,11 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
     : destIsEcn
       ? "CY"
       : undefined;
+  validateAirportForCountry(originAirport, origin, "originAirport", "originCountry");
+  validateAirportForCountry(destinationAirport, destination, "destinationAirport", "destinationCountry");
   const missingInputs: string[] = [];
   const assumptions: string[] = [
-    "Assumes a confirmed reservation and timely check-in (SHY-YOLCU Art. 2(2)).",
+    "Assumes a confirmed reservation and timely check-in (SHY-YOLCU Art. 2(1)(a)).",
   ];
 
   let inScope: boolean | "unknown" = "unknown";
@@ -779,7 +809,7 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
     eligible = true;
     eligibilityStatus = "conditional";
     assumptions.push(
-      "Assumes involuntary denied boarding against the passenger's will (not a volunteer after the carrier calls for volunteers), with a valid confirmed reservation and timely check-in, and without reasonable grounds for refusal such as health, safety, security, or inadequate travel documentation (SHY-YOLCU Art. 2(2), Art. 4(1)(ğ), and Art. 5).",
+      "Assumes involuntary denied boarding against the passenger's will (not a volunteer after the carrier calls for volunteers), with a valid confirmed reservation and timely check-in, and without reasonable grounds for refusal such as health, safety, security, or inadequate travel documentation (SHY-YOLCU Art. 2(1)(a), Art. 4(1)(n), and Art. 5).",
     );
     amountEur = baseAmountEur;
     if (rerouted && input.arrivalDelayMinutes <= rerouteReductionCapMin) {
@@ -825,8 +855,8 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
       missingInputs.push("rerouted");
       const windowDesc =
         notice !== undefined && notice >= 7
-          ? "SHY-YOLCU Art. 6(1)(c) (depart <=2h earlier and arrive <4h later)"
-          : "SHY-YOLCU Art. 6(1)(c) (depart <=1h earlier and arrive <2h later)";
+          ? "SHY-YOLCU Art. 6(1)(c) (depart <=2h earlier and arrive <=4h later)"
+          : "SHY-YOLCU Art. 6(1)(c) (depart <=1h earlier and arrive <=2h later)";
       assumptions.push(
         `rerouted (whether an alternative flight was offered) was omitted; compensation drops to €0 if the airline offered rerouting within ${windowDesc}.`,
       );
@@ -842,26 +872,26 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
       notice >= 7 &&
       notice < 14 &&
       rerouted &&
-      input.arrivalDelayMinutes < 240 &&
+      input.arrivalDelayMinutes <= 240 &&
       earlierDep === undefined
     ) {
       missingInputs.push("reroutedDepartureEarlierMinutes");
       eligible = false;
       eligibilityStatus = "unknown";
       amountEur = 0;
-      reason = `Cannot determine SHY-YOLCU Art. 6(1)(c) rerouting exemption without reroutedDepartureEarlierMinutes: notice was ${notice} days (7–13 days) and arrival delay (${input.arrivalDelayMinutes} min) is <4h; provide how many minutes earlier the rerouted flight departed (exempt if <=120 min).`;
+      reason = `Cannot determine SHY-YOLCU Art. 6(1)(c) rerouting exemption without reroutedDepartureEarlierMinutes: notice was ${notice} days (7–13 days) and arrival delay (${input.arrivalDelayMinutes} min) is <=4h (en fazla 4 saat); provide how many minutes earlier the rerouted flight departed (exempt if <=120 min).`;
     } else if (
       notice !== undefined &&
       notice < 7 &&
       rerouted &&
-      input.arrivalDelayMinutes < 120 &&
+      input.arrivalDelayMinutes <= 120 &&
       earlierDep === undefined
     ) {
       missingInputs.push("reroutedDepartureEarlierMinutes");
       eligible = false;
       eligibilityStatus = "unknown";
       amountEur = 0;
-      reason = `Cannot determine SHY-YOLCU Art. 6(1)(c) rerouting exemption without reroutedDepartureEarlierMinutes: notice was ${notice} days (<7 days) and arrival delay (${input.arrivalDelayMinutes} min) is <2h; provide how many minutes earlier the rerouted flight departed (exempt if <=60 min).`;
+      reason = `Cannot determine SHY-YOLCU Art. 6(1)(c) rerouting exemption without reroutedDepartureEarlierMinutes: notice was ${notice} days (<7 days) and arrival delay (${input.arrivalDelayMinutes} min) is <=2h (en fazla 2 saat); provide how many minutes earlier the rerouted flight departed (exempt if <=60 min).`;
     } else if (
       notice !== undefined &&
       notice >= 7 &&
@@ -869,24 +899,24 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
       rerouted &&
       earlierDep !== undefined &&
       earlierDep <= 120 &&
-      input.arrivalDelayMinutes < 240
+      input.arrivalDelayMinutes <= 240
     ) {
       eligible = false;
       eligibilityStatus = "ineligible";
       amountEur = 0;
-      reason = `Not eligible for cash compensation under SHY-YOLCU Art. 6(1)(c): notice was ${notice} days before departure and rerouting departed <=2h earlier (${earlierDep} min) and arrived <4h later (${input.arrivalDelayMinutes} min).`;
+      reason = `Not eligible for cash compensation under SHY-YOLCU Art. 6(1)(c): notice was ${notice} days before departure and rerouting departed <=2h earlier (${earlierDep} min) and arrived <=4h later (${input.arrivalDelayMinutes} min, en fazla 4 saat).`;
     } else if (
       notice !== undefined &&
       notice < 7 &&
       rerouted &&
       earlierDep !== undefined &&
       earlierDep <= 60 &&
-      input.arrivalDelayMinutes < 120
+      input.arrivalDelayMinutes <= 120
     ) {
       eligible = false;
       eligibilityStatus = "ineligible";
       amountEur = 0;
-      reason = `Not eligible for cash compensation under SHY-YOLCU Art. 6(1)(c): notice was ${notice} days before departure and rerouting departed <=1h earlier (${earlierDep} min) and arrived <2h later (${input.arrivalDelayMinutes} min).`;
+      reason = `Not eligible for cash compensation under SHY-YOLCU Art. 6(1)(c): notice was ${notice} days before departure and rerouting departed <=1h earlier (${earlierDep} min) and arrived <=2h later (${input.arrivalDelayMinutes} min, en fazla 2 saat).`;
     } else {
       eligible = true;
       eligibilityStatus = missingInputs.length > 0 ? "conditional" : "eligible";

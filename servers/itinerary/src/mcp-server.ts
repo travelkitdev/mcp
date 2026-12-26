@@ -193,6 +193,17 @@ export const TOOLS = [
             type: "object",
             properties: {
               uid: { type: "string", maxLength: 200 },
+              id: {
+                type: "string",
+                maxLength: 100,
+                description: "Optional stable event identifier used to derive a time-independent UID when uid is omitted",
+              },
+              sequence: {
+                type: "integer",
+                minimum: 0,
+                maximum: 100000,
+                description: "Optional RFC 5545 SEQUENCE revision number (0, 1, 2, ...) for calendar updates",
+              },
               type: { type: "string", enum: [...ICS_EVENT_TYPES] },
               summary: { type: "string", minLength: 1, maxLength: 300 },
               startTime: { type: "string", maxLength: 64, description: "ISO 8601 start timestamp" },
@@ -404,9 +415,15 @@ function parseIcsArgs(raw: unknown): {
     if (allDay !== undefined && typeof allDay !== "boolean") {
       throw new ToolInputError(`${ctx}.allDay must be a boolean`);
     }
+    const sequence = item.sequence;
+    if (sequence !== undefined && (typeof sequence !== "number" || !Number.isInteger(sequence) || sequence < 0 || sequence > 100000)) {
+      throw new ToolInputError(`${ctx}.sequence must be a non-negative integer`);
+    }
 
     return {
       uid: optionalString(item, "uid", ctx, ICS_EVENT_PROPS.uid.maxLength),
+      id: optionalString(item, "id", ctx, ICS_EVENT_PROPS.id.maxLength),
+      sequence,
       type,
       summary: requiredString(item, "summary", ctx, ICS_EVENT_PROPS.summary.maxLength),
       startTime: requiredString(item, "startTime", ctx, ICS_EVENT_PROPS.startTime.maxLength),
@@ -464,7 +481,7 @@ function runTool(name: string, rawArgs: unknown): JsonObject {
 }
 
 export function createMcpHandler(
-  info: ServerInfo = { name: "@travelkit/itinerary-mcp", version: "0.2.1" },
+  info: ServerInfo = { name: "@travelkit/itinerary-mcp", version: "0.2.2" },
 ) {
   const state = { legacy: null as string | null };
   const instructions =

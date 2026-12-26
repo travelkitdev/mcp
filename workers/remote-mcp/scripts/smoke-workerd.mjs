@@ -138,9 +138,17 @@ async function main() {
       "io.modelcontextprotocol/clientCapabilities": {},
     };
 
+    const modernHeaders = (method, name) => ({
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      "MCP-Protocol-Version": "2026-07-28",
+      "Mcp-Method": method,
+      ...(name ? { "Mcp-Name": name } : {}),
+    });
+
     const toolsRes = await fetch(`${baseUrl}/skills`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: modernHeaders("tools/list"),
       body: JSON.stringify({
         jsonrpc: "2.0",
         id: 1,
@@ -155,14 +163,15 @@ async function main() {
       ["skills_search", "skills_get", "skills_list_packs"],
     );
 
+    const readUri = "travelkit://skills/gtfs-realtime-reconciler";
     const readRes = await fetch(`${baseUrl}/skills`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: modernHeaders("resources/read", `=?base64?${Buffer.from(readUri, "utf8").toString("base64")}?=`),
       body: JSON.stringify({
         jsonrpc: "2.0",
         id: 2,
         method: "resources/read",
-        params: { _meta: meta, uri: "travelkit://skills/gtfs-realtime-reconciler" },
+        params: { _meta: meta, uri: readUri },
       }),
     });
     assert.equal(readRes.status, 200);
@@ -172,7 +181,7 @@ async function main() {
 
     const promptRes = await fetch(`${baseUrl}/skills`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: modernHeaders("prompts/get", "trip-planner"),
       body: JSON.stringify({
         jsonrpc: "2.0",
         id: 3,
@@ -187,7 +196,7 @@ async function main() {
     // Verify unified /mcp endpoint (all 18 tools + cross-server tool call + resources/prompts)
     const unifiedToolsRes = await fetch(`${baseUrl}/mcp`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: modernHeaders("tools/list"),
       body: JSON.stringify({
         jsonrpc: "2.0",
         id: 4,
@@ -201,7 +210,7 @@ async function main() {
 
     const unifiedCallRes = await fetch(`${baseUrl}/mcp`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: modernHeaders("tools/call", "airport_distance"),
       body: JSON.stringify({
         jsonrpc: "2.0",
         id: 5,
@@ -217,7 +226,7 @@ async function main() {
     // Verify stateful synthetic /sandbox endpoint (20 tools + sandbox_list_providers)
     const sandboxToolsRes = await fetch(`${baseUrl}/sandbox`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: modernHeaders("tools/list"),
       body: JSON.stringify({
         jsonrpc: "2.0",
         id: 6,
@@ -232,7 +241,7 @@ async function main() {
 
     const sandboxProvidersRes = await fetch(`${baseUrl}/sandbox`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: modernHeaders("tools/call", "sandbox_list_providers"),
       body: JSON.stringify({
         jsonrpc: "2.0",
         id: 7,

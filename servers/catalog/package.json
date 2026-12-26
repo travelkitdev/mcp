@@ -1,7 +1,7 @@
 {
   "name": "@travelkit/catalog",
   "mcpName": "dev.travelkit/catalog",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Dated snapshot of the TravelKit catalog of travel MCP servers, APIs, agent skills and providers, with types, query helpers and an offline read-only MCP server.",
   "keywords": [
     "travel",

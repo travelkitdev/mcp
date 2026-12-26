@@ -11,9 +11,37 @@ const META = {
 };
 
 async function postRpc(path, body, headers = {}) {
+  const autoHeaders = {};
+  if (
+    body &&
+    typeof body === "object" &&
+    !Array.isArray(body) &&
+    body.params &&
+    typeof body.params === "object" &&
+    body.params._meta &&
+    body.params._meta["io.modelcontextprotocol/protocolVersion"] === "2026-07-28"
+  ) {
+    autoHeaders.Accept = "application/json";
+    autoHeaders["MCP-Protocol-Version"] = "2026-07-28";
+    if (typeof body.method === "string") {
+      autoHeaders["Mcp-Method"] = body.method;
+      if (
+        (body.method === "tools/call" || body.method === "prompts/get") &&
+        typeof body.params.name === "string"
+      ) {
+        autoHeaders["Mcp-Name"] = body.params.name;
+      } else if (body.method === "resources/read" && typeof body.params.uri === "string") {
+        autoHeaders["Mcp-Name"] = body.params.uri;
+      }
+    }
+  }
+  const merged = { "Content-Type": "application/json", ...autoHeaders, ...headers };
+  for (const [k, v] of Object.entries(merged)) {
+    if (v === undefined) delete merged[k];
+  }
   const req = new Request(`${BASE}${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...headers },
+    headers: merged,
     body: JSON.stringify(body),
   });
   return worker.fetch(req);
@@ -60,7 +88,7 @@ test("GET / returns discovery index for JSON clients and HTML landing page for b
   assert.ok(healthRes.headers.get("Content-Type")?.includes("application/json"));
   const health = await healthRes.json();
   assert.equal(health.status, "ok");
-  assert.equal(health.version, "0.2.1");
+  assert.equal(health.version, "0.2.2");
   assert.equal(typeof health.buildSha, "string");
   assert.equal(typeof health.catalogRecordCount, "number");
   assert.equal(health.unifiedEndpoint, `${BASE}/mcp`);
@@ -726,7 +754,7 @@ test("Unified GET/POST /mcp exposes all 18 tools, 50 skill resources & prompts a
   assert.equal(discJson.result.resultType, "complete");
   assert.deepEqual(discJson.result._meta["io.modelcontextprotocol/serverInfo"], {
     name: "travelkit-mcp",
-    version: "0.2.1",
+    version: "0.2.2",
   });
   assert.ok(discJson.result.capabilities.tools);
   assert.ok(discJson.result.capabilities.resources);
@@ -804,7 +832,7 @@ test("Unified GET/POST /mcp exposes all 18 tools, 50 skill resources & prompts a
     assert.ok(c.check(json.result.structuredContent), `${c.name} structuredContent check failed`);
     assert.deepEqual(json.result._meta["io.modelcontextprotocol/serverInfo"], {
       name: "travelkit-mcp",
-      version: "0.2.1",
+      version: "0.2.2",
     });
   }
 
@@ -1147,7 +1175,7 @@ test("POST /mcp enforces ECN Protocol 10 exclusion, conditional SHY-YOLCU denied
   assert.equal(ecnSc.amount, 0);
   assert.match(ecnSc.reason, /Protocol No\. 10/i);
 
-  // 2. SHY-YOLCU denied boarding is ALWAYS conditional (unconditionallyEligible: false)
+  // 2. SHY-YOLCU denied boarding is ALWAYS conditional (unconditionallyEligible: false) and cites Art. 2(1)(a) & Art. 4(1)(n)
   const shyIdbRes = await postRpc("/mcp", {
     jsonrpc: "2.0",
     id: "reg-shy-idb",
@@ -1171,6 +1199,8 @@ test("POST /mcp enforces ECN Protocol 10 exclusion, conditional SHY-YOLCU denied
   assert.equal(shyIdbSc.eligibilityStatus, "conditional");
   assert.equal(shyIdbSc.unconditionallyEligible, false);
   assert.equal(shyIdbSc.requiresVerification, true);
+  assert.ok(shyIdbSc.assumptions.some((a) => /Art\. 2\(1\)\(a\)/.test(a) && /Art\. 4\(1\)\(n\)/.test(a)));
+  assert.ok(shyIdbSc.assumptions.every((a) => !/Art\. 4\(1\)\(ğ\)|Art\. 2\(2\)/.test(a)));
 
   // 3. Unknown destination airport & timezone-less hotel do NOT silently assume UTC or misapply origin timezone
   const itinRes = await postRpc("/mcp", {
@@ -1206,4 +1236,167 @@ test("POST /mcp enforces ECN Protocol 10 exclusion, conditional SHY-YOLCU denied
   assert.ok(itinSc.issues.some((i) => i.code === "missing_timezone"));
   assert.equal(itinSc.normalizedTimeline[0].endUtc, null);
   assert.equal(itinSc.normalizedTimeline[1].startUtc, null);
+});
+
+test("MCP 2026-07-28 spec compliance: rejects missing required headers and accepts valid Base64 Mcp-Name values", async () => {
+  const b64Std = (s) => Buffer.from(s, "utf8").toString("base64");
+  const b64Url = (s) => Buffer.from(s, "utf8").toString("base64url");
+
+  // 1. Missing MCP-Protocol-Version header on modern _meta request -> 400 -32020
+  const missingProtoVer = await postRpc(
+    "/mcp",
+    { jsonrpc: "2.0", id: "h-1", method: "tools/list", params: { _meta: META } },
+    { "MCP-Protocol-Version": undefined },
+  );
+  assert.equal(missingProtoVer.status, 400);
+  assert.equal((await missingProtoVer.json()).error.code, -32020);
+
+  // 2. Missing Mcp-Method header on modern 2026-07-28 request -> 400 -32020
+  const missingMethod = await postRpc(
+    "/mcp",
+    { jsonrpc: "2.0", id: "h-2", method: "tools/list", params: { _meta: META } },
+    { "Mcp-Method": undefined },
+  );
+  assert.equal(missingMethod.status, 400);
+  assert.equal((await missingMethod.json()).error.code, -32020);
+
+  // 3. Missing Mcp-Name header on tools/call, prompts/get, and resources/read -> 400 -32020
+  const missingToolName = await postRpc(
+    "/mcp",
+    {
+      jsonrpc: "2.0",
+      id: "h-3a",
+      method: "tools/call",
+      params: { _meta: META, name: "airport_distance", arguments: { from: "IST", to: "LHR" } },
+    },
+    { "Mcp-Name": undefined },
+  );
+  assert.equal(missingToolName.status, 400);
+  assert.equal((await missingToolName.json()).error.code, -32020);
+
+  const missingResUri = await postRpc(
+    "/mcp",
+    {
+      jsonrpc: "2.0",
+      id: "h-3b",
+      method: "resources/read",
+      params: { _meta: META, uri: "travelkit://skills/gtfs-realtime-reconciler" },
+    },
+    { "Mcp-Name": undefined },
+  );
+  assert.equal(missingResUri.status, 400);
+  assert.equal((await missingResUri.json()).error.code, -32020);
+
+  const missingPromptName = await postRpc(
+    "/mcp",
+    {
+      jsonrpc: "2.0",
+      id: "h-3c",
+      method: "prompts/get",
+      params: { _meta: META, name: "trip-planner", arguments: { task: "2 days in Lisbon" } },
+    },
+    { "Mcp-Name": undefined },
+  );
+  assert.equal(missingPromptName.status, 400);
+  assert.equal((await missingPromptName.json()).error.code, -32020);
+
+  // 4. Missing Accept header on modern 2026-07-28 request -> 406 Not Acceptable
+  const missingAccept = await postRpc(
+    "/mcp",
+    { jsonrpc: "2.0", id: "h-4", method: "tools/list", params: { _meta: META } },
+    { Accept: undefined },
+  );
+  assert.equal(missingAccept.status, 406);
+
+  // 5. Conflicting MCP-Protocol-Version header vs _meta version -> 400 -32020
+  const versionConflict = await postRpc(
+    "/mcp",
+    { jsonrpc: "2.0", id: "h-5", method: "tools/list", params: { _meta: META } },
+    { "MCP-Protocol-Version": "2025-11-25" },
+  );
+  assert.equal(versionConflict.status, 400);
+  assert.equal((await versionConflict.json()).error.code, -32020);
+
+  // 6. Valid Base64 Mcp-Name values MUST BE ACCEPTED:
+  //    (a) MCP 2026-07-28 sentinel =?base64?...?= (standard padded with '+', '/', '=' and URL-safe unpadded)
+  //    (b) RFC 8941 byte sequence :...:
+  //    (c) Bare RFC 4648 Base64 (standard padded & URL-safe unpadded)
+  const toolName = "airport_distance";
+  const toolNameCases = [
+    `=?base64?${b64Std(toolName)}?=`,
+    `=?base64?${b64Url(toolName)}?=`,
+    `:${b64Std(toolName)}:`,
+    b64Std(toolName),
+    b64Url(toolName),
+  ];
+  for (const headerVal of toolNameCases) {
+    const res = await postRpc(
+      "/mcp",
+      {
+        jsonrpc: "2.0",
+        id: `b64-tool-${headerVal}`,
+        method: "tools/call",
+        params: { _meta: META, name: toolName, arguments: { from: "IST", to: "LHR" } },
+      },
+      { "Mcp-Name": headerVal },
+    );
+    assert.equal(res.status, 200, `Expected 200 for valid Base64 Mcp-Name "${headerVal}"`);
+    const json = await res.json();
+    assert.equal(json.result.isError, false);
+    assert.equal(json.result.structuredContent.eu261Band, "1500-3500km");
+  }
+
+  // Resource URI with Base64 encoding (standard padded Base64 contains '=' and '/' characters!)
+  const resUri = "travelkit://skills/gtfs-realtime-reconciler";
+  const encodedUri = b64Std(resUri);
+  assert.match(encodedUri, /[+/=]/, "Sanity check: encoded URI exercises RFC 4648 Base64 chars");
+  const b64ResRead = await postRpc(
+    "/mcp",
+    {
+      jsonrpc: "2.0",
+      id: "b64-res-read",
+      method: "resources/read",
+      params: { _meta: META, uri: resUri },
+    },
+    { "Mcp-Name": `=?base64?${encodedUri}?=` },
+  );
+  assert.equal(b64ResRead.status, 200);
+  const b64ResJson = await b64ResRead.json();
+  assert.equal(b64ResJson.result.contents[0].mimeType, "text/markdown");
+
+  // 7. Invalid or mismatched Base64 Mcp-Name MUST STILL be rejected with 400 -32020
+  for (const badVal of [
+    `=?base64?${b64Std("other_tool")}?=`,
+    "=?base64?not!!valid!!base64?=",
+    "=?base64?YWlycG9ydF9kaXN0YW5jZQ==", // missing closing ?=
+  ]) {
+    const res = await postRpc(
+      "/mcp",
+      {
+        jsonrpc: "2.0",
+        id: `bad-b64-${badVal}`,
+        method: "tools/call",
+        params: { _meta: META, name: toolName, arguments: { from: "IST", to: "LHR" } },
+      },
+      { "Mcp-Name": badVal },
+    );
+    assert.equal(res.status, 400, `Expected 400 for invalid/mismatched Mcp-Name "${badVal}"`);
+    assert.equal((await res.json()).error.code, -32020);
+  }
+
+  // 8. Legacy 2025-11-25 / 2025-06-18 / 2025-03-26 clients WITHOUT Mcp-Method, Mcp-Name, or Accept remain 200 OK
+  for (const legacyVer of ["2025-11-25", "2025-06-18", "2025-03-26"]) {
+    const legacyCall = await postRpc(
+      "/mcp",
+      {
+        jsonrpc: "2.0",
+        id: `leg-${legacyVer}`,
+        method: "tools/call",
+        params: { name: "airport_distance", arguments: { from: "IST", to: "LHR" } },
+      },
+      { "MCP-Protocol-Version": legacyVer },
+    );
+    assert.equal(legacyCall.status, 200, `Legacy ${legacyVer} must remain backward compatible`);
+    assert.equal((await legacyCall.json()).result.isError, false);
+  }
 });

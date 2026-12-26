@@ -120,6 +120,7 @@ jobs:
                   "Content-Type": "application/json",
                   Accept: "application/json",
                   "MCP-Protocol-Version": "2026-07-28",
+                  "Mcp-Method": "tools/list",
                 },
                 body: JSON.stringify({
                   jsonrpc: "2.0",
@@ -137,6 +138,7 @@ jobs:
                   "Content-Type": "application/json",
                   Accept: "application/json",
                   "MCP-Protocol-Version": "2026-07-28",
+                  "Mcp-Method": "tools/list",
                 },
                 body: JSON.stringify({
                   jsonrpc: "2.0",
@@ -154,6 +156,8 @@ jobs:
                   "Content-Type": "application/json",
                   Accept: "application/json",
                   "MCP-Protocol-Version": "2026-07-28",
+                  "Mcp-Method": "tools/call",
+                  "Mcp-Name": "sandbox_list_providers",
                 },
                 body: JSON.stringify({
                   jsonrpc: "2.0",
@@ -172,6 +176,7 @@ jobs:
                   "Content-Type": "application/json",
                   Accept: "application/json",
                   "MCP-Protocol-Version": "2026-07-28",
+                  "Mcp-Method": "travelkit/unknown_method",
                 },
                 body: JSON.stringify({
                   jsonrpc: "2.0",
