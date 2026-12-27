@@ -252,7 +252,21 @@ jobs:
             if [ "$existing" = "yes" ]; then
               echo "Skipping ${name}@${ver} (already published on Official MCP Registry)."
             else
-              mcp-publisher publish "${manifest}"
+              published=0
+              for attempt in 1 2 3 4 5; do
+                if mcp-publisher publish "${manifest}"; then
+                  published=1
+                  break
+                fi
+                if [ "$attempt" -lt 5 ]; then
+                  echo "::warning::mcp-publisher publish failed for ${name}@${ver} (attempt ${attempt}/5, likely npm propagation delay); retrying in 15s..."
+                  sleep 15
+                fi
+              done
+              if [ "$published" != "1" ]; then
+                echo "::error::Failed to publish ${name}@${ver} after 5 attempts."
+                exit 1
+              fi
             fi
           done
 
