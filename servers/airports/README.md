@@ -38,4 +38,4 @@ Endpoint: `https://mcp.travelkit.dev/airports`
 
 ## Data Provenance & License
 
-Airport identifiers and WGS84 coordinates (134 major airports, 27 metro areas) are curated factual reference data derived from public-domain aeronautical / OurAirports-compatible sources and IANA TZDB (not ODbL OpenFlights). Code is MIT-licensed — see [`LICENSE`](LICENSE) and repository `LICENSE-DATA.md`.
+Airport identifiers and WGS84 coordinates (206 major global & regional airports, 27 metro areas) are curated factual reference data derived from public-domain aeronautical / OurAirports-compatible sources and IANA TZDB (not ODbL OpenFlights). Code is MIT-licensed — see [`LICENSE`](LICENSE) and repository `LICENSE-DATA.md`.

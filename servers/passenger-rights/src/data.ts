@@ -50,12 +50,27 @@ export const EU261_CYPRUS_VERIFIED_AIRPORTS: ReadonlySet<string> = new Set<strin
 export const KNOWN_AIRPORT_COUNTRIES: Readonly<Record<string, string>> = {
   // Cyprus (Republic of Cyprus EU261 airports + Northern Cyprus Protocol No. 10 suspended ECN)
   LCA: "CY", LCLK: "CY", PFO: "CY", LCPH: "CY", ECN: "CY", LCEN: "CY",
-  // Türkiye
+  // Türkiye (all active DHMİ civil commercial airports + legacy ADA, IATA & ICAO)
   IST: "TR", LTFM: "TR", SAW: "TR", LTFJ: "TR", ESB: "TR", LTAC: "TR",
   AYT: "TR", LTAI: "TR", ADB: "TR", LTBJ: "TR", DLM: "TR", LTBS: "TR",
-  BJV: "TR", LTFE: "TR", TZX: "TR", LTCG: "TR", GZT: "TR", ASR: "TR",
-  COV: "TR", ADA: "TR", NAV: "TR", GZP: "TR", KYA: "TR", SZF: "TR",
-  DIY: "TR", ERZ: "TR", VAN: "TR",
+  BJV: "TR", LTFE: "TR", TZX: "TR", LTCG: "TR", GZT: "TR", LTAJ: "TR",
+  ASR: "TR", LTAU: "TR", COV: "TR", LTDB: "TR", ADA: "TR", LTAF: "TR",
+  NAV: "TR", LTAZ: "TR", GZP: "TR", LTFG: "TR", KYA: "TR", LTAN: "TR",
+  SZF: "TR", LTFH: "TR", DIY: "TR", LTCC: "TR", ERZ: "TR", LTCE: "TR",
+  VAN: "TR", LTCI: "TR",
+  ADF: "TR", LTCP: "TR", AJI: "TR", LTCO: "TR", AOE: "TR", LTBY: "TR",
+  BAL: "TR", LTCJ: "TR", BGG: "TR", LTCU: "TR", BZI: "TR", LTBF: "TR",
+  CKZ: "TR", LTBH: "TR", DNZ: "TR", LTAY: "TR", EDO: "TR", LTFD: "TR",
+  ERC: "TR", LTCD: "TR", EZS: "TR", LTCA: "TR", GKD: "TR", LTFK: "TR",
+  GNY: "TR", LTCS: "TR", HTY: "TR", LTDA: "TR", IGD: "TR", LTCT: "TR",
+  ISE: "TR", LTFC: "TR", KCM: "TR", LTCN: "TR", KCO: "TR", LTBQ: "TR",
+  KFS: "TR", LTAL: "TR", KSY: "TR", LTCF: "TR", KZR: "TR", LTBZ: "TR",
+  MLX: "TR", LTAT: "TR", MQM: "TR", LTCR: "TR", MSR: "TR", LTCK: "TR",
+  MZH: "TR", LTAP: "TR", NKT: "TR", LTCV: "TR", NOP: "TR", LTCM: "TR",
+  OGU: "TR", LTCB: "TR", ONQ: "TR", LTAS: "TR", RZV: "TR", LTFO: "TR",
+  SXZ: "TR", LTCL: "TR", TEQ: "TR", LTBU: "TR", TJK: "TR", LTAW: "TR",
+  USQ: "TR", LTBO: "TR", VAS: "TR", LTAR: "TR", YEI: "TR", LTBR: "TR",
+  YKO: "TR", LTCW: "TR",
   // United Kingdom & Ireland
   LHR: "GB", EGLL: "GB", LGW: "GB", EGKK: "GB", STN: "GB", EGSS: "GB",
   LTN: "GB", EGGW: "GB", LCY: "GB", EGLC: "GB", MAN: "GB", EGCC: "GB",
@@ -74,13 +89,13 @@ export const KNOWN_AIRPORT_COUNTRIES: Readonly<Record<string, string>> = {
   LPA: "ES", TFS: "ES", ALC: "ES", VLC: "ES",
   LIS: "PT", LPPT: "PT", OPO: "PT", FAO: "PT", FNC: "PT",
   FCO: "IT", LIRF: "IT", CIA: "IT", MXP: "IT", LIMC: "IT", LIN: "IT",
-  BGY: "IT", VCE: "IT", NAP: "IT", BLQ: "IT",
+  BGY: "IT", VCE: "IT", NAP: "IT", LIRN: "IT", BLQ: "IT",
   ATH: "GR", LGAV: "GR", SKG: "GR", HER: "GR", RHO: "GR", CFU: "GR",
-  SPU: "HR", DBV: "HR", ZAG: "HR",
+  SPU: "HR", DBV: "HR", ZAG: "HR", LDZA: "HR",
   CPH: "DK", EKCH: "DK", ARN: "SE", ESSA: "SE", OSL: "NO", ENGM: "NO",
   HEL: "FI", EFHK: "FI", WAW: "PL", EPWA: "PL", KRK: "PL",
   PRG: "CZ", LKPR: "CZ", BUD: "HU", LHBP: "HU", OTP: "RO", LROP: "RO",
-  SOF: "BG", RIX: "LV", VNO: "LT", TLL: "EE", MLA: "MT", LUX: "LU",
+  SOF: "BG", LBSF: "BG", RIX: "LV", VNO: "LT", TLL: "EE", MLA: "MT", LUX: "LU", ELLX: "LU",
   KEF: "IS", BIKF: "IS",
   // French outermost regions (TFEU Art. 355(1))
   RUN: "RE", PTP: "GP", FDF: "MQ", CAY: "GF", DZA: "YT", SFG: "MF",
@@ -109,6 +124,17 @@ export const KNOWN_AIRPORT_COUNTRIES: Readonly<Record<string, string>> = {
   GRU: "BR", GIG: "BR", EZE: "AR", BOG: "CO", LIM: "PE", SCL: "CL", PTY: "PA",
   SVO: "RU",
 };
+
+/**
+ * Set of known Turkish airport IATA and ICAO codes (derived from `KNOWN_AIRPORT_COUNTRIES`),
+ * used by SHY-YOLCU evaluation to detect domestic TR→TR itineraries even when `originCountry` /
+ * `destinationCountry` are omitted or `flightType: "international"` is passed in error.
+ */
+export const TURKISH_AIRPORT_CODES: ReadonlySet<string> = new Set<string>(
+  Object.entries(KNOWN_AIRPORT_COUNTRIES)
+    .filter(([, country]) => country === "TR")
+    .map(([code]) => code),
+);
 
 /**
  * Assigned ISO 3166-1 alpha-2 country/territory codes (249 official codes plus XK for Kosovo).

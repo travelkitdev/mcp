@@ -1,7 +1,7 @@
 {
   "format": 1,
   "catalogVersion": "v1",
-  "snapshotDate": "2026-12-26",
+  "snapshotDate": "2026-12-27",
   "source": "https://travelkit.dev/catalog/v1/index.json",
   "siteUrl": "https://travelkit.dev",
   "license": "CC-BY-4.0",
@@ -178,7 +178,6 @@
   ],
   "records": [
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:accor-all-mcp",
       "slug": "accor-all-mcp",
       "type": "mcp",
@@ -269,7 +268,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:adyen-mcp",
       "slug": "adyen-mcp",
       "type": "mcp",
@@ -506,7 +504,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:ahmedaliqadir-duffel-mcp",
       "slug": "ahmedaliqadir-duffel-mcp",
       "type": "mcp",
@@ -638,7 +635,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:airlabs-mcp",
       "slug": "airlabs-mcp",
       "type": "mcp",
@@ -730,7 +726,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:airport-lounge-list-mcp",
       "slug": "airport-lounge-list-mcp",
       "type": "mcp",
@@ -965,7 +960,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:airportia-mcp",
       "slug": "airportia-mcp",
       "type": "mcp",
@@ -1197,7 +1191,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:airwallex-agentos-mcp",
       "slug": "airwallex-agentos-mcp",
       "type": "mcp",
@@ -1316,7 +1309,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:ald-mobility-mcp",
       "slug": "ald-mobility-mcp",
       "type": "mcp",
@@ -1599,7 +1591,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:all-aboard-mcp",
       "slug": "all-aboard-mcp",
       "type": "mcp",
@@ -1767,7 +1758,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:alltimetables-mcp",
       "slug": "alltimetables-mcp",
       "type": "mcp",
@@ -2065,7 +2055,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:alltrails-mcp",
       "slug": "alltrails-mcp",
       "type": "mcp",
@@ -4757,7 +4746,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:allvisas-mcp",
       "slug": "allvisas-mcp",
       "type": "mcp",
@@ -4906,7 +4894,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:amtrak-io-mcp",
       "slug": "amtrak-io-mcp",
       "type": "mcp",
@@ -5149,7 +5136,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:apaleo-mcp",
       "slug": "apaleo-mcp",
       "type": "mcp",
@@ -5275,7 +5261,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:aventuro-mcp",
       "slug": "aventuro-mcp",
       "type": "mcp",
@@ -5575,7 +5560,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:beep-rent-mcp",
       "slug": "beep-rent-mcp",
       "type": "mcp",
@@ -8420,7 +8404,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:bokun-mcp",
       "slug": "bokun-mcp",
       "type": "mcp",
@@ -8503,7 +8486,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:booking-com-claude-connector-mcp",
       "slug": "booking-com-claude-connector-mcp",
       "type": "mcp",
@@ -8583,7 +8565,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:booking-com-demand-mcp",
       "slug": "booking-com-demand-mcp",
       "type": "mcp",
@@ -8764,7 +8745,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:can-i-enter-mcp",
       "slug": "can-i-enter-mcp",
       "type": "mcp",
@@ -8916,7 +8896,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:chrischall-getyourguide-mcp",
       "slug": "chrischall-getyourguide-mcp",
       "type": "mcp",
@@ -9147,7 +9126,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:chrischall-tripadvisor-mcp",
       "slug": "chrischall-tripadvisor-mcp",
       "type": "mcp",
@@ -9361,7 +9339,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:chrischall-viator-mcp",
       "slug": "chrischall-viator-mcp",
       "type": "mcp",
@@ -9602,7 +9579,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:civitatis-mcp",
       "slug": "civitatis-mcp",
       "type": "mcp",
@@ -10686,7 +10662,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:cloudbeds-developers-mcp",
       "slug": "cloudbeds-developers-mcp",
       "type": "mcp",
@@ -10841,7 +10816,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:currencyapi-mcp",
       "slug": "currencyapi-mcp",
       "type": "mcp",
@@ -10933,7 +10907,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:cyanheads-open-meteo-mcp-server",
       "slug": "cyanheads-open-meteo-mcp-server",
       "type": "mcp",
@@ -12100,7 +12073,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:cyanheads-ourairports-mcp-server",
       "slug": "cyanheads-ourairports-mcp-server",
       "type": "mcp",
@@ -12695,7 +12667,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:easyalgerie-mcp",
       "slug": "easyalgerie-mcp",
       "type": "mcp",
@@ -13347,7 +13318,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:engine-mcp",
       "slug": "engine-mcp",
       "type": "mcp",
@@ -13447,7 +13417,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:entur-journey-planner-mcp",
       "slug": "entur-journey-planner-mcp",
       "type": "mcp",
@@ -13611,7 +13580,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:entur-transit-data-mcp",
       "slug": "entur-transit-data-mcp",
       "type": "mcp",
@@ -13838,7 +13806,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:enuygun-mcp",
       "slug": "enuygun-mcp",
       "type": "mcp",
@@ -15371,7 +15338,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:esimboard-mcp",
       "slug": "esimboard-mcp",
       "type": "mcp",
@@ -15494,7 +15460,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:esimcompare-mcp",
       "slug": "esimcompare-mcp",
       "type": "mcp",
@@ -15914,7 +15879,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:etraveli-group-flight-mcp",
       "slug": "etraveli-group-flight-mcp",
       "type": "mcp",
@@ -15958,7 +15922,7 @@
         "notes": "Verified against https://www.etraveligroup.com/our-platform/ai-solutions/."
       },
       "createdAt": "2026-12-13",
-      "updatedAt": "2026-12-13",
+      "updatedAt": "2026-12-27",
       "relatedIds": [
         "provider:etraveli-group"
       ],
@@ -15977,7 +15941,15 @@
         "source": "https://www.etraveligroup.com/our-platform/ai-solutions/"
       },
       "tools": null,
-      "install": [],
+      "install": [
+        {
+          "client": "generic",
+          "method": "url",
+          "snippet": "https://mcp-b2bapi.etraveligroup.com/mcp",
+          "source": "https://www.etraveligroup.com/our-platform/ai-solutions/",
+          "verifiedAt": "2026-12-13"
+        }
+      ],
       "capabilities": {
         "search": true,
         "booking": false,
@@ -15998,7 +15970,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:etstur-mcp",
       "slug": "etstur-mcp",
       "type": "mcp",
@@ -17004,7 +16975,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:expedia-group-travel-recommendations-mcp",
       "slug": "expedia-group-travel-recommendations-mcp",
       "type": "mcp",
@@ -17139,7 +17109,6 @@
       "officialOriginJustification": "Repository is under the GitHub org github.com/ExpediaGroup, whose profile links to opensource.expediagroup.com, Expedia Group's open source portal, which in turn links to projects in that org."
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:ferryhopper-mcp",
       "slug": "ferryhopper-mcp",
       "type": "mcp",
@@ -17348,7 +17317,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:flight-master-mcp",
       "slug": "flight-master-mcp",
       "type": "mcp",
@@ -17589,7 +17557,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:flightqueue-mcp",
       "slug": "flightqueue-mcp",
       "type": "mcp",
@@ -17934,7 +17901,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:flightradar24-mcp",
       "slug": "flightradar24-mcp",
       "type": "mcp",
@@ -18184,7 +18150,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:foursquare-places-mcp",
       "slug": "foursquare-places-mcp",
       "type": "mcp",
@@ -18287,7 +18252,6 @@
       "officialOriginJustification": "Published under the official github.com/foursquare organization."
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:frankfurter-mcp",
       "slug": "frankfurter-mcp",
       "type": "mcp",
@@ -18417,7 +18381,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:geoapify-mcp",
       "slug": "geoapify-mcp",
       "type": "mcp",
@@ -18515,7 +18478,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:getmyesim-mcp",
       "slug": "getmyesim-mcp",
       "type": "mcp",
@@ -18615,7 +18577,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:getyourguide-mcp",
       "slug": "getyourguide-mcp",
       "type": "mcp",
@@ -18722,7 +18683,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:gingerguide-mcp",
       "slug": "gingerguide-mcp",
       "type": "mcp",
@@ -20182,7 +20142,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:goafk-esim-mcp",
       "slug": "goafk-esim-mcp",
       "type": "mcp",
@@ -20474,7 +20433,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:gondola-mcp",
       "slug": "gondola-mcp",
       "type": "mcp",
@@ -20569,7 +20527,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:google-maps-platform-mcp",
       "slug": "google-maps-platform-mcp",
       "type": "mcp",
@@ -20751,7 +20708,6 @@
       "officialOriginJustification": "Documented on developers.google.com/maps, Google Maps Platform's developer documentation, and listed in the Official MCP Registry under Google's com.googleapis namespace with endpoint mapstools.googleapis.com."
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:google-travel-impact-model-mcp",
       "slug": "google-travel-impact-model-mcp",
       "type": "mcp",
@@ -20851,7 +20807,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:groupthink-dev-sabre-blade-mcp",
       "slug": "groupthink-dev-sabre-blade-mcp",
       "type": "mcp",
@@ -21087,7 +21042,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:guesty-mcp",
       "slug": "guesty-mcp",
       "type": "mcp",
@@ -21186,7 +21140,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:guruwalk-affiliates-mcp",
       "slug": "guruwalk-affiliates-mcp",
       "type": "mcp",
@@ -21330,7 +21283,6 @@
       "officialOriginJustification": "No guruwalk.com page found in this session names this server. It is listed in the Official MCP Registry under the com.guruwalk namespace, its endpoint is on back.guruwalk.com (the host of the MCP server documented at ai.guruwalk.com), and the README in github.com/guruwalk links the official affiliate programme page."
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:guruwalk-mcp",
       "slug": "guruwalk-mcp",
       "type": "mcp",
@@ -21746,7 +21698,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:here-location-reasoning-mcp",
       "slug": "here-location-reasoning-mcp",
       "type": "mcp",
@@ -21953,7 +21904,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:holamapas-mcp",
       "slug": "holamapas-mcp",
       "type": "mcp",
@@ -22282,7 +22232,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:hospitable-mcp",
       "slug": "hospitable-mcp",
       "type": "mcp",
@@ -22319,19 +22268,19 @@
       "publication": "published",
       "verification": {
         "status": "source-verified",
-        "lastVerifiedAt": "2026-12-13",
+        "lastVerifiedAt": "2026-12-27",
         "verifiedBy": "travelkit-maintainers",
         "evidence": [
           {
             "kind": "source-check",
             "url": "https://hospitable.com",
-            "date": "2026-12-13"
+            "date": "2026-12-27"
           }
         ],
         "notes": "Verified against hospitable.com and TravelDailyNews announcement."
       },
       "createdAt": "2026-12-13",
-      "updatedAt": "2026-12-13",
+      "updatedAt": "2026-12-27",
       "relatedIds": [
         "provider:hospitable",
         "api:guesty-open-api",
@@ -22346,14 +22295,22 @@
         "stdio"
       ],
       "hosting": "both",
-      "endpoint": null,
+      "endpoint": "https://mcp.hospitable.com/mcp",
       "auth": {
         "type": "oauth2",
         "notes": "Supports OAuth or Personal Access Tokens (PAT) created under Apps > API access in my.hospitable.com.",
         "source": "https://hospitable.com"
       },
       "tools": null,
-      "install": [],
+      "install": [
+        {
+          "client": "generic",
+          "method": "url",
+          "snippet": "https://mcp.hospitable.com/mcp",
+          "source": "https://hospitable.com",
+          "verifiedAt": "2026-12-27"
+        }
+      ],
       "capabilities": {
         "search": true,
         "booking": null,
@@ -22378,7 +22335,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:hotelscasa-mcp",
       "slug": "hotelscasa-mcp",
       "type": "mcp",
@@ -23164,7 +23120,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:ignav-mcp",
       "slug": "ignav-mcp",
       "type": "mcp",
@@ -24206,7 +24161,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:inbox-esim-mcp",
       "slug": "inbox-esim-mcp",
       "type": "mcp",
@@ -24520,7 +24474,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:ivisa-mcp",
       "slug": "ivisa-mcp",
       "type": "mcp",
@@ -24637,7 +24590,6 @@
       "officialOriginJustification": "Listed in the Official MCP Registry as com.ivisa.www/mcp; the registry only grants a com.example.* name after domain-based (DNS or HTTP) authentication of that domain, here www.ivisa.com, and the remote endpoint is hosted at https://www.ivisa.com/mcp."
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:jinko-mcp",
       "slug": "jinko-mcp",
       "type": "mcp",
@@ -24753,7 +24705,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:joooook-12306-mcp",
       "slug": "joooook-12306-mcp",
       "type": "mcp",
@@ -24941,7 +24892,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:karanrao-hotelbeds-mcp-server",
       "slug": "karanrao-hotelbeds-mcp-server",
       "type": "mcp",
@@ -25112,7 +25062,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:keized-sncf-mcp",
       "slug": "keized-sncf-mcp",
       "type": "mcp",
@@ -25286,7 +25235,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:kiwi-com-mcp",
       "slug": "kiwi-com-mcp",
       "type": "mcp",
@@ -26036,7 +25984,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:kristiine-autorent-mcp",
       "slug": "kristiine-autorent-mcp",
       "type": "mcp",
@@ -26443,7 +26390,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:lastminute-com-flight-mcp",
       "slug": "lastminute-com-flight-mcp",
       "type": "mcp",
@@ -26546,7 +26492,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:lexio-rent-mcp",
       "slug": "lexio-rent-mcp",
       "type": "mcp",
@@ -26695,7 +26640,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:lodgify-mcp",
       "slug": "lodgify-mcp",
       "type": "mcp",
@@ -26778,7 +26722,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:mapbox-devkit-mcp",
       "slug": "mapbox-devkit-mcp",
       "type": "mcp",
@@ -26870,7 +26813,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:mapbox-docs-mcp",
       "slug": "mapbox-docs-mcp",
       "type": "mcp",
@@ -26984,7 +26926,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:mapbox-mcp",
       "slug": "mapbox-mcp",
       "type": "mcp",
@@ -27283,7 +27224,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:maptiler-docs-mcp",
       "slug": "maptiler-docs-mcp",
       "type": "mcp",
@@ -27430,7 +27370,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:maratsarbasov-flights-mcp",
       "slug": "maratsarbasov-flights-mcp",
       "type": "mcp",
@@ -27471,7 +27410,7 @@
         "notes": "Upstream repository last updated June 2025; verify active maintenance before production use."
       },
       "createdAt": "2026-11-26",
-      "updatedAt": "2026-12-19",
+      "updatedAt": "2026-12-27",
       "relatedIds": [
         "provider:travelpayouts",
         "api:travelpayouts-aviasales-data-api"
@@ -27522,7 +27461,15 @@
           "source": "https://github.com/maratsarbasov/flights-mcp"
         }
       ],
-      "install": [],
+      "install": [
+        {
+          "client": "generic",
+          "method": "command",
+          "snippet": "git clone https://github.com/maratsarbasov/flights-mcp.git\ncd flights-mcp\nFLIGHTS_AVIASALES_API_TOKEN=\"<your-token>\" FLIGHTS_AVIASALES_MARKER=\"<your-marker>\" uv run src/flights-mcp/main.py",
+          "source": "https://github.com/maratsarbasov/flights-mcp",
+          "verifiedAt": "2026-12-27"
+        }
+      ],
       "capabilities": {
         "search": true,
         "booking": null,
@@ -27558,7 +27505,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:metasearch-dev-mcp",
       "slug": "metasearch-dev-mcp",
       "type": "mcp",
@@ -28583,7 +28529,6 @@
       "officialOriginJustification": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:meteosource-weather-mcp",
       "slug": "meteosource-weather-mcp",
       "type": "mcp",
@@ -28800,7 +28745,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:navan-mcp",
       "slug": "navan-mcp",
       "type": "mcp",
@@ -28904,7 +28848,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:nuitee-connect-mcp",
       "slug": "nuitee-connect-mcp",
       "type": "mcp",
@@ -29065,7 +29008,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:octotrip-rental-cars-mcp",
       "slug": "octotrip-rental-cars-mcp",
       "type": "mcp",
@@ -29267,7 +29209,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:one2trip-mcp",
       "slug": "one2trip-mcp",
       "type": "mcp",
@@ -29932,7 +29873,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:openbnb-org-mcp-server-airbnb",
       "slug": "openbnb-org-mcp-server-airbnb",
       "type": "mcp",
@@ -30072,7 +30012,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:opendata-ch-transport-mcp",
       "slug": "opendata-ch-transport-mcp",
       "type": "mcp",
@@ -30375,7 +30314,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:openweather-mcp",
       "slug": "openweather-mcp",
       "type": "mcp",
@@ -30564,7 +30502,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:orizn-visa-mcp",
       "slug": "orizn-visa-mcp",
       "type": "mcp",
@@ -30795,7 +30732,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:ownerrez-mcp",
       "slug": "ownerrez-mcp",
       "type": "mcp",
@@ -30877,7 +30813,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:peek-travel-mcp",
       "slug": "peek-travel-mcp",
       "type": "mcp",
@@ -31148,7 +31083,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:pegasus-airlines-mcp",
       "slug": "pegasus-airlines-mcp",
       "type": "mcp",
@@ -31275,7 +31209,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:perk-mcp",
       "slug": "perk-mcp",
       "type": "mcp",
@@ -31308,19 +31241,19 @@
       "publication": "published",
       "verification": {
         "status": "source-verified",
-        "lastVerifiedAt": "2026-12-20",
+        "lastVerifiedAt": "2026-12-27",
         "verifiedBy": "travelkit-maintainers",
         "evidence": [
           {
             "kind": "source-check",
             "url": "https://developers.perk.com/",
-            "date": "2026-12-20"
+            "date": "2026-12-27"
           }
         ],
         "notes": "Verified against Perk official developer documentation (https://developers.perk.com/)."
       },
       "createdAt": "2026-12-20",
-      "updatedAt": "2026-12-20",
+      "updatedAt": "2026-12-27",
       "relatedIds": [
         "provider:travelperk",
         "api:travelperk-api",
@@ -31341,14 +31274,22 @@
         "streamable-http"
       ],
       "hosting": "hosted",
-      "endpoint": null,
+      "endpoint": "https://mcp.perk.com/api/mcp/mcp",
       "auth": {
         "type": "oauth2",
         "notes": "OAuth 2.0 with PKCE scoped to authorized corporate travel and spend permissions.",
         "source": "https://developers.perk.com/"
       },
       "tools": null,
-      "install": [],
+      "install": [
+        {
+          "client": "generic",
+          "method": "url",
+          "snippet": "https://mcp.perk.com/api/mcp/mcp",
+          "source": "https://developers.perk.com/",
+          "verifiedAt": "2026-12-27"
+        }
+      ],
       "capabilities": {
         "search": true,
         "booking": null,
@@ -31371,7 +31312,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:pipeworx-io-mcp-duffel",
       "slug": "pipeworx-io-mcp-duffel",
       "type": "mcp",
@@ -31550,7 +31490,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:pipeworx-io-mcp-travelpayouts",
       "slug": "pipeworx-io-mcp-travelpayouts",
       "type": "mcp",
@@ -31742,7 +31681,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:pipeworx-io-mcp-yelp",
       "slug": "pipeworx-io-mcp-yelp",
       "type": "mcp",
@@ -31936,7 +31874,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:pricedotwin-mcp",
       "slug": "pricedotwin-mcp",
       "type": "mcp",
@@ -33022,7 +32959,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:projektionisten-mobility-mcp",
       "slug": "projektionisten-mobility-mcp",
       "type": "mcp",
@@ -33245,7 +33181,6 @@
       "officialOriginJustification": "Server docs are on ai.projektionisten.eu; the demo terms on www.projektionisten.de name PROJEKTIONISTEN GmbH as the provider of MobilityMCP and TourismMCP."
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:projektionisten-tourism-mcp",
       "slug": "projektionisten-tourism-mcp",
       "type": "mcp",
@@ -33470,7 +33405,6 @@
       "officialOriginJustification": "Server docs are on ai.projektionisten.eu; the demo terms on www.projektionisten.de name PROJEKTIONISTEN GmbH as the provider of MobilityMCP and TourismMCP."
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:rail-europe-mcp",
       "slug": "rail-europe-mcp",
       "type": "mcp",
@@ -33564,7 +33498,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:ramp-travel-mcp",
       "slug": "ramp-travel-mcp",
       "type": "mcp",
@@ -33671,7 +33604,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:resy-mcp",
       "slug": "resy-mcp",
       "type": "mcp",
@@ -33774,7 +33706,6 @@
       "officialOriginJustification": "The user guide is published on americanexpress.com and the endpoint runs on the American Express API gateway. The Claude connectors directory lists the connector as made by Resy, with resy.com as its website and this guide as its documentation."
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:rijwind-mcp",
       "slug": "rijwind-mcp",
       "type": "mcp",
@@ -33991,7 +33922,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:rome2rio-mcp",
       "slug": "rome2rio-mcp",
       "type": "mcp",
@@ -34101,7 +34031,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:routestack-travel-mcp",
       "slug": "routestack-travel-mcp",
       "type": "mcp",
@@ -37293,7 +37222,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:ryanair-mcp",
       "slug": "ryanair-mcp",
       "type": "mcp",
@@ -37462,7 +37390,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:sabre-airline-concierge-mcp",
       "slug": "sabre-airline-concierge-mcp",
       "type": "mcp",
@@ -37582,7 +37509,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:sabre-developer-hub-docs-mcp",
       "slug": "sabre-developer-hub-docs-mcp",
       "type": "mcp",
@@ -37811,7 +37737,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:sabre-mcp",
       "slug": "sabre-mcp",
       "type": "mcp",
@@ -38057,7 +37982,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:seats-aero-mcp",
       "slug": "seats-aero-mcp",
       "type": "mcp",
@@ -38151,7 +38075,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:serpapi-mcp",
       "slug": "serpapi-mcp",
       "type": "mcp",
@@ -38301,7 +38224,6 @@
       "officialOriginJustification": "Published under the official github.com/serpapi organization and hosted on mcp.serpapi.com."
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:sitata-developer-mcp",
       "slug": "sitata-developer-mcp",
       "type": "mcp",
@@ -38611,7 +38533,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:sitata-traveller-mcp",
       "slug": "sitata-traveller-mcp",
       "type": "mcp",
@@ -38710,7 +38631,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:skiplagged-mcp",
       "slug": "skiplagged-mcp",
       "type": "mcp",
@@ -40173,7 +40093,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:skyscanner-mcp",
       "slug": "skyscanner-mcp",
       "type": "mcp",
@@ -40257,7 +40176,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:stripe-mcp",
       "slug": "stripe-mcp",
       "type": "mcp",
@@ -40527,7 +40445,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:stufently-aviasales-mcp",
       "slug": "stufently-aviasales-mcp",
       "type": "mcp",
@@ -40796,7 +40713,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:sunsy-esim-mcp",
       "slug": "sunsy-esim-mcp",
       "type": "mcp",
@@ -41766,7 +41682,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:tablejourney-mcp",
       "slug": "tablejourney-mcp",
       "type": "mcp",
@@ -42868,7 +42783,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:tablespark-mcp",
       "slug": "tablespark-mcp",
       "type": "mcp",
@@ -43439,7 +43353,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:theyahia-travelpayouts-mcp",
       "slug": "theyahia-travelpayouts-mcp",
       "type": "mcp",
@@ -43686,7 +43599,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:ticketlens-experiences-mcp",
       "slug": "ticketlens-experiences-mcp",
       "type": "mcp",
@@ -43841,7 +43753,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:ticketmaster-mcp",
       "slug": "ticketmaster-mcp",
       "type": "mcp",
@@ -43948,7 +43859,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:tiketix-rail-mcp",
       "slug": "tiketix-rail-mcp",
       "type": "mcp",
@@ -44408,7 +44318,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:tomtom-maps-mcp",
       "slug": "tomtom-maps-mcp",
       "type": "mcp",
@@ -44661,7 +44570,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:tourradar-mcp",
       "slug": "tourradar-mcp",
       "type": "mcp",
@@ -44835,7 +44743,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:traintrackr-mcp",
       "slug": "traintrackr-mcp",
       "type": "mcp",
@@ -45043,7 +44950,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:transferise-mcp",
       "slug": "transferise-mcp",
       "type": "mcp",
@@ -45527,7 +45433,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:travel-code-mcp",
       "slug": "travel-code-mcp",
       "type": "mcp",
@@ -45634,7 +45539,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:travelgate-aina-docs-mcp",
       "slug": "travelgate-aina-docs-mcp",
       "type": "mcp",
@@ -45744,7 +45648,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:travelkit-airports-mcp",
       "slug": "travelkit-airports-mcp",
       "type": "mcp",
@@ -45993,7 +45896,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:travelkit-catalog-mcp",
       "slug": "travelkit-catalog-mcp",
       "type": "mcp",
@@ -46259,7 +46161,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:travelkit-codes-mcp",
       "slug": "travelkit-codes-mcp",
       "type": "mcp",
@@ -46485,7 +46386,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:travelkit-itinerary-mcp",
       "slug": "travelkit-itinerary-mcp",
       "type": "mcp",
@@ -46837,7 +46737,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:travelkit-mcp",
       "slug": "travelkit-mcp",
       "type": "mcp",
@@ -47761,7 +47660,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:travelkit-passenger-rights-mcp",
       "slug": "travelkit-passenger-rights-mcp",
       "type": "mcp",
@@ -48100,7 +47998,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:travelkit-sandbox-mcp",
       "slug": "travelkit-sandbox-mcp",
       "type": "mcp",
@@ -48375,7 +48272,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:travelkit-skills-mcp",
       "slug": "travelkit-skills-mcp",
       "type": "mcp",
@@ -48614,7 +48510,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:trip-com-mcp",
       "slug": "trip-com-mcp",
       "type": "mcp",
@@ -50568,7 +50463,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:tripadvisor-developer-mcp",
       "slug": "tripadvisor-developer-mcp",
       "type": "mcp",
@@ -50669,7 +50563,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:tripomatic-mcp",
       "slug": "tripomatic-mcp",
       "type": "mcp",
@@ -50777,7 +50670,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:tripsy-mcp",
       "slug": "tripsy-mcp",
       "type": "mcp",
@@ -51215,7 +51107,6 @@
       "officialOriginJustification": "Repository github.com/tripsyapp/cli is under the GitHub org tripsyapp, whose profile links https://tripsy.app; its README states Tripsy operates the public MCP server at mcp.tripsy.app, and the Tripsy Help Center (tripsy.help) documents it."
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:trivago-mcp",
       "slug": "trivago-mcp",
       "type": "mcp",
@@ -52826,7 +52717,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:turkish-airlines-mcp",
       "slug": "turkish-airlines-mcp",
       "type": "mcp",
@@ -53002,7 +52892,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:turo-mcp",
       "slug": "turo-mcp",
       "type": "mcp",
@@ -53100,7 +52989,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:variflight-mcp",
       "slug": "variflight-mcp",
       "type": "mcp",
@@ -53336,7 +53224,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:viator-mcp",
       "slug": "viator-mcp",
       "type": "mcp",
@@ -53444,7 +53331,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:vio-com-mcp",
       "slug": "vio-com-mcp",
       "type": "mcp",
@@ -53650,7 +53536,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:virail-mcp",
       "slug": "virail-mcp",
       "type": "mcp",
@@ -54204,7 +54089,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:visa-engine-mcp",
       "slug": "visa-engine-mcp",
       "type": "mcp",
@@ -54591,7 +54475,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:visamundi-mcp",
       "slug": "visamundi-mcp",
       "type": "mcp",
@@ -55077,7 +54960,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:visarun-mcp",
       "slug": "visarun-mcp",
       "type": "mcp",
@@ -55422,7 +55304,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:wego-mcp",
       "slug": "wego-mcp",
       "type": "mcp",
@@ -57083,7 +56964,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:windborne-weather-mcp",
       "slug": "windborne-weather-mcp",
       "type": "mcp",
@@ -57189,7 +57069,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:xweather-mcp",
       "slug": "xweather-mcp",
       "type": "mcp",
@@ -57420,7 +57299,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:yelp-mcp",
       "slug": "yelp-mcp",
       "type": "mcp",
@@ -57544,7 +57422,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:zabihah-mcp",
       "slug": "zabihah-mcp",
       "type": "mcp",
@@ -57692,7 +57569,6 @@
       "alternatives": []
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:zomato-mcp",
       "slug": "zomato-mcp",
       "type": "mcp",
@@ -57806,7 +57682,6 @@
       "officialOriginJustification": "Repository is under the GitHub org github.com/Zomato, whose verified domain is https://www.zomato.com; the registry entry uses the com.zomato namespace and the endpoint is on mcp-server.zomato.com."
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:accessible-travel-planner",
       "slug": "accessible-travel-planner",
       "type": "skill",
@@ -57895,7 +57770,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:acriss-car-code-normalizer",
       "slug": "acriss-car-code-normalizer",
       "type": "skill",
@@ -57983,7 +57857,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:ai-travel-booking-safety",
       "slug": "ai-travel-booking-safety",
       "type": "skill",
@@ -58074,7 +57947,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:airport-code-resolver",
       "slug": "airport-code-resolver",
       "type": "skill",
@@ -58163,7 +58035,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:ari-reconciliation",
       "slug": "ari-reconciliation",
       "type": "skill",
@@ -58254,7 +58125,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:baggage-rules-checker",
       "slug": "baggage-rules-checker",
       "type": "skill",
@@ -58340,7 +58210,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:booking-confirmation-parser",
       "slug": "booking-confirmation-parser",
       "type": "skill",
@@ -58429,7 +58298,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:cancellation-policy-parser",
       "slug": "cancellation-policy-parser",
       "type": "skill",
@@ -58517,7 +58385,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:carbon-estimate-helper",
       "slug": "carbon-estimate-helper",
       "type": "skill",
@@ -58602,7 +58469,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:child-policy-quote-checker",
       "slug": "child-policy-quote-checker",
       "type": "skill",
@@ -58689,7 +58555,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:coastal-forecast-brief",
       "slug": "coastal-forecast-brief",
       "type": "skill",
@@ -58779,7 +58644,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:connection-time-checker",
       "slug": "connection-time-checker",
       "type": "skill",
@@ -58865,7 +58729,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:cruise-itinerary-comparator",
       "slug": "cruise-itinerary-comparator",
       "type": "skill",
@@ -58953,7 +58816,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:currency-conversion-handler",
       "slug": "currency-conversion-handler",
       "type": "skill",
@@ -58998,7 +58860,7 @@
         "notes": null
       },
       "createdAt": "2026-11-26",
-      "updatedAt": "2026-12-19",
+      "updatedAt": "2026-12-27",
       "relatedIds": [
         "skill:rate-normalizer",
         "skill:flight-offer-normalizer"
@@ -59037,11 +58899,11 @@
       "evals": [
         "evals/ambiguous-rate.yaml",
         "evals/eur-to-jpy.yaml",
-        "evals/split-and-line-items.yaml"
+        "evals/split-and-line-items.yaml",
+        "evals/eur-to-try-minor-units.yaml"
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:destination-researcher",
       "slug": "destination-researcher",
       "type": "skill",
@@ -59128,7 +58990,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:eu261-shy-yolcu-claims",
       "slug": "eu261-shy-yolcu-claims",
       "type": "skill",
@@ -59221,7 +59082,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:fare-rules-parser",
       "slug": "fare-rules-parser",
       "type": "skill",
@@ -59309,7 +59169,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:flight-offer-normalizer",
       "slug": "flight-offer-normalizer",
       "type": "skill",
@@ -59398,7 +59257,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:google-maps-platform",
       "slug": "google-maps-platform",
       "type": "skill",
@@ -59496,7 +59354,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:group-trip-coordinator",
       "slug": "group-trip-coordinator",
       "type": "skill",
@@ -59583,7 +59440,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:gtfs-realtime-reconciler",
       "slug": "gtfs-realtime-reconciler",
       "type": "skill",
@@ -59672,7 +59528,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:hospitality-pms-integrator",
       "slug": "hospitality-pms-integrator",
       "type": "skill",
@@ -59762,7 +59617,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:hotel-mapping",
       "slug": "hotel-mapping",
       "type": "skill",
@@ -59848,7 +59702,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:hotel-offer-equivalence",
       "slug": "hotel-offer-equivalence",
       "type": "skill",
@@ -59937,7 +59790,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:hotel-price-accuracy-triage",
       "slug": "hotel-price-accuracy-triage",
       "type": "skill",
@@ -60027,7 +59879,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:itinerary-ics-exporter",
       "slug": "itinerary-ics-exporter",
       "type": "skill",
@@ -60114,7 +59965,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:loyalty-points-value-checker",
       "slug": "loyalty-points-value-checker",
       "type": "skill",
@@ -60201,7 +60051,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:magnus919-travel-guide",
       "slug": "magnus919-travel-guide",
       "type": "skill",
@@ -60288,7 +60137,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:mapbox-geospatial-operations",
       "slug": "mapbox-geospatial-operations",
       "type": "skill",
@@ -60388,7 +60236,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:mapbox-location-grounding",
       "slug": "mapbox-location-grounding",
       "type": "skill",
@@ -60497,7 +60344,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:mapbox-mcp-runtime-patterns",
       "slug": "mapbox-mcp-runtime-patterns",
       "type": "skill",
@@ -60598,7 +60444,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:mapbox-navigation-patterns",
       "slug": "mapbox-navigation-patterns",
       "type": "skill",
@@ -60710,7 +60555,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:mapbox-search-patterns",
       "slug": "mapbox-search-patterns",
       "type": "skill",
@@ -60820,7 +60664,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:mapbox-store-locator-patterns",
       "slug": "mapbox-store-locator-patterns",
       "type": "skill",
@@ -60920,7 +60763,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:metasearch-caching-architect",
       "slug": "metasearch-caching-architect",
       "type": "skill",
@@ -61010,7 +60852,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:mmichelli-entur-travel",
       "slug": "mmichelli-entur-travel",
       "type": "skill",
@@ -61103,7 +60944,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:multi-city-stopover-optimizer",
       "slug": "multi-city-stopover-optimizer",
       "type": "skill",
@@ -61191,7 +61031,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:ndc-offer-order-designer",
       "slug": "ndc-offer-order-designer",
       "type": "skill",
@@ -61281,7 +61120,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:ndc-order-modeler",
       "slug": "ndc-order-modeler",
       "type": "skill",
@@ -61369,7 +61207,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:octo-standard-integrator",
       "slug": "octo-standard-integrator",
       "type": "skill",
@@ -61458,7 +61295,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:package-component-matcher",
       "slug": "package-component-matcher",
       "type": "skill",
@@ -61547,7 +61383,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:packing-list-builder",
       "slug": "packing-list-builder",
       "type": "skill",
@@ -61634,7 +61469,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:passenger-rights-advisor",
       "slug": "passenger-rights-advisor",
       "type": "skill",
@@ -61722,7 +61556,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:rail-trip-planner",
       "slug": "rail-trip-planner",
       "type": "skill",
@@ -61809,7 +61642,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:ramp-book-flight",
       "slug": "ramp-book-flight",
       "type": "skill",
@@ -61909,7 +61741,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:ramp-book-hotel",
       "slug": "ramp-book-hotel",
       "type": "skill",
@@ -62010,7 +61841,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:ramp-modify-flight",
       "slug": "ramp-modify-flight",
       "type": "skill",
@@ -62109,7 +61939,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:rate-normalizer",
       "slug": "rate-normalizer",
       "type": "skill",
@@ -62196,7 +62025,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:room-mapping",
       "slug": "room-mapping",
       "type": "skill",
@@ -62283,7 +62111,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:schengen-90-180-calculator",
       "slug": "schengen-90-180-calculator",
       "type": "skill",
@@ -62370,7 +62197,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:tourmind-booking",
       "slug": "tourmind-booking",
       "type": "skill",
@@ -62485,7 +62311,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:tourmind-flight-booking-ai",
       "slug": "tourmind-flight-booking-ai",
       "type": "skill",
@@ -62599,7 +62424,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:travel-api-retry-handler",
       "slug": "travel-api-retry-handler",
       "type": "skill",
@@ -62686,7 +62510,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:travel-budget-planner",
       "slug": "travel-budget-planner",
       "type": "skill",
@@ -62772,7 +62595,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:travel-disruption",
       "slug": "travel-disruption",
       "type": "skill",
@@ -62861,7 +62683,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:travel-esim-selector",
       "slug": "travel-esim-selector",
       "type": "skill",
@@ -62948,7 +62769,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:travel-mcp-builder",
       "slug": "travel-mcp-builder",
       "type": "skill",
@@ -63034,7 +62854,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:travel-payment-compliance",
       "slug": "travel-payment-compliance",
       "type": "skill",
@@ -63124,7 +62943,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:travel-payments-vcc-architect",
       "slug": "travel-payments-vcc-architect",
       "type": "skill",
@@ -63170,7 +62988,7 @@
         "notes": "Authored, structurally verified, and passed live behavioural evals (3/3 on claude-opus-5-5) on 2026-12-14."
       },
       "createdAt": "2026-12-12",
-      "updatedAt": "2026-12-19",
+      "updatedAt": "2026-12-27",
       "relatedIds": [
         "skill:currency-conversion-handler",
         "skill:ndc-offer-order-designer"
@@ -63209,11 +63027,13 @@
       "evals": [
         "evals/mor-vs-passthrough-and-vcc-controls.yaml",
         "evals/fx-settlement-buffer-and-split-payout.yaml",
-        "evals/cancellation-refund-and-chargeback-risks.yaml"
+        "evals/cancellation-refund-and-chargeback-risks.yaml",
+        "evals/iso-4217-jpy-zero-decimal-vcc.yaml",
+        "evals/iso-4217-kwd-three-decimal-vcc.yaml",
+        "evals/iso-4217-try-eur-two-decimal-vcc.yaml"
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:travel-policy-checker",
       "slug": "travel-policy-checker",
       "type": "skill",
@@ -63299,7 +63119,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:travel-schema-designer",
       "slug": "travel-schema-designer",
       "type": "skill",
@@ -63385,7 +63204,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:travel-test-generator",
       "slug": "travel-test-generator",
       "type": "skill",
@@ -63470,7 +63288,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:trip-planner",
       "slug": "trip-planner",
       "type": "skill",
@@ -63558,7 +63375,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/skill.json",
       "id": "skill:visa-document-checklist",
       "slug": "visa-document-checklist",
       "type": "skill",
@@ -63645,7 +63461,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:adyen-api",
       "slug": "adyen-api",
       "type": "api",
@@ -63872,7 +63687,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:aerodatabox-api",
       "slug": "aerodatabox-api",
       "type": "api",
@@ -64009,7 +63823,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:agoda-demand-api",
       "slug": "agoda-demand-api",
       "type": "api",
@@ -64204,7 +64017,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:agoda-direct-supply-apis",
       "slug": "agoda-direct-supply-apis",
       "type": "api",
@@ -64432,7 +64244,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:air-france-klm-open-data-api",
       "slug": "air-france-klm-open-data-api",
       "type": "api",
@@ -64592,7 +64403,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:airalo-partner-api",
       "slug": "airalo-partner-api",
       "type": "api",
@@ -64843,7 +64653,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:airgateway-ndc-api",
       "slug": "airgateway-ndc-api",
       "type": "api",
@@ -64960,7 +64769,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:airlabs-api",
       "slug": "airlabs-api",
       "type": "api",
@@ -65092,7 +64900,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:airwallex-api",
       "slug": "airwallex-api",
       "type": "api",
@@ -65319,7 +65126,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:ald-mobility-public-api",
       "slug": "ald-mobility-public-api",
       "type": "api",
@@ -65537,7 +65343,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:allianz-partners-travel-api",
       "slug": "allianz-partners-travel-api",
       "type": "api",
@@ -65739,7 +65544,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:amadeus-enterprise-apis",
       "slug": "amadeus-enterprise-apis",
       "type": "api",
@@ -65868,7 +65672,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:apaleo-pms-api",
       "slug": "apaleo-pms-api",
       "type": "api",
@@ -66101,7 +65904,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:aviationstack-api",
       "slug": "aviationstack-api",
       "type": "api",
@@ -66291,7 +66093,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:avis-budget-api",
       "slug": "avis-budget-api",
       "type": "api",
@@ -66551,7 +66352,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:bokun-channel-manager-api",
       "slug": "bokun-channel-manager-api",
       "type": "api",
@@ -66686,7 +66486,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:booking-com-connectivity-apis",
       "slug": "booking-com-connectivity-apis",
       "type": "api",
@@ -66913,7 +66712,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:booking-com-demand-api",
       "slug": "booking-com-demand-api",
       "type": "api",
@@ -67230,7 +67028,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:bounce-luggage-api",
       "slug": "bounce-luggage-api",
       "type": "api",
@@ -67410,7 +67207,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:busbud-distribution-api",
       "slug": "busbud-distribution-api",
       "type": "api",
@@ -67545,7 +67341,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:can-i-enter-api",
       "slug": "can-i-enter-api",
       "type": "api",
@@ -67732,7 +67527,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:cartrawler-mobility-api",
       "slug": "cartrawler-mobility-api",
       "type": "api",
@@ -67838,7 +67632,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:channex-api",
       "slug": "channex-api",
       "type": "api",
@@ -67994,7 +67787,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:checkfront-api",
       "slug": "checkfront-api",
       "type": "api",
@@ -68112,7 +67904,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:chromii-travel-esim-api",
       "slug": "chromii-travel-esim-api",
       "type": "api",
@@ -68317,7 +68108,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:cirium-flightstats-apis",
       "slug": "cirium-flightstats-apis",
       "type": "api",
@@ -68528,7 +68318,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:climatiq-travel-emissions-api",
       "slug": "climatiq-travel-emissions-api",
       "type": "api",
@@ -68722,7 +68511,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:cloudbeds-api",
       "slug": "cloudbeds-api",
       "type": "api",
@@ -68941,7 +68729,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:conferma-payments-api",
       "slug": "conferma-payments-api",
       "type": "api",
@@ -69198,7 +68985,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:cover-genius-xcover-api",
       "slug": "cover-genius-xcover-api",
       "type": "api",
@@ -69401,7 +69187,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:derbysoft-connectivity-apis",
       "slug": "derbysoft-connectivity-apis",
       "type": "api",
@@ -69505,7 +69290,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:deutsche-bahn-api-marketplace",
       "slug": "deutsche-bahn-api-marketplace",
       "type": "api",
@@ -69660,7 +69444,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:distribusion-api",
       "slug": "distribusion-api",
       "type": "api",
@@ -69854,7 +69637,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:duffel-api",
       "slug": "duffel-api",
       "type": "api",
@@ -70180,7 +69962,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:entur-journey-planner-api",
       "slug": "entur-journey-planner-api",
       "type": "api",
@@ -70350,7 +70131,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:entur-transit-data-api",
       "slug": "entur-transit-data-api",
       "type": "api",
@@ -70488,7 +70268,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:esim-go-api",
       "slug": "esim-go-api",
       "type": "api",
@@ -70695,7 +70474,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:etraveli-group-flight-api",
       "slug": "etraveli-group-flight-api",
       "type": "api",
@@ -70812,7 +70590,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:etscore-royal-api",
       "slug": "etscore-royal-api",
       "type": "api",
@@ -71462,7 +71239,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:expedia-group-lodging-supply-api",
       "slug": "expedia-group-lodging-supply-api",
       "type": "api",
@@ -71600,7 +71376,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:expedia-group-rapid-api",
       "slug": "expedia-group-rapid-api",
       "type": "api",
@@ -71878,7 +71653,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:expedia-group-travel-redirect-api",
       "slug": "expedia-group-travel-redirect-api",
       "type": "api",
@@ -72011,7 +71785,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:fareharbor-external-api",
       "slug": "fareharbor-external-api",
       "type": "api",
@@ -72143,7 +71916,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:ferryhopper-ferryhapi",
       "slug": "ferryhopper-ferryhapi",
       "type": "api",
@@ -72298,7 +72070,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:flightaware-aeroapi",
       "slug": "flightaware-aeroapi",
       "type": "api",
@@ -72518,7 +72289,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:flightradar24-api",
       "slug": "flightradar24-api",
       "type": "api",
@@ -72717,7 +72487,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:foursquare-places-api",
       "slug": "foursquare-places-api",
       "type": "api",
@@ -72918,7 +72687,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:frankfurter-api",
       "slug": "frankfurter-api",
       "type": "api",
@@ -73073,7 +72841,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:geoapify-places-api",
       "slug": "geoapify-places-api",
       "type": "api",
@@ -73204,7 +72971,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:getyourguide-partner-api",
       "slug": "getyourguide-partner-api",
       "type": "api",
@@ -73470,7 +73236,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:getyourguide-supplier-api",
       "slug": "getyourguide-supplier-api",
       "type": "api",
@@ -73715,7 +73480,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:giata-multicodes-api",
       "slug": "giata-multicodes-api",
       "type": "api",
@@ -73907,7 +73671,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:gingerguide-catalog-api",
       "slug": "gingerguide-catalog-api",
       "type": "api",
@@ -74080,7 +73843,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:google-hotel-prices-ari-api",
       "slug": "google-hotel-prices-ari-api",
       "type": "api",
@@ -74218,7 +73980,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:google-maps-platform-places-api",
       "slug": "google-maps-platform-places-api",
       "type": "api",
@@ -74446,7 +74207,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:google-maps-platform-routes-api",
       "slug": "google-maps-platform-routes-api",
       "type": "api",
@@ -74657,7 +74417,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:google-travel-impact-model-api",
       "slug": "google-travel-impact-model-api",
       "type": "api",
@@ -74849,7 +74608,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:google-travel-partner-api",
       "slug": "google-travel-partner-api",
       "type": "api",
@@ -74979,7 +74737,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:guesty-open-api",
       "slug": "guesty-open-api",
       "type": "api",
@@ -75196,7 +74953,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:headout-api",
       "slug": "headout-api",
       "type": "api",
@@ -75329,7 +75085,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:holibob-experiences-api",
       "slug": "holibob-experiences-api",
       "type": "api",
@@ -75436,7 +75191,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:hospitable-public-api",
       "slug": "hospitable-public-api",
       "type": "api",
@@ -75618,7 +75372,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:hostaway-public-api",
       "slug": "hostaway-public-api",
       "type": "api",
@@ -75778,7 +75531,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:hotelbeds-api-suite",
       "slug": "hotelbeds-api-suite",
       "type": "api",
@@ -76052,7 +75804,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:hotelrunner-api",
       "slug": "hotelrunner-api",
       "type": "api",
@@ -76244,7 +75995,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:hyperguest-api",
       "slug": "hyperguest-api",
       "type": "api",
@@ -76385,7 +76135,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:iata-timatic-autocheck-api",
       "slug": "iata-timatic-autocheck-api",
       "type": "api",
@@ -76516,7 +76265,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:katanox-buyer-api",
       "slug": "katanox-buyer-api",
       "type": "api",
@@ -76635,7 +76383,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:kayak-travel-apis",
       "slug": "kayak-travel-apis",
       "type": "api",
@@ -76776,7 +76523,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:kiwi-com-tequila",
       "slug": "kiwi-com-tequila",
       "type": "api",
@@ -76983,7 +76729,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:kristiine-autorent-public-api",
       "slug": "kristiine-autorent-public-api",
       "type": "api",
@@ -77170,7 +76915,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:lexio-rent-api",
       "slug": "lexio-rent-api",
       "type": "api",
@@ -77441,7 +77185,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:lufthansa-open-api",
       "slug": "lufthansa-open-api",
       "type": "api",
@@ -77572,7 +77315,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:mapbox-directions-api",
       "slug": "mapbox-directions-api",
       "type": "api",
@@ -77737,7 +77479,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:mapbox-search-box-api",
       "slug": "mapbox-search-box-api",
       "type": "api",
@@ -77935,7 +77676,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:meteosource-weather-api",
       "slug": "meteosource-weather-api",
       "type": "api",
@@ -78148,7 +77888,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:mews-connector-api",
       "slug": "mews-connector-api",
       "type": "api",
@@ -78358,7 +78097,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:mobility-database-api",
       "slug": "mobility-database-api",
       "type": "api",
@@ -78488,7 +78226,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:mozio-transfers-api",
       "slug": "mozio-transfers-api",
       "type": "api",
@@ -78705,7 +78442,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:musement-partner-api",
       "slug": "musement-partner-api",
       "type": "api",
@@ -78859,7 +78595,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:national-park-service-api",
       "slug": "national-park-service-api",
       "type": "api",
@@ -79056,7 +78791,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:navitia-api",
       "slug": "navitia-api",
       "type": "api",
@@ -79199,7 +78933,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:nium-travel-api",
       "slug": "nium-travel-api",
       "type": "api",
@@ -79427,7 +79160,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:noaa-aviation-weather-api",
       "slug": "noaa-aviation-weather-api",
       "type": "api",
@@ -79581,7 +79313,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:nuitee-liteapi",
       "slug": "nuitee-liteapi",
       "type": "api",
@@ -79825,7 +79556,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:oag-flight-info-api",
       "slug": "oag-flight-info-api",
       "type": "api",
@@ -79992,7 +79722,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:octo-open-connectivity-api",
       "slug": "octo-open-connectivity-api",
       "type": "api",
@@ -80177,7 +79906,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:open-meteo-api",
       "slug": "open-meteo-api",
       "type": "api",
@@ -80381,7 +80109,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:opendata-ch-transport-api",
       "slug": "opendata-ch-transport-api",
       "type": "api",
@@ -80582,7 +80309,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:opensky-network-api",
       "slug": "opensky-network-api",
       "type": "api",
@@ -80785,7 +80511,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:opentable-booking-api",
       "slug": "opentable-booking-api",
       "type": "api",
@@ -80917,7 +80642,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:openweather-one-call-api",
       "slug": "openweather-one-call-api",
       "type": "api",
@@ -81118,7 +80842,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:oracle-ohip-api",
       "slug": "oracle-ohip-api",
       "type": "api",
@@ -81328,7 +81051,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:orizn-visa-api",
       "slug": "orizn-visa-api",
       "type": "api",
@@ -81519,7 +81241,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:ownerrez-api",
       "slug": "ownerrez-api",
       "type": "api",
@@ -81659,7 +81380,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:pegasus-ndc-api",
       "slug": "pegasus-ndc-api",
       "type": "api",
@@ -81814,7 +81534,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:predicthq-events-api",
       "slug": "predicthq-events-api",
       "type": "api",
@@ -81945,7 +81664,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:rail-data-marketplace-api",
       "slug": "rail-data-marketplace-api",
       "type": "api",
@@ -82086,7 +81804,6 @@
       "openApiSpecUrl": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:rail-europe-era-api",
       "slug": "rail-europe-era-api",
       "type": "api",
@@ -82310,7 +82027,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:ratehawk-etg-api",
       "slug": "ratehawk-etg-api",
       "type": "api",
@@ -82585,7 +82301,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:recreation-gov-ridb-api",
       "slug": "recreation-gov-ridb-api",
       "type": "api",
@@ -82766,7 +82481,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:riskline-travel-risk-api",
       "slug": "riskline-travel-risk-api",
       "type": "api",
@@ -82961,7 +82675,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:rome2rio-search-api",
       "slug": "rome2rio-search-api",
       "type": "api",
@@ -83150,7 +82863,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:sabre-rest-apis",
       "slug": "sabre-rest-apis",
       "type": "api",
@@ -83372,7 +83084,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:san-tsg-tourvisio-api",
       "slug": "san-tsg-tourvisio-api",
       "type": "api",
@@ -83548,7 +83259,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:schiphol-flights-api",
       "slug": "schiphol-flights-api",
       "type": "api",
@@ -83691,7 +83401,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:seats-aero-partner-api",
       "slug": "seats-aero-partner-api",
       "type": "api",
@@ -83890,7 +83599,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:serpapi-travel-apis",
       "slug": "serpapi-travel-apis",
       "type": "api",
@@ -84101,7 +83809,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:sevenrooms-api",
       "slug": "sevenrooms-api",
       "type": "api",
@@ -84211,7 +83918,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:sherpa-requirements-api",
       "slug": "sherpa-requirements-api",
       "type": "api",
@@ -84406,7 +84112,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:sitata-alerts-api",
       "slug": "sitata-alerts-api",
       "type": "api",
@@ -84547,7 +84252,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:siteminder-pmsxchange-api",
       "slug": "siteminder-pmsxchange-api",
       "type": "api",
@@ -84680,7 +84384,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:sixt-developer-apis",
       "slug": "sixt-developer-apis",
       "type": "api",
@@ -84786,7 +84489,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:skyscanner-travel-api",
       "slug": "skyscanner-travel-api",
       "type": "api",
@@ -85028,7 +84730,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:spotnana-travel-api",
       "slug": "spotnana-travel-api",
       "type": "api",
@@ -85223,7 +84924,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:stay22-api",
       "slug": "stay22-api",
       "type": "api",
@@ -85347,7 +85047,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:stormglass-marine-api",
       "slug": "stormglass-marine-api",
       "type": "api",
@@ -85500,7 +85199,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:stripe-api",
       "slug": "stripe-api",
       "type": "api",
@@ -85738,7 +85436,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:sunsy-esim-api",
       "slug": "sunsy-esim-api",
       "type": "api",
@@ -86034,7 +85731,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:tbo-holidays-api",
       "slug": "tbo-holidays-api",
       "type": "api",
@@ -86190,7 +85886,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:tfl-unified-api",
       "slug": "tfl-unified-api",
       "type": "api",
@@ -86385,7 +86080,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:ticketlens-rest-api",
       "slug": "ticketlens-rest-api",
       "type": "api",
@@ -86523,7 +86217,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:ticketmaster-discovery-api",
       "slug": "ticketmaster-discovery-api",
       "type": "api",
@@ -86657,7 +86350,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:tiqets-distributor-api",
       "slug": "tiqets-distributor-api",
       "type": "api",
@@ -86884,7 +86576,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:tomtom-maps-apis",
       "slug": "tomtom-maps-apis",
       "type": "api",
@@ -87065,7 +86756,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:trainline-global-api",
       "slug": "trainline-global-api",
       "type": "api",
@@ -87206,7 +86896,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:transitland-v2-api",
       "slug": "transitland-v2-api",
       "type": "api",
@@ -87350,7 +87039,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:travelfusion-api",
       "slug": "travelfusion-api",
       "type": "api",
@@ -87541,7 +87229,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:travelgate-hotel-x-api",
       "slug": "travelgate-hotel-x-api",
       "type": "api",
@@ -87747,7 +87434,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:travelpayouts-aviasales-data-api",
       "slug": "travelpayouts-aviasales-data-api",
       "type": "api",
@@ -87978,7 +87664,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:travelperk-api",
       "slug": "travelperk-api",
       "type": "api",
@@ -88188,7 +87873,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:travelport-json-apis",
       "slug": "travelport-json-apis",
       "type": "api",
@@ -88393,7 +88077,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:trip-com-hotel-partner-api",
       "slug": "trip-com-hotel-partner-api",
       "type": "api",
@@ -88574,7 +88257,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:tripadvisor-terra-api",
       "slug": "tripadvisor-terra-api",
       "type": "api",
@@ -88817,7 +88499,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:trivago-fastconnect-api",
       "slug": "trivago-fastconnect-api",
       "type": "api",
@@ -88958,7 +88639,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:turkish-airlines-tkconnect-ndc-api",
       "slug": "turkish-airlines-tkconnect-ndc-api",
       "type": "api",
@@ -89126,7 +88806,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:turna-api",
       "slug": "turna-api",
       "type": "api",
@@ -89283,7 +88962,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:uber-guest-rides-api",
       "slug": "uber-guest-rides-api",
       "type": "api",
@@ -89435,7 +89113,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:ventrata-octo-api",
       "slug": "ventrata-octo-api",
       "type": "api",
@@ -89569,7 +89246,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:vervotech-mapping-api",
       "slug": "vervotech-mapping-api",
       "type": "api",
@@ -89700,7 +89376,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:viator-partner-api",
       "slug": "viator-partner-api",
       "type": "api",
@@ -89952,7 +89627,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:visamundi-api",
       "slug": "visamundi-api",
       "type": "api",
@@ -90186,7 +89860,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:weatherapi-com-api",
       "slug": "weatherapi-com-api",
       "type": "api",
@@ -90310,7 +89983,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:webbeds-api",
       "slug": "webbeds-api",
       "type": "api",
@@ -90453,7 +90125,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:wego-api",
       "slug": "wego-api",
       "type": "api",
@@ -90706,7 +90377,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:welcome-pickups-api",
       "slug": "welcome-pickups-api",
       "type": "api",
@@ -90839,7 +90509,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:widgety-cruise-api",
       "slug": "widgety-cruise-api",
       "type": "api",
@@ -91020,7 +90689,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:xweather-api",
       "slug": "xweather-api",
       "type": "api",
@@ -91229,7 +90897,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:yelp-ai-api",
       "slug": "yelp-ai-api",
       "type": "api",
@@ -91422,7 +91089,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:yelp-places-api",
       "slug": "yelp-places-api",
       "type": "api",
@@ -91625,7 +91291,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/api.json",
       "id": "api:zabihah-developer-api",
       "slug": "zabihah-developer-api",
       "type": "api",
@@ -91812,7 +91477,6 @@
       }
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:accor",
       "slug": "accor",
       "type": "provider",
@@ -91868,7 +91532,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:adyen",
       "slug": "adyen",
       "type": "provider",
@@ -91928,7 +91591,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:aerodatabox",
       "slug": "aerodatabox",
       "type": "provider",
@@ -91985,7 +91647,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:agoda",
       "slug": "agoda",
       "type": "provider",
@@ -92053,7 +91714,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:air-france-klm",
       "slug": "air-france-klm",
       "type": "provider",
@@ -92118,7 +91778,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:airalo",
       "slug": "airalo",
       "type": "provider",
@@ -92179,7 +91838,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:airgateway",
       "slug": "airgateway",
       "type": "provider",
@@ -92248,7 +91906,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:airlabs",
       "slug": "airlabs",
       "type": "provider",
@@ -92305,7 +91962,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:airport-lounge-list",
       "slug": "airport-lounge-list",
       "type": "provider",
@@ -92364,7 +92020,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:airportia",
       "slug": "airportia",
       "type": "provider",
@@ -92419,7 +92074,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:airwallex",
       "slug": "airwallex",
       "type": "provider",
@@ -92481,7 +92135,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:ald-mobility",
       "slug": "ald-mobility",
       "type": "provider",
@@ -92535,7 +92188,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:all-aboard",
       "slug": "all-aboard",
       "type": "provider",
@@ -92586,7 +92238,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:allianz-partners",
       "slug": "allianz-partners",
       "type": "provider",
@@ -92642,7 +92293,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:alltimetables",
       "slug": "alltimetables",
       "type": "provider",
@@ -92693,7 +92343,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:alltrails",
       "slug": "alltrails",
       "type": "provider",
@@ -92755,7 +92404,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:allvisas",
       "slug": "allvisas",
       "type": "provider",
@@ -92812,7 +92460,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:amadeus",
       "slug": "amadeus",
       "type": "provider",
@@ -92882,7 +92529,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:apaleo",
       "slug": "apaleo",
       "type": "provider",
@@ -92943,7 +92589,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:aventuro",
       "slug": "aventuro",
       "type": "provider",
@@ -92994,7 +92639,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:aviationstack",
       "slug": "aviationstack",
       "type": "provider",
@@ -93048,7 +92692,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:avis-budget",
       "slug": "avis-budget",
       "type": "provider",
@@ -93116,7 +92759,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:beep-rent",
       "slug": "beep-rent",
       "type": "provider",
@@ -93177,7 +92819,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:bokun",
       "slug": "bokun",
       "type": "provider",
@@ -93239,7 +92880,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:booking-com",
       "slug": "booking-com",
       "type": "provider",
@@ -93306,7 +92946,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:bounce",
       "slug": "bounce",
       "type": "provider",
@@ -93368,7 +93007,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:busbud",
       "slug": "busbud",
       "type": "provider",
@@ -93424,7 +93062,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:can-i-enter",
       "slug": "can-i-enter",
       "type": "provider",
@@ -93484,7 +93121,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:cartrawler",
       "slug": "cartrawler",
       "type": "provider",
@@ -93543,7 +93179,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:channex",
       "slug": "channex",
       "type": "provider",
@@ -93605,7 +93240,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:checkfront",
       "slug": "checkfront",
       "type": "provider",
@@ -93674,7 +93308,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:chromii",
       "slug": "chromii",
       "type": "provider",
@@ -93765,7 +93398,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:cirium",
       "slug": "cirium",
       "type": "provider",
@@ -93822,7 +93454,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:civitatis",
       "slug": "civitatis",
       "type": "provider",
@@ -93885,7 +93516,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:climatiq",
       "slug": "climatiq",
       "type": "provider",
@@ -93947,7 +93577,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:cloudbeds",
       "slug": "cloudbeds",
       "type": "provider",
@@ -94008,7 +93637,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:conferma",
       "slug": "conferma",
       "type": "provider",
@@ -94071,7 +93699,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:cover-genius",
       "slug": "cover-genius",
       "type": "provider",
@@ -94133,7 +93760,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:currencyapi",
       "slug": "currencyapi",
       "type": "provider",
@@ -94189,7 +93815,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:derbysoft",
       "slug": "derbysoft",
       "type": "provider",
@@ -94246,7 +93871,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:deutsche-bahn",
       "slug": "deutsche-bahn",
       "type": "provider",
@@ -94308,7 +93932,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:distribusion",
       "slug": "distribusion",
       "type": "provider",
@@ -94364,7 +93987,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:duffel",
       "slug": "duffel",
       "type": "provider",
@@ -94426,7 +94048,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:easyalgerie",
       "slug": "easyalgerie",
       "type": "provider",
@@ -94504,7 +94125,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:emerging-travel-group",
       "slug": "emerging-travel-group",
       "type": "provider",
@@ -94562,7 +94182,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:engine",
       "slug": "engine",
       "type": "provider",
@@ -94619,7 +94238,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:entur",
       "slug": "entur",
       "type": "provider",
@@ -94677,7 +94295,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:enuygun",
       "slug": "enuygun",
       "type": "provider",
@@ -94736,7 +94353,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:esim-go",
       "slug": "esim-go",
       "type": "provider",
@@ -94798,7 +94414,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:esimboard",
       "slug": "esimboard",
       "type": "provider",
@@ -94854,7 +94469,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:esimcompare",
       "slug": "esimcompare",
       "type": "provider",
@@ -94910,7 +94524,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:etraveli-group",
       "slug": "etraveli-group",
       "type": "provider",
@@ -94966,7 +94579,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:etscore",
       "slug": "etscore",
       "type": "provider",
@@ -95035,7 +94647,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:etstur",
       "slug": "etstur",
       "type": "provider",
@@ -95106,7 +94717,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:expedia-group",
       "slug": "expedia-group",
       "type": "provider",
@@ -95177,7 +94787,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:fareharbor",
       "slug": "fareharbor",
       "type": "provider",
@@ -95238,7 +94847,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:ferryhopper",
       "slug": "ferryhopper",
       "type": "provider",
@@ -95299,7 +94907,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:flight-master",
       "slug": "flight-master",
       "type": "provider",
@@ -95357,7 +94964,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:flightaware",
       "slug": "flightaware",
       "type": "provider",
@@ -95418,7 +95024,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:flightqueue",
       "slug": "flightqueue",
       "type": "provider",
@@ -95480,7 +95085,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:flightradar24",
       "slug": "flightradar24",
       "type": "provider",
@@ -95543,7 +95147,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:foursquare",
       "slug": "foursquare",
       "type": "provider",
@@ -95599,7 +95202,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:frankfurter",
       "slug": "frankfurter",
       "type": "provider",
@@ -95657,7 +95259,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:geoapify",
       "slug": "geoapify",
       "type": "provider",
@@ -95714,7 +95315,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:getmyesim",
       "slug": "getmyesim",
       "type": "provider",
@@ -95769,7 +95369,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:getyourguide",
       "slug": "getyourguide",
       "type": "provider",
@@ -95846,7 +95445,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:giata",
       "slug": "giata",
       "type": "provider",
@@ -95904,7 +95502,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:gingerguide",
       "slug": "gingerguide",
       "type": "provider",
@@ -95957,7 +95554,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:goafk",
       "slug": "goafk",
       "type": "provider",
@@ -96034,7 +95630,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:gondola",
       "slug": "gondola",
       "type": "provider",
@@ -96092,7 +95687,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:google-maps-platform",
       "slug": "google-maps-platform",
       "type": "provider",
@@ -96160,7 +95754,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:google-travel",
       "slug": "google-travel",
       "type": "provider",
@@ -96223,7 +95816,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:guesty",
       "slug": "guesty",
       "type": "provider",
@@ -96284,7 +95876,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:guruwalk",
       "slug": "guruwalk",
       "type": "provider",
@@ -96345,7 +95936,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:headout",
       "slug": "headout",
       "type": "provider",
@@ -96407,7 +95997,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:here-technologies",
       "slug": "here-technologies",
       "type": "provider",
@@ -96464,7 +96053,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:holamapas",
       "slug": "holamapas",
       "type": "provider",
@@ -96515,7 +96103,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:holibob",
       "slug": "holibob",
       "type": "provider",
@@ -96573,7 +96160,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:hospitable",
       "slug": "hospitable",
       "type": "provider",
@@ -96630,7 +96216,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:hostaway",
       "slug": "hostaway",
       "type": "provider",
@@ -96685,7 +96270,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:hotelbeds",
       "slug": "hotelbeds",
       "type": "provider",
@@ -96748,7 +96332,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:hotelrunner",
       "slug": "hotelrunner",
       "type": "provider",
@@ -96804,7 +96387,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:hotelscasa",
       "slug": "hotelscasa",
       "type": "provider",
@@ -96860,7 +96442,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:hyperguest",
       "slug": "hyperguest",
       "type": "provider",
@@ -96916,7 +96497,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:iata",
       "slug": "iata",
       "type": "provider",
@@ -96974,7 +96554,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:ignav",
       "slug": "ignav",
       "type": "provider",
@@ -97042,7 +96621,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:inbox-esim",
       "slug": "inbox-esim",
       "type": "provider",
@@ -97112,7 +96690,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:ivisa",
       "slug": "ivisa",
       "type": "provider",
@@ -97169,7 +96746,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:jinko",
       "slug": "jinko",
       "type": "provider",
@@ -97237,7 +96813,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:katanox",
       "slug": "katanox",
       "type": "provider",
@@ -97306,7 +96881,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:kayak",
       "slug": "kayak",
       "type": "provider",
@@ -97371,7 +96945,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:kiwi-com",
       "slug": "kiwi-com",
       "type": "provider",
@@ -97439,7 +97012,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:kristiine-autorent",
       "slug": "kristiine-autorent",
       "type": "provider",
@@ -97499,7 +97071,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:lastminute-com",
       "slug": "lastminute-com",
       "type": "provider",
@@ -97563,7 +97134,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:lexio-rent",
       "slug": "lexio-rent",
       "type": "provider",
@@ -97641,7 +97211,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:lodgify",
       "slug": "lodgify",
       "type": "provider",
@@ -97696,7 +97265,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:lufthansa",
       "slug": "lufthansa",
       "type": "provider",
@@ -97751,7 +97319,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:mapbox",
       "slug": "mapbox",
       "type": "provider",
@@ -97817,7 +97384,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:maptiler",
       "slug": "maptiler",
       "type": "provider",
@@ -97872,7 +97438,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:metasearch-dev",
       "slug": "metasearch-dev",
       "type": "provider",
@@ -97940,7 +97505,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:meteosource",
       "slug": "meteosource",
       "type": "provider",
@@ -97992,7 +97556,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:mews",
       "slug": "mews",
       "type": "provider",
@@ -98054,7 +97617,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:mobilitydata",
       "slug": "mobilitydata",
       "type": "provider",
@@ -98117,7 +97679,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:mozio",
       "slug": "mozio",
       "type": "provider",
@@ -98172,7 +97733,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:musement",
       "slug": "musement",
       "type": "provider",
@@ -98234,7 +97794,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:national-park-service",
       "slug": "national-park-service",
       "type": "provider",
@@ -98292,7 +97851,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:navan",
       "slug": "navan",
       "type": "provider",
@@ -98351,7 +97909,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:navitia",
       "slug": "navitia",
       "type": "provider",
@@ -98411,7 +97968,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:nium",
       "slug": "nium",
       "type": "provider",
@@ -98472,7 +98028,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:noaa-aviation-weather",
       "slug": "noaa-aviation-weather",
       "type": "provider",
@@ -98529,7 +98084,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:nuitee",
       "slug": "nuitee",
       "type": "provider",
@@ -98593,7 +98147,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:oag",
       "slug": "oag",
       "type": "provider",
@@ -98650,7 +98203,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:octo-travel",
       "slug": "octo-travel",
       "type": "provider",
@@ -98706,7 +98258,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:octotrip",
       "slug": "octotrip",
       "type": "provider",
@@ -98760,7 +98311,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:one2trip",
       "slug": "one2trip",
       "type": "provider",
@@ -98822,7 +98372,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:open-meteo",
       "slug": "open-meteo",
       "type": "provider",
@@ -98884,7 +98433,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:opendata-ch",
       "slug": "opendata-ch",
       "type": "provider",
@@ -98942,7 +98490,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:opensky-network",
       "slug": "opensky-network",
       "type": "provider",
@@ -99003,7 +98550,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:opentable",
       "slug": "opentable",
       "type": "provider",
@@ -99058,7 +98604,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:openweather",
       "slug": "openweather",
       "type": "provider",
@@ -99121,7 +98666,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:oracle-hospitality",
       "slug": "oracle-hospitality",
       "type": "provider",
@@ -99179,7 +98723,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:orizn",
       "slug": "orizn",
       "type": "provider",
@@ -99237,7 +98780,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:ownerrez",
       "slug": "ownerrez",
       "type": "provider",
@@ -99293,7 +98835,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:peek",
       "slug": "peek",
       "type": "provider",
@@ -99364,7 +98905,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:pegasus-airlines",
       "slug": "pegasus-airlines",
       "type": "provider",
@@ -99427,7 +98967,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:predicthq",
       "slug": "predicthq",
       "type": "provider",
@@ -99483,7 +99022,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:pricedotwin",
       "slug": "pricedotwin",
       "type": "provider",
@@ -99554,7 +99092,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:projektionisten",
       "slug": "projektionisten",
       "type": "provider",
@@ -99619,7 +99156,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:rail-delivery-group",
       "slug": "rail-delivery-group",
       "type": "provider",
@@ -99684,7 +99220,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:rail-europe",
       "slug": "rail-europe",
       "type": "provider",
@@ -99747,7 +99282,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:ramp",
       "slug": "ramp",
       "type": "provider",
@@ -99811,7 +99345,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:recreation-gov",
       "slug": "recreation-gov",
       "type": "provider",
@@ -99876,7 +99409,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:resy",
       "slug": "resy",
       "type": "provider",
@@ -99937,7 +99469,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:rijwind",
       "slug": "rijwind",
       "type": "provider",
@@ -99998,7 +99529,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:riskline",
       "slug": "riskline",
       "type": "provider",
@@ -100061,7 +99591,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:rome2rio",
       "slug": "rome2rio",
       "type": "provider",
@@ -100121,7 +99650,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:routestack",
       "slug": "routestack",
       "type": "provider",
@@ -100193,7 +99721,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:ryanair",
       "slug": "ryanair",
       "type": "provider",
@@ -100257,7 +99784,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:sabre",
       "slug": "sabre",
       "type": "provider",
@@ -100321,7 +99847,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:san-tsg",
       "slug": "san-tsg",
       "type": "provider",
@@ -100385,7 +99910,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:schiphol",
       "slug": "schiphol",
       "type": "provider",
@@ -100450,7 +99974,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:seats-aero",
       "slug": "seats-aero",
       "type": "provider",
@@ -100507,7 +100030,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:serpapi",
       "slug": "serpapi",
       "type": "provider",
@@ -100564,7 +100086,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:sevenrooms",
       "slug": "sevenrooms",
       "type": "provider",
@@ -100623,7 +100144,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:sherpa",
       "slug": "sherpa",
       "type": "provider",
@@ -100682,7 +100202,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:sitata",
       "slug": "sitata",
       "type": "provider",
@@ -100741,7 +100260,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:siteminder",
       "slug": "siteminder",
       "type": "provider",
@@ -100803,7 +100321,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:sixt",
       "slug": "sixt",
       "type": "provider",
@@ -100862,7 +100379,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:skiplagged",
       "slug": "skiplagged",
       "type": "provider",
@@ -100918,7 +100434,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:skyscanner",
       "slug": "skyscanner",
       "type": "provider",
@@ -100986,7 +100501,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:spotnana",
       "slug": "spotnana",
       "type": "provider",
@@ -101044,7 +100558,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:stay22",
       "slug": "stay22",
       "type": "provider",
@@ -101114,7 +100627,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:stormglass",
       "slug": "stormglass",
       "type": "provider",
@@ -101170,7 +100682,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:stripe",
       "slug": "stripe",
       "type": "provider",
@@ -101231,7 +100742,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:sunsy",
       "slug": "sunsy",
       "type": "provider",
@@ -101316,7 +100826,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:tablejourney",
       "slug": "tablejourney",
       "type": "provider",
@@ -101377,7 +100886,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:tablespark",
       "slug": "tablespark",
       "type": "provider",
@@ -101431,7 +100939,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:tbo",
       "slug": "tbo",
       "type": "provider",
@@ -101488,7 +100995,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:tfl",
       "slug": "tfl",
       "type": "provider",
@@ -101551,7 +101057,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:ticketlens",
       "slug": "ticketlens",
       "type": "provider",
@@ -101608,7 +101113,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:ticketmaster",
       "slug": "ticketmaster",
       "type": "provider",
@@ -101666,7 +101170,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:tiketix",
       "slug": "tiketix",
       "type": "provider",
@@ -101735,7 +101238,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:tiqets",
       "slug": "tiqets",
       "type": "provider",
@@ -101790,7 +101292,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:tomtom",
       "slug": "tomtom",
       "type": "provider",
@@ -101846,7 +101347,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:tourradar",
       "slug": "tourradar",
       "type": "provider",
@@ -101901,7 +101401,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:trainline",
       "slug": "trainline",
       "type": "provider",
@@ -101957,7 +101456,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:traintrackr",
       "slug": "traintrackr",
       "type": "provider",
@@ -102014,7 +101512,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:transferise",
       "slug": "transferise",
       "type": "provider",
@@ -102091,7 +101588,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:transitland",
       "slug": "transitland",
       "type": "provider",
@@ -102147,7 +101643,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:travel-code",
       "slug": "travel-code",
       "type": "provider",
@@ -102204,7 +101699,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:travelfusion",
       "slug": "travelfusion",
       "type": "provider",
@@ -102259,7 +101753,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:travelgate",
       "slug": "travelgate",
       "type": "provider",
@@ -102318,7 +101811,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:travelkit",
       "slug": "travelkit",
       "type": "provider",
@@ -102388,7 +101880,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:travelpayouts",
       "slug": "travelpayouts",
       "type": "provider",
@@ -102452,7 +101943,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:travelperk",
       "slug": "travelperk",
       "type": "provider",
@@ -102521,7 +102011,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:travelport",
       "slug": "travelport",
       "type": "provider",
@@ -102579,7 +102068,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:trip-com",
       "slug": "trip-com",
       "type": "provider",
@@ -102650,7 +102138,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:tripadvisor",
       "slug": "tripadvisor",
       "type": "provider",
@@ -102717,7 +102204,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:tripomatic",
       "slug": "tripomatic",
       "type": "provider",
@@ -102776,7 +102262,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:tripsy",
       "slug": "tripsy",
       "type": "provider",
@@ -102830,7 +102315,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:trivago",
       "slug": "trivago",
       "type": "provider",
@@ -102884,7 +102368,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:turkish-airlines",
       "slug": "turkish-airlines",
       "type": "provider",
@@ -102948,7 +102431,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:turna",
       "slug": "turna",
       "type": "provider",
@@ -103006,7 +102488,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:turo",
       "slug": "turo",
       "type": "provider",
@@ -103060,7 +102541,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:uber",
       "slug": "uber",
       "type": "provider",
@@ -103116,7 +102596,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:variflight",
       "slug": "variflight",
       "type": "provider",
@@ -103177,7 +102656,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:ventrata",
       "slug": "ventrata",
       "type": "provider",
@@ -103239,7 +102717,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:vervotech",
       "slug": "vervotech",
       "type": "provider",
@@ -103301,7 +102778,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:viator",
       "slug": "viator",
       "type": "provider",
@@ -103369,7 +102845,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:vio-com",
       "slug": "vio-com",
       "type": "provider",
@@ -103445,7 +102920,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:virail",
       "slug": "virail",
       "type": "provider",
@@ -103517,7 +102991,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:visa-engine",
       "slug": "visa-engine",
       "type": "provider",
@@ -103570,7 +103043,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:visamundi",
       "slug": "visamundi",
       "type": "provider",
@@ -103628,7 +103100,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:visarun",
       "slug": "visarun",
       "type": "provider",
@@ -103685,7 +103156,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:weatherapi-com",
       "slug": "weatherapi-com",
       "type": "provider",
@@ -103740,7 +103210,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:webbeds",
       "slug": "webbeds",
       "type": "provider",
@@ -103796,7 +103265,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:wego",
       "slug": "wego",
       "type": "provider",
@@ -103857,7 +103325,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:welcome-pickups",
       "slug": "welcome-pickups",
       "type": "provider",
@@ -103912,7 +103379,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:widgety",
       "slug": "widgety",
       "type": "provider",
@@ -103969,7 +103435,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:windborne-systems",
       "slug": "windborne-systems",
       "type": "provider",
@@ -104026,7 +103491,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:xweather",
       "slug": "xweather",
       "type": "provider",
@@ -104078,7 +103542,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:yelp",
       "slug": "yelp",
       "type": "provider",
@@ -104148,7 +103611,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:zabihah",
       "slug": "zabihah",
       "type": "provider",
@@ -104209,7 +103671,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:zomato",
       "slug": "zomato",
       "type": "provider",
@@ -104268,7 +103729,6 @@
       "logo": null
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/agent.json",
       "id": "agent:activities-finder-agent",
       "slug": "activities-finder-agent",
       "type": "agent",
@@ -104374,7 +103834,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/agent.json",
       "id": "agent:flight-search-agent",
       "slug": "flight-search-agent",
       "type": "agent",
@@ -104478,7 +103937,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/agent.json",
       "id": "agent:hotel-search-agent",
       "slug": "hotel-search-agent",
       "type": "agent",
@@ -104584,7 +104042,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/agent.json",
       "id": "agent:trip-planner-agent",
       "slug": "trip-planner-agent",
       "type": "agent",
@@ -104709,7 +104166,6 @@
       ]
     },
     {
-      "$schema": "https://travelkit.dev/catalog/v1/schema/agent.json",
       "id": "agent:visa-checker-agent",
       "slug": "visa-checker-agent",
       "type": "agent",

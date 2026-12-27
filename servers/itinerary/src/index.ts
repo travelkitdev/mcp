@@ -70,6 +70,10 @@ export interface IcsEventInput {
   readonly startTime: string;
   readonly endTime: string;
   readonly timezone?: string;
+  /** Optional IANA timezone for startTime (overrides `timezone` for DTSTART, e.g. departure airport timezone). */
+  readonly startTimezone?: string;
+  /** Optional IANA timezone for endTime (overrides `timezone` for DTEND, e.g. arrival airport timezone). */
+  readonly endTimezone?: string;
   readonly allDay?: boolean;
   readonly location?: string;
   readonly description?: string;
@@ -79,6 +83,8 @@ export interface IcsEventInput {
 }
 
 export interface ItineraryToIcsInput {
+  /** Optional stable trip identifier used to scope deterministic UIDs across separate trips. */
+  readonly tripId?: string;
   readonly calendarName?: string;
   readonly prodId?: string;
   /** Optional ISO 8601 timestamp for RFC 5545 DTSTAMP (defaults deterministically to earliest event start in UTC). */
@@ -1154,6 +1160,18 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
     if (ev.timezone && !isValidIanaTimezone(ev.timezone)) {
       throw new Error(`Event #${idx + 1} ("${ev.summary}") has invalid IANA timezone "${ev.timezone}".`);
     }
+    if (ev.startTimezone && !isValidIanaTimezone(ev.startTimezone)) {
+      throw new Error(
+        `Event #${idx + 1} ("${ev.summary}") has invalid IANA startTimezone "${ev.startTimezone}".`,
+      );
+    }
+    if (ev.endTimezone && !isValidIanaTimezone(ev.endTimezone)) {
+      throw new Error(
+        `Event #${idx + 1} ("${ev.summary}") has invalid IANA endTimezone "${ev.endTimezone}".`,
+      );
+    }
+    const rawStartTz = ev.startTimezone ?? ev.timezone;
+    const rawEndTz = ev.endTimezone ?? ev.timezone;
     const startTrim = ev.startTime.trim();
     const endTrim = ev.endTime.trim();
     const startIsDateOnly = DATE_ONLY_RE.test(startTrim);
@@ -1163,29 +1181,30 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
         `Event #${idx + 1} ("${ev.summary}") mixes a date-only timestamp with a date-time timestamp; use date-only on both for all-day events or include local times on both.`,
       );
     }
-    const startMs = parseIsoToUtcMs(ev.startTime, ev.timezone);
-    const endMs = parseIsoToUtcMs(ev.endTime, ev.timezone);
+    const startMs = parseIsoToUtcMs(ev.startTime, rawStartTz);
+    const endMs = parseIsoToUtcMs(ev.endTime, rawEndTz);
     if (!Number.isFinite(startMs)) {
       throw new Error(`Event #${idx + 1} ("${ev.summary}") has invalid startTime "${ev.startTime}".`);
     }
     if (!Number.isFinite(endMs)) {
       throw new Error(`Event #${idx + 1} ("${ev.summary}") has invalid endTime "${ev.endTime}".`);
     }
+    const startTzKnown = hasExplicitTimezoneOffset(startTrim) || Boolean(rawStartTz);
+    const endTzKnown = hasExplicitTimezoneOffset(endTrim) || Boolean(rawEndTz);
     if (
       !ev.allDay &&
-      !ev.timezone &&
       hasTimeComponent(startTrim) &&
       hasTimeComponent(endTrim) &&
-      hasExplicitTimezoneOffset(startTrim) !== hasExplicitTimezoneOffset(endTrim)
+      startTzKnown !== endTzKnown
     ) {
       throw new Error(
-        `Event #${idx + 1} ("${ev.summary}") mixes an explicit UTC offset with a bare local timestamp without a timezone; specify UTC offsets on both timestamps, omit offsets on both for RFC 5545 floating local time, or provide an IANA timezone.`,
+        `Event #${idx + 1} ("${ev.summary}") mixes an explicit UTC offset with a bare local timestamp without a timezone; specify UTC offsets on both timestamps, omit offsets on both for RFC 5545 floating local time, or provide an IANA timezone (timezone / startTimezone / endTimezone).`,
       );
     }
     if (endMs < startMs) {
       throw new Error(`Event #${idx + 1} ("${ev.summary}") ends before it starts.`);
     }
-    return { ev, idx, startMs, endMs };
+    return { ev, idx, startMs, endMs, rawStartTz, rawEndTz };
   });
 
   // RFC 5545 DTSTAMP: use caller-supplied generatedAt (UTC) when provided, otherwise
@@ -1208,19 +1227,38 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
   }
 
   // Collect distinct non-UTC TZIDs referenced by VEVENTs so every TZID has a matching VTIMEZONE (RFC 5545 §3.2.19).
-  // If a non-all-day event crosses a DST offset transition or lands inside an ambiguous fall-back hour
-  // (where local wall-clock time repeats and DTEND could appear <= DTSTART), emit UTC timestamps (Z)
-  // per RFC 5545 §3.3.5 so every calendar client resolves the exact duration unambiguously.
+  // Supports distinct startTimezone and endTimezone (valid RFC 5545 §3.8.2.2/§3.8.2.4, e.g. cross-timezone flights).
+  // If a non-all-day same-timezone event crosses a DST offset transition, or an endpoint lands inside an
+  // ambiguous fall-back hour (where local wall-clock time repeats), emit UTC timestamps (Z) per RFC 5545 §3.3.5
+  // so every calendar client resolves the exact duration unambiguously.
   const referencedTimezones = new Map<string, number[]>();
+  const registerTzInstant = (tz: string, ms: number) => {
+    const instants = referencedTimezones.get(tz);
+    if (instants) {
+      instants.push(ms);
+    } else {
+      referencedTimezones.set(tz, [ms]);
+    }
+  };
+  const isInFallbackRepeat = (ms: number, tz: string): boolean => {
+    const off = getTzOffsetMinutes(ms, tz);
+    return (
+      getTzOffsetMinutes(ms - 3_600_000, tz) > off ||
+      off > getTzOffsetMinutes(ms + 3_600_000, tz)
+    );
+  };
+
   const warnings: string[] = [];
-  const resolvedEvents = parsedEvents.map(({ ev, idx, startMs, endMs }) => {
+  const resolvedEvents = parsedEvents.map(({ ev, idx, startMs, endMs, rawStartTz, rawEndTz }) => {
     const isAllDay =
       ev.allDay ??
       (DATE_ONLY_RE.test(ev.startTime.trim()) && DATE_ONLY_RE.test(ev.endTime.trim()));
-    const safeTz = !isAllDay && ev.timezone ? sanitizeIcsLineValue(ev.timezone) : "";
+    const safeStartTz = !isAllDay && rawStartTz ? sanitizeIcsLineValue(rawStartTz) : "";
+    const safeEndTz = !isAllDay && rawEndTz ? sanitizeIcsLineValue(rawEndTz) : "";
     const isFloatingLocal =
       !isAllDay &&
-      !safeTz &&
+      !safeStartTz &&
+      !safeEndTz &&
       !hasExplicitTimezoneOffset(ev.startTime) &&
       !hasExplicitTimezoneOffset(ev.endTime) &&
       hasTimeComponent(ev.startTime) &&
@@ -1230,31 +1268,35 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
         `Event #${idx + 1} ("${ev.summary}") omitted both timezone and ISO UTC offset; emitted RFC 5545 floating local time (no trailing 'Z') so it stays at wall-clock time in the viewer's calendar instead of shifting as UTC. Pass an IANA timezone (e.g. "Europe/Istanbul") or offset for fixed global instants.`,
       );
     }
-    let effectiveTz = safeTz && !isUtcTimezone(safeTz) ? safeTz : null;
-    if (effectiveTz) {
-      const startOff = getTzOffsetMinutes(startMs, effectiveTz);
-      const endOff = getTzOffsetMinutes(endMs, effectiveTz);
-      const localStart = formatTzIcs(startMs, effectiveTz);
-      const localEnd = formatTzIcs(endMs, effectiveTz);
+    let effectiveStartTz = safeStartTz && !isUtcTimezone(safeStartTz) ? safeStartTz : null;
+    let effectiveEndTz = safeEndTz && !isUtcTimezone(safeEndTz) ? safeEndTz : null;
+
+    if (effectiveStartTz && effectiveStartTz === effectiveEndTz) {
+      const startOff = getTzOffsetMinutes(startMs, effectiveStartTz);
+      const endOff = getTzOffsetMinutes(endMs, effectiveStartTz);
+      const localStart = formatTzIcs(startMs, effectiveStartTz);
+      const localEnd = formatTzIcs(endMs, effectiveStartTz);
       const crossesDst = startOff !== endOff;
-      const inFallbackRepeat =
-        getTzOffsetMinutes(startMs - 3_600_000, effectiveTz) > startOff ||
-        startOff > getTzOffsetMinutes(startMs + 3_600_000, effectiveTz) ||
-        getTzOffsetMinutes(endMs - 3_600_000, effectiveTz) > endOff ||
-        endOff > getTzOffsetMinutes(endMs + 3_600_000, effectiveTz);
-      if (crossesDst || inFallbackRepeat || (endMs > startMs && localEnd <= localStart)) {
-        effectiveTz = null;
+      const inFallback =
+        isInFallbackRepeat(startMs, effectiveStartTz) ||
+        isInFallbackRepeat(endMs, effectiveStartTz);
+      if (crossesDst || inFallback || (endMs > startMs && localEnd <= localStart)) {
+        effectiveStartTz = null;
+        effectiveEndTz = null;
+      }
+    } else {
+      if (effectiveStartTz && isInFallbackRepeat(startMs, effectiveStartTz)) {
+        effectiveStartTz = null;
+      }
+      if (effectiveEndTz && isInFallbackRepeat(endMs, effectiveEndTz)) {
+        effectiveEndTz = null;
       }
     }
-    if (effectiveTz) {
-      const instants = referencedTimezones.get(effectiveTz);
-      if (instants) {
-        instants.push(startMs, endMs);
-      } else {
-        referencedTimezones.set(effectiveTz, [startMs, endMs]);
-      }
-    }
-    return { ev, idx, startMs, endMs, isAllDay, effectiveTz, isFloatingLocal };
+
+    if (effectiveStartTz) registerTzInstant(effectiveStartTz, startMs);
+    if (effectiveEndTz) registerTzInstant(effectiveEndTz, endMs);
+
+    return { ev, idx, startMs, endMs, isAllDay, effectiveStartTz, effectiveEndTz, isFloatingLocal };
   });
 
   const lines: string[] = [
@@ -1270,9 +1312,28 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
     lines.push(...buildVtimezoneLines(tzid, instants));
   }
 
+  // Scope deterministic UIDs to the trip (via explicit tripId or normalized calendarName) so
+  // separate trips with generic ids ("flight-1") or identical route summaries never collide,
+  // while rescheduling an event within the same trip preserves its UID.
+  const normalizedTripId = input.tripId?.trim() ?? "";
+  const normalizedCalName = input.calendarName?.trim().toLowerCase() ?? "";
+  const tripScope = normalizedTripId
+    ? `trip:${normalizedTripId}`
+    : normalizedCalName
+      ? `cal:${normalizedCalName}`
+      : "";
+
   const identityOccurrences = new Map<string, number>();
 
-  for (const { ev, startMs, endMs, isAllDay, effectiveTz, isFloatingLocal } of resolvedEvents) {
+  for (const {
+    ev,
+    startMs,
+    endMs,
+    isAllDay,
+    effectiveStartTz,
+    effectiveEndTz,
+    isFloatingLocal,
+  } of resolvedEvents) {
     if (ev.sequence !== undefined && (!Number.isInteger(ev.sequence) || ev.sequence < 0)) {
       throw new Error(`Event "${ev.summary}" has invalid sequence "${String(ev.sequence)}": must be a non-negative integer.`);
     }
@@ -1281,11 +1342,22 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
     if (explicitUid) {
       uid = explicitUid;
     } else {
-      // Derive deterministic UID from stable event identity (NEVER startTime/endTime) so
-      // rescheduling an event preserves its UID and calendar re-imports update in place instead of duplicating.
-      const stableBase = ev.id?.trim()
-        ? `id|${ev.id.trim()}`
-        : `event|${ev.type ?? ""}|${ev.confirmationCode?.trim() ?? ""}|${ev.summary.trim()}|${ev.location?.trim() ?? ""}`;
+      // Derive deterministic UID from trip scope + stable event identity (NEVER time-of-day) so
+      // rescheduling an event preserves its UID and calendar re-imports update in place, while
+      // separate trips with distinct tripId/calendarName (or untitled trips on different dates) get distinct UIDs.
+      const trimmedId = ev.id?.trim() ?? "";
+      const trimmedConf = ev.confirmationCode?.trim() ?? "";
+      let stableBase: string;
+      if (trimmedId) {
+        stableBase = tripScope ? `${tripScope}|id|${trimmedId}` : `id|${trimmedId}`;
+      } else if (trimmedConf) {
+        stableBase = `${tripScope ? `${tripScope}|` : ""}event|${ev.type ?? ""}|${trimmedConf}|${ev.summary.trim()}|${ev.location?.trim() ?? ""}`;
+      } else if (tripScope) {
+        stableBase = `${tripScope}|event|${ev.type ?? ""}|${ev.summary.trim()}|${ev.location?.trim() ?? ""}`;
+      } else {
+        const startDateKey = formatDateOnlyIcs(ev.startTime, startMs);
+        stableBase = `date:${startDateKey}|event|${ev.type ?? ""}|${ev.summary.trim()}|${ev.location?.trim() ?? ""}`;
+      }
       const occ = identityOccurrences.get(stableBase) ?? 0;
       identityOccurrences.set(stableBase, occ + 1);
       uid = deterministicUid(occ === 0 ? stableBase : `${stableBase}#${occ}`);
@@ -1305,17 +1377,22 @@ export function itineraryToIcs(input: ItineraryToIcsInput): ItineraryToIcsResult
       const endDate = rawEndDate <= startDate ? nextCalendarDayIcs(startDate) : rawEndDate;
       lines.push(`DTSTART;VALUE=DATE:${startDate}`);
       lines.push(`DTEND;VALUE=DATE:${endDate}`);
-    } else if (effectiveTz) {
-      lines.push(`DTSTART;TZID=${effectiveTz}:${formatTzIcs(startMs, effectiveTz)}`);
-      lines.push(`DTEND;TZID=${effectiveTz}:${formatTzIcs(endMs, effectiveTz)}`);
     } else if (isFloatingLocal) {
       const floatStart = formatFloatingIcs(ev.startTime) ?? formatUtcIcs(startMs).replace(/Z$/, "");
       const floatEnd = formatFloatingIcs(ev.endTime) ?? formatUtcIcs(endMs).replace(/Z$/, "");
       lines.push(`DTSTART:${floatStart}`);
       lines.push(`DTEND:${floatEnd}`);
     } else {
-      lines.push(`DTSTART:${formatUtcIcs(startMs)}`);
-      lines.push(`DTEND:${formatUtcIcs(endMs)}`);
+      lines.push(
+        effectiveStartTz
+          ? `DTSTART;TZID=${effectiveStartTz}:${formatTzIcs(startMs, effectiveStartTz)}`
+          : `DTSTART:${formatUtcIcs(startMs)}`,
+      );
+      lines.push(
+        effectiveEndTz
+          ? `DTEND;TZID=${effectiveEndTz}:${formatTzIcs(endMs, effectiveEndTz)}`
+          : `DTEND:${formatUtcIcs(endMs)}`,
+      );
     }
 
     lines.push(`SUMMARY:${escapeIcsText(ev.summary)}`);

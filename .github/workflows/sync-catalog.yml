@@ -113,6 +113,8 @@ jobs:
       id-token: write
     environment:
       name: npm-publish
+    outputs:
+      ready_for_registry: ${{ steps.npm_publish.outputs.ready_for_registry }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -126,11 +128,13 @@ jobs:
           cache: pnpm
 
       - name: Publish updated @travelkit/catalog to npm
+        id: npm_publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
             echo "::warning::NPM_TOKEN is not configured in npm-publish environment — skipping automatic npm publish (version is already bumped on main for manual publish workflow)."
+            echo "ready_for_registry=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           pnpm install --frozen-lockfile
@@ -143,3 +147,14 @@ jobs:
           else
             pnpm --filter @travelkit/catalog publish --access public --provenance --no-git-checks
           fi
+          echo "ready_for_registry=true" >> "$GITHUB_OUTPUT"
+
+  publish-registry:
+    needs: [sync, publish-catalog]
+    if: needs.publish-catalog.result == 'success' && needs.publish-catalog.outputs.ready_for_registry == 'true'
+    uses: ./.github/workflows/registry-publish.yml
+    with:
+      dry_run: false
+      server: catalog
+      checkout_ref: main
+    secrets: inherit

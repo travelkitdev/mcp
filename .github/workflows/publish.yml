@@ -92,3 +92,12 @@ jobs:
               fi
             fi
           done
+
+  publish-registry:
+    needs: publish
+    if: inputs.dry_run == false
+    uses: ./.github/workflows/registry-publish.yml
+    with:
+      dry_run: false
+      server: all
+    secrets: inherit

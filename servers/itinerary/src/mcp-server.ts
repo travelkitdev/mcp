@@ -168,6 +168,11 @@ export const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
+        tripId: {
+          type: "string",
+          maxLength: 100,
+          description: "Optional stable trip identifier used to scope deterministic UIDs across separate trips",
+        },
         calendarName: {
           type: "string",
           maxLength: 120,
@@ -208,7 +213,9 @@ export const TOOLS = [
               summary: { type: "string", minLength: 1, maxLength: 300 },
               startTime: { type: "string", maxLength: 64, description: "ISO 8601 start timestamp" },
               endTime: { type: "string", maxLength: 64, description: "ISO 8601 end timestamp" },
-              timezone: { type: "string", maxLength: 64, description: "Optional IANA TZID for DTSTART/DTEND" },
+              timezone: { type: "string", maxLength: 64, description: "Optional IANA TZID for DTSTART/DTEND (fallback when startTimezone/endTimezone are omitted)" },
+              startTimezone: { type: "string", maxLength: 64, description: "Optional IANA TZID for DTSTART (e.g. departure airport timezone, overrides timezone)" },
+              endTimezone: { type: "string", maxLength: 64, description: "Optional IANA TZID for DTEND (e.g. arrival airport timezone, overrides timezone)" },
               allDay: { type: "boolean", default: false },
               location: { type: "string", maxLength: 300 },
               description: { type: "string", maxLength: 2000 },
@@ -369,6 +376,7 @@ function parseSegments(raw: unknown): ItinerarySegment[] {
 }
 
 function parseIcsArgs(raw: unknown): {
+  tripId?: string;
   calendarName?: string;
   prodId?: string;
   generatedAt?: string;
@@ -429,6 +437,13 @@ function parseIcsArgs(raw: unknown): {
       startTime: requiredString(item, "startTime", ctx, ICS_EVENT_PROPS.startTime.maxLength),
       endTime: requiredString(item, "endTime", ctx, ICS_EVENT_PROPS.endTime.maxLength),
       timezone: optionalString(item, "timezone", ctx, ICS_EVENT_PROPS.timezone.maxLength),
+      startTimezone: optionalString(
+        item,
+        "startTimezone",
+        ctx,
+        ICS_EVENT_PROPS.startTimezone.maxLength,
+      ),
+      endTimezone: optionalString(item, "endTimezone", ctx, ICS_EVENT_PROPS.endTimezone.maxLength),
       allDay,
       location: optionalString(item, "location", ctx, ICS_EVENT_PROPS.location.maxLength),
       description: optionalString(item, "description", ctx, ICS_EVENT_PROPS.description.maxLength),
@@ -444,6 +459,7 @@ function parseIcsArgs(raw: unknown): {
   });
 
   return {
+    tripId: optionalString(raw, "tripId", "arguments", ICS_TOP_PROPS.tripId.maxLength),
     calendarName: optionalString(
       raw,
       "calendarName",
@@ -481,7 +497,7 @@ function runTool(name: string, rawArgs: unknown): JsonObject {
 }
 
 export function createMcpHandler(
-  info: ServerInfo = { name: "@travelkit/itinerary-mcp", version: "0.2.2" },
+  info: ServerInfo = { name: "@travelkit/itinerary-mcp", version: "0.2.4" },
 ) {
   const state = { legacy: null as string | null };
   const instructions =

@@ -32,6 +32,20 @@ on:
           - passenger-rights
           - itinerary
           - skills
+  workflow_call:
+    inputs:
+      dry_run:
+        description: "Validate server.json manifests and DNS TXT record without publishing"
+        type: boolean
+        default: false
+      server:
+        description: "Which server manifest(s) to validate / publish"
+        type: string
+        default: all
+      checkout_ref:
+        description: "Optional git ref to check out (e.g. 'main' when chained after a commit/push)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -57,6 +71,7 @@ jobs:
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ inputs.checkout_ref || '' }}
           persist-credentials: false
 
       - name: Install mcp-publisher CLI (pinned v1.8.21 + SHA-256 verified)
@@ -74,14 +89,21 @@ jobs:
 
       - name: Validate server.json manifests and package.json parity
         env:
-          TARGET_SERVER: ${{ inputs.server }}
+          TARGET_SERVER: ${{ inputs.server || 'all' }}
         run: |
           set -euo pipefail
-          if [ "$TARGET_SERVER" = "all" ]; then
-            TARGETS=(travelkit-mcp sandbox catalog airports codes passenger-rights itinerary skills)
-          else
-            TARGETS=("$TARGET_SERVER")
-          fi
+          case "$TARGET_SERVER" in
+            all)
+              TARGETS=(travelkit-mcp sandbox catalog airports codes passenger-rights itinerary skills)
+              ;;
+            travelkit-mcp|sandbox|catalog|airports|codes|passenger-rights|itinerary|skills)
+              TARGETS=("$TARGET_SERVER")
+              ;;
+            *)
+              echo "::error::Invalid server input '${TARGET_SERVER}'."
+              exit 1
+              ;;
+          esac
 
           for target in "${TARGETS[@]}"; do
             if [ "$target" = "travelkit-mcp" ]; then
@@ -177,7 +199,7 @@ jobs:
         if: inputs.dry_run == false
         env:
           MCP_REGISTRY_PRIVATE_KEY: ${{ secrets.MCP_REGISTRY_PRIVATE_KEY }}
-          TARGET_SERVER: ${{ inputs.server }}
+          TARGET_SERVER: ${{ inputs.server || 'all' }}
         run: |
           set -euo pipefail
           KEY_TRIMMED="$(printf '%s' "${MCP_REGISTRY_PRIVATE_KEY:-}" | tr -d '[:space:]')"
@@ -188,11 +210,18 @@ jobs:
 
           mcp-publisher login dns --domain travelkit.dev --private-key "$KEY_TRIMMED"
 
-          if [ "$TARGET_SERVER" = "all" ]; then
-            TARGETS=(travelkit-mcp sandbox catalog airports codes passenger-rights itinerary skills)
-          else
-            TARGETS=("$TARGET_SERVER")
-          fi
+          case "$TARGET_SERVER" in
+            all)
+              TARGETS=(travelkit-mcp sandbox catalog airports codes passenger-rights itinerary skills)
+              ;;
+            travelkit-mcp|sandbox|catalog|airports|codes|passenger-rights|itinerary|skills)
+              TARGETS=("$TARGET_SERVER")
+              ;;
+            *)
+              echo "::error::Invalid server input '${TARGET_SERVER}'."
+              exit 1
+              ;;
+          esac
 
           for target in "${TARGETS[@]}"; do
             if [ "$target" = "travelkit-mcp" ]; then

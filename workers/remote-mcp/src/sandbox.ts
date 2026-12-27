@@ -21,7 +21,7 @@ const SESSION_ID_RE = /^[a-zA-Z0-9._-]{1,64}$/;
 
 export const SANDBOX_SERVER_INFO = {
   name: "travelkit-sandbox-mcp",
-  version: "0.2.2",
+  version: "0.2.4",
 } as const;
 
 export const SANDBOX_CAPABILITIES = {

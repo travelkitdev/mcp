@@ -1136,3 +1136,185 @@ test("itinerary_to_ics produces stable deterministic UIDs when startTime/endTime
   assert.equal(dupeUids.length, 2);
   assert.notEqual(dupeUids[0], dupeUids[1]);
 });
+
+test("itinerary_to_ics prevents UID collisions across distinct trips while keeping reschedule stability", () => {
+  const extractUids = (ics) =>
+    [...ics.replace(/\r\n /g, "").matchAll(/^UID:([^\r\n]+)$/gm)].map((m) => m[1]);
+
+  // 1. Different calendarName with identical route/summary and generic id "flight-1" -> distinct UIDs
+  const mayTrip = itineraryToIcs({
+    calendarName: "May London Trip",
+    events: [
+      {
+        id: "flight-1",
+        type: "flight",
+        summary: "TK1985 IST -> LHR",
+        startTime: "2026-05-10T06:00:00Z",
+        endTime: "2026-05-10T10:10:00Z",
+      },
+      {
+        type: "hotel",
+        summary: "Paddington Grand Hotel",
+        startTime: "2026-05-10T15:00:00Z",
+        endTime: "2026-05-12T11:00:00Z",
+      },
+    ],
+  });
+
+  const octTrip = itineraryToIcs({
+    calendarName: "October London Trip",
+    events: [
+      {
+        id: "flight-1",
+        type: "flight",
+        summary: "TK1985 IST -> LHR",
+        startTime: "2026-10-10T06:00:00Z",
+        endTime: "2026-10-10T10:10:00Z",
+      },
+      {
+        type: "hotel",
+        summary: "Paddington Grand Hotel",
+        startTime: "2026-10-10T15:00:00Z",
+        endTime: "2026-10-12T11:00:00Z",
+      },
+    ],
+  });
+
+  const mayUids = extractUids(mayTrip.ics);
+  const octUids = extractUids(octTrip.ics);
+  assert.notEqual(mayUids[0], octUids[0], "generic id 'flight-1' across different calendarNames must not collide");
+  assert.notEqual(mayUids[1], octUids[1], "same hotel across different calendarNames must not collide");
+
+  // 2. Different tripId with identical calendarName and event id -> distinct UIDs
+  const tripA = itineraryToIcs({
+    tripId: "trip-2026-a",
+    calendarName: "Work Trip",
+    events: [
+      {
+        id: "flight-1",
+        summary: "IST -> FRA",
+        startTime: "2026-06-01T08:00:00Z",
+        endTime: "2026-06-01T11:00:00Z",
+      },
+    ],
+  });
+  const tripB = itineraryToIcs({
+    tripId: "trip-2026-b",
+    calendarName: "Work Trip",
+    events: [
+      {
+        id: "flight-1",
+        summary: "IST -> FRA",
+        startTime: "2026-06-15T08:00:00Z",
+        endTime: "2026-06-15T11:00:00Z",
+      },
+    ],
+  });
+  assert.notEqual(extractUids(tripA.ics)[0], extractUids(tripB.ics)[0]);
+
+  // 3. Reschedule of the SAME tripId (even with renamed calendarName and new dates) keeps the SAME UID!
+  const tripARescheduled = itineraryToIcs({
+    tripId: "trip-2026-a",
+    calendarName: "Work Trip (Updated)",
+    events: [
+      {
+        id: "flight-1",
+        summary: "IST -> FRA",
+        startTime: "2026-06-02T14:00:00Z",
+        endTime: "2026-06-02T17:00:00Z",
+        sequence: 1,
+      },
+    ],
+  });
+  assert.deepEqual(extractUids(tripARescheduled.ics), extractUids(tripA.ics));
+
+  // 4. Untitled trips (no tripId, no calendarName, no id, no confirmationCode) on different dates get distinct UIDs
+  const untitledJuly = itineraryToIcs({
+    events: [
+      {
+        summary: "IST -> LHR",
+        startTime: "2026-07-10T06:00:00Z",
+        endTime: "2026-07-10T10:00:00Z",
+      },
+    ],
+  });
+  const untitledSept = itineraryToIcs({
+    events: [
+      {
+        summary: "IST -> LHR",
+        startTime: "2026-09-10T06:00:00Z",
+        endTime: "2026-09-10T10:00:00Z",
+      },
+    ],
+  });
+  assert.notEqual(extractUids(untitledJuly.ics)[0], extractUids(untitledSept.ics)[0]);
+});
+
+test("itinerary_to_ics supports separate startTimezone and endTimezone for cross-timezone flights", () => {
+  const res = itineraryToIcs({
+    tripId: "ist-jfk-2026",
+    calendarName: "New York Trip",
+    events: [
+      {
+        id: "tk1",
+        type: "flight",
+        summary: "TK1 IST -> JFK",
+        startTime: "2026-07-10T13:30:00",
+        startTimezone: "Europe/Istanbul",
+        endTime: "2026-07-10T17:15:00",
+        endTimezone: "America/New_York",
+        location: "IST -> JFK",
+      },
+      {
+        id: "nh6",
+        type: "flight",
+        summary: "NH6 NRT -> LAX (arrives earlier local clock)",
+        startTime: "2026-07-15T17:00:00",
+        startTimezone: "Asia/Tokyo",
+        endTime: "2026-07-15T11:00:00",
+        endTimezone: "America/Los_Angeles",
+      },
+    ],
+  });
+
+  const unfolded = res.ics.replace(/\r\n /g, "");
+  assert.ok(unfolded.includes("DTSTART;TZID=Europe/Istanbul:20260710T133000\r\n"));
+  assert.ok(unfolded.includes("DTEND;TZID=America/New_York:20260710T171500\r\n"));
+  assert.ok(unfolded.includes("DTSTART;TZID=Asia/Tokyo:20260715T170000\r\n"));
+  assert.ok(unfolded.includes("DTEND;TZID=America/Los_Angeles:20260715T110000\r\n"));
+
+  // Every referenced TZID must have a corresponding VTIMEZONE block
+  for (const tz of ["Europe/Istanbul", "America/New_York", "Asia/Tokyo", "America/Los_Angeles"]) {
+    assert.ok(unfolded.includes(`TZID:${tz}\r\n`), `expected VTIMEZONE for ${tz}`);
+  }
+  assert.equal(res.warnings.length, 0);
+
+  // Also verify via MCP JSON-RPC handler
+  const handle = createMcpHandler();
+  const rpcRes = handle({
+    jsonrpc: "2.0",
+    id: "tz-flight-1",
+    method: "tools/call",
+    params: {
+      _meta: META,
+      name: "itinerary_to_ics",
+      arguments: {
+        tripId: "mcp-tz-trip",
+        events: [
+          {
+            type: "flight",
+            summary: "TK1 IST -> JFK",
+            startTime: "2026-07-10T13:30:00",
+            startTimezone: "Europe/Istanbul",
+            endTime: "2026-07-10T17:15:00",
+            endTimezone: "America/New_York",
+          },
+        ],
+      },
+    },
+  });
+  assert.equal(rpcRes.result.isError, false);
+  const rpcIcs = rpcRes.result.structuredContent.ics.replace(/\r\n /g, "");
+  assert.ok(rpcIcs.includes("DTSTART;TZID=Europe/Istanbul:20260710T133000\r\n"));
+  assert.ok(rpcIcs.includes("DTEND;TZID=America/New_York:20260710T171500\r\n"));
+});

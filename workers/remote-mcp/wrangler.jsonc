@@ -37,6 +37,9 @@
       "dataset": "travelkit_mcp_events"
     }
   ],
+  "version_metadata": {
+    "binding": "CF_VERSION_METADATA"
+  },
   "observability": {
     "enabled": true,
     "logs": {

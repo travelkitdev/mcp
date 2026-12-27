@@ -307,18 +307,41 @@ test("Turkish Unicode normalization matches Istanbul, Izmir, Cukurova, Nevsehir,
   assert.equal(lookupAirports("Diyarbakır").airports[0]?.iata, "DIY");
 });
 
-test("expanded dataset includes Turkish regional, European holiday, and EU outermost-region airports", () => {
-  assert.ok(AIRPORTS.length >= 160, `expected >= 160 airports, got ${AIRPORTS.length}`);
+test("expanded dataset includes Turkish civil airports, European hubs, and EU outermost-region airports", () => {
+  assert.ok(AIRPORTS.length >= 200, `expected >= 200 airports, got ${AIRPORTS.length}`);
 
   for (const code of [
+    "LUX", "ZAG", "SOF", "NAP",
     "DLM", "BJV", "TZX", "GZT", "ASR", "COV", "ADA", "NAV", "GZP", "ECN",
     "KYA", "SZF", "DIY", "ERZ", "VAN",
+    "ADF", "AJI", "AOE", "BAL", "BGG", "BZI", "CKZ", "DNZ", "EDO", "ERC",
+    "EZS", "GKD", "GNY", "HTY", "IGD", "ISE", "KCM", "KCO", "KFS", "KSY",
+    "KZR", "MLX", "MQM", "MSR", "MZH", "NKT", "NOP", "OGU", "ONQ", "RZV",
+    "SXZ", "TEQ", "TJK", "USQ", "VAS", "YEI", "YKO",
     "RUN", "PTP", "FDF", "LPA", "TFS", "FNC", "SVO", "RHO", "CFU", "SPU",
     "DBV", "FAO", "SSH", "HRG",
   ]) {
     const res = lookupAirports(code);
     assert.equal(res.matchType, "iata", `expected IATA match for ${code}`);
     assert.equal(res.airports[0]?.iata, code);
+  }
+
+  // Verify newly added European capitals/hubs resolve by ICAO and have accurate country/timezone
+  assert.equal(resolveAirport("ELLX")?.iata, "LUX");
+  assert.equal(resolveAirport("LDZA")?.iata, "ZAG");
+  assert.equal(resolveAirport("LBSF")?.iata, "SOF");
+  assert.equal(resolveAirport("LIRN")?.iata, "NAP");
+  assert.equal(resolveAirport("RZV")?.icao, "LTFO");
+  assert.equal(resolveAirport("YKO")?.icao, "LTCW");
+  assert.equal(resolveAirport("NKT")?.icao, "LTCV");
+  assert.equal(resolveAirport("KZR")?.icao, "LTBZ");
+  assert.equal(resolveAirport("OGU")?.icao, "LTCB");
+
+  // All Turkish airports use Europe/Istanbul timezone
+  const trAirports = AIRPORTS.filter((a) => a.country === "TR");
+  assert.ok(trAirports.length >= 54, `expected >= 54 Turkish airports, got ${trAirports.length}`);
+  for (const tr of trAirports) {
+    assert.equal(tr.tz, "Europe/Istanbul", `${tr.iata} should use Europe/Istanbul`);
   }
 
   // COV and ADA include clear notes distinguishing 2024 commercial transition

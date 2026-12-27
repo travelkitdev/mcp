@@ -91,7 +91,7 @@ test("lookup_travel_code resolves meals, SSR, board types, cabin classes, hotel 
   assert.ok(star.matches.some((m) => m.code === "SQ"));
 });
 
-test("list_code_systems lists all 7 supported code systems", () => {
+test("list_code_systems lists all 7 supported code systems with count, entryCount, tool, and valid examples", () => {
   const list = listCodeSystems();
   assert.equal(list.totalSystems, 7);
   assert.ok(list.totalLookupEntries >= 100);
@@ -105,6 +105,19 @@ test("list_code_systems lists all 7 supported code systems", () => {
     "hotel-chains",
     "airlines",
   ]);
+  for (const sys of list.systems) {
+    assert.equal(sys.entryCount, sys.count, `entryCount must equal count for ${sys.id}`);
+    assert.ok(sys.entryCount > 0, `entryCount must be positive for ${sys.id}`);
+    assert.ok(Array.isArray(sys.examples) && sys.examples.length >= 2, `examples missing for ${sys.id}`);
+    for (const ex of sys.examples) {
+      if (sys.id === "acriss") {
+        assert.equal(decodeAcriss(ex).valid, true, `ACRISS example "${ex}" must decode validly`);
+      } else {
+        const res = lookupTravelCode({ code: ex, system: sys.id });
+        assert.equal(res.total, 1, `example "${ex}" must resolve in system "${sys.id}"`);
+      }
+    }
+  }
 });
 
 test("MCP handler supports dual-era protocol and input validation", () => {
@@ -209,4 +222,94 @@ test("stdio binary responds to JSON-RPC end to end", async () => {
   assert.equal(responses.length, 2);
   assert.equal(responses[0].result.protocolVersion, "2025-06-18");
   assert.equal(responses[1].result.structuredContent.matches[0].code, "KSML");
+});
+
+function validateAgainstSchema(value, schema, path = "$") {
+  const errors = [];
+  if (!schema || typeof schema !== "object") return errors;
+
+  if (Array.isArray(schema.oneOf)) {
+    const branchErrors = schema.oneOf.map((sub) => validateAgainstSchema(value, sub, path));
+    const passCount = branchErrors.filter((e) => e.length === 0).length;
+    if (passCount !== 1) {
+      errors.push(`${path}: expected exactly 1 oneOf branch to match, got ${passCount}`);
+    }
+    return errors;
+  }
+
+  if (schema.type !== undefined) {
+    const types = Array.isArray(schema.type) ? schema.type : [schema.type];
+    const matchesType = types.some((t) => {
+      if (t === "null") return value === null;
+      if (t === "array") return Array.isArray(value);
+      if (t === "object") return typeof value === "object" && value !== null && !Array.isArray(value);
+      if (t === "integer") return typeof value === "number" && Number.isInteger(value);
+      if (t === "number") return typeof value === "number" && Number.isFinite(value);
+      return typeof value === t;
+    });
+    if (!matchesType) {
+      errors.push(`${path}: expected type ${JSON.stringify(schema.type)}, got ${value === null ? "null" : Array.isArray(value) ? "array" : typeof value}`);
+      return errors;
+    }
+  }
+
+  if (Array.isArray(schema.enum) && !schema.enum.includes(value)) {
+    errors.push(`${path}: value ${JSON.stringify(value)} not in enum ${JSON.stringify(schema.enum)}`);
+  }
+
+  if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+    const props = schema.properties ?? {};
+    if (Array.isArray(schema.required)) {
+      for (const req of schema.required) {
+        if (!Object.hasOwn(value, req)) {
+          errors.push(`${path}: missing required property "${req}"`);
+        }
+      }
+    }
+    for (const [k, v] of Object.entries(value)) {
+      if (Object.hasOwn(props, k)) {
+        errors.push(...validateAgainstSchema(v, props[k], `${path}.${k}`));
+      } else if (schema.additionalProperties === false) {
+        errors.push(`${path}: unexpected additional property "${k}"`);
+      }
+    }
+  }
+
+  if (Array.isArray(value) && schema.items) {
+    for (let i = 0; i < value.length; i++) {
+      errors.push(...validateAgainstSchema(value[i], schema.items, `${path}[${i}]`));
+    }
+  }
+
+  return errors;
+}
+
+test("outputSchema conformance: every codes-mcp tool structuredContent strictly validates against its declared outputSchema", () => {
+  const handle = createMcpHandler();
+  const listRes = handle({ jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: META } });
+  const toolMap = new Map(listRes.result.tools.map((t) => [t.name, t]));
+
+  const cases = [
+    { name: "decode_acriss", arguments: { code: "ECMR" } },
+    { name: "decode_acriss", arguments: { code: "E9Z2" } },
+    { name: "decode_acriss", arguments: { code: "ECM" } },
+    { name: "lookup_travel_code", arguments: { code: "VGML", system: "meals" } },
+    { name: "lookup_travel_code", arguments: { query: "Star Alliance", system: "airlines" } },
+    { name: "lookup_travel_code", arguments: { code: "NOPE" } },
+    { name: "list_code_systems", arguments: {} },
+  ];
+
+  for (const c of cases) {
+    const tool = toolMap.get(c.name);
+    assert.ok(tool?.outputSchema, `missing outputSchema on ${c.name}`);
+    const res = handle({
+      jsonrpc: "2.0",
+      id: `schema-${c.name}`,
+      method: "tools/call",
+      params: { _meta: META, name: c.name, arguments: c.arguments },
+    });
+    assert.equal(res.result.isError, false, `${c.name}(${JSON.stringify(c.arguments)}) errored`);
+    const errs = validateAgainstSchema(res.result.structuredContent, tool.outputSchema);
+    assert.deepEqual(errs, [], `${c.name} outputSchema violations:\n${errs.join("\n")}`);
+  }
 });

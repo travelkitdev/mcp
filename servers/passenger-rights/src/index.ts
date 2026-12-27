@@ -12,6 +12,7 @@ import {
   KNOWN_AIRPORT_COUNTRIES,
   REGIME_COMPARISONS,
   REGIME_IDS,
+  TURKISH_AIRPORT_CODES,
   UK_COUNTRIES,
   type RegimeComparisonEntry,
   type RegimeId,
@@ -483,7 +484,14 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
     // cancellation
     const notice = input.noticeDaysBeforeDeparture;
     const departEarlierMin = input.reroutedDepartureEarlierMinutes;
-    if (notice === undefined) {
+    const unconditionallyExemptReroute =
+      notice === undefined &&
+      rerouted &&
+      departEarlierMin !== undefined &&
+      departEarlierMin <= 60 &&
+      input.arrivalDelayMinutes < 120;
+
+    if (notice === undefined && !unconditionallyExemptReroute) {
       missingInputs.push("noticeDaysBeforeDeparture");
       assumptions.push(
         "noticeDaysBeforeDeparture was omitted; assumes cancellation notice was under 14 days.",
@@ -494,6 +502,11 @@ export function evaluateEu261(input: Eu261Input): Eu261Evaluation {
       eligibilityStatus = "ineligible";
       amount = 0;
       reason = `Not eligible for cash compensation because cancellation notice (${notice} days) was given at least 14 days before scheduled departure (Art. 5(1)(c)(i)).`;
+    } else if (unconditionallyExemptReroute) {
+      eligible = false;
+      eligibilityStatus = "ineligible";
+      amount = 0;
+      reason = `Not eligible for cash compensation under Art. 5(1)(c): even though noticeDaysBeforeDeparture was omitted, rerouting departed <=1h earlier (${departEarlierMin} min) and arrived <2h later (${input.arrivalDelayMinutes} min), satisfying the strictest (<7 days, Art. 5(1)(c)(iii)) exemption window and therefore exempt under all possible notice periods (>=14 days, 7–13 days, and <7 days).`;
     } else if (reroutedExplicit === undefined) {
       missingInputs.push("rerouted");
       const windowDesc =
@@ -613,11 +626,41 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
   const reroutedExplicit = input.rerouted;
   const rerouted = reroutedExplicit ?? false;
 
+  // Verify SHY-YOLCU Art. 2 territorial & operating-carrier scope and detect domestic TR->TR routes
+  // BEFORE computing compensation bands (even when caller passes flightType: "international").
+  const originAirport = normalizeAirportCode(input.originAirport, "originAirport");
+  const destinationAirport = normalizeAirportCode(input.destinationAirport, "destinationAirport");
+  const originIsEcn = originAirport ? EU261_SUSPENDED_AIRPORTS.has(originAirport) : false;
+  const destIsEcn = destinationAirport ? EU261_SUSPENDED_AIRPORTS.has(destinationAirport) : false;
+
+  const origin = input.originCountry
+    ? normalizeCountry(input.originCountry, "originCountry")
+    : originAirport
+      ? KNOWN_AIRPORT_COUNTRIES[originAirport]
+      : undefined;
+  const destination = input.destinationCountry
+    ? normalizeCountry(input.destinationCountry, "destinationCountry")
+    : destinationAirport
+      ? KNOWN_AIRPORT_COUNTRIES[destinationAirport]
+      : undefined;
+  validateAirportForCountry(originAirport, origin, "originAirport", "originCountry");
+  validateAirportForCountry(destinationAirport, destination, "destinationAirport", "destinationCountry");
+
+  const originIsTurkishAirport = originAirport ? TURKISH_AIRPORT_CODES.has(originAirport) : false;
+  const destIsTurkishAirport = destinationAirport ? TURKISH_AIRPORT_CODES.has(destinationAirport) : false;
+  const isDetectedDomesticTr =
+    (origin === "TR" && destination === "TR") ||
+    (originIsTurkishAirport && destIsTurkishAirport);
+
+  const effectiveFlightType: ShyFlightType =
+    input.flightType === "international" && isDetectedDomesticTr ? "domestic" : input.flightType;
+  const domesticOverrideApplied = input.flightType === "international" && effectiveFlightType === "domestic";
+
   let distanceBand: ShyYolcuEvaluation["distanceBand"];
   let baseAmountEur: number;
   let rerouteReductionCapMin: number;
 
-  if (input.flightType === "domestic") {
+  if (effectiveFlightType === "domestic") {
     distanceBand = "domestic";
     baseAmountEur = 100;
     rerouteReductionCapMin = 120;
@@ -642,31 +685,22 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
         ? 180
         : 240; // SHY-YOLCU Art. 7 distance thresholds (2h / 3h / 4h)
 
-  // Verify SHY-YOLCU Art. 2 territorial & operating-carrier scope when route/carrier inputs are provided.
-  const originAirport = normalizeAirportCode(input.originAirport, "originAirport");
-  const destinationAirport = normalizeAirportCode(input.destinationAirport, "destinationAirport");
-  const originIsEcn = originAirport ? EU261_SUSPENDED_AIRPORTS.has(originAirport) : false;
-  const destIsEcn = destinationAirport ? EU261_SUSPENDED_AIRPORTS.has(destinationAirport) : false;
-
-  const origin = input.originCountry
-    ? normalizeCountry(input.originCountry, "originCountry")
-    : originIsEcn
-      ? "CY"
-      : undefined;
-  const destination = input.destinationCountry
-    ? normalizeCountry(input.destinationCountry, "destinationCountry")
-    : destIsEcn
-      ? "CY"
-      : undefined;
-  validateAirportForCountry(originAirport, origin, "originAirport", "originCountry");
-  validateAirportForCountry(destinationAirport, destination, "destinationAirport", "destinationCountry");
   const missingInputs: string[] = [];
   const assumptions: string[] = [
     "Assumes a confirmed reservation and timely check-in (SHY-YOLCU Art. 2(1)(a)).",
   ];
+  if (domesticOverrideApplied) {
+    const routeDesc =
+      originAirport && destinationAirport
+        ? `${originAirport}–${destinationAirport}`
+        : "TR–TR";
+    assumptions.push(
+      `Input flightType: "international" was overridden to "domestic" because both endpoints (${routeDesc}) are in Türkiye; SHY-YOLCU domestic compensation (€100) applies.`,
+    );
+  }
 
   let inScope: boolean | "unknown" = "unknown";
-  if (input.flightType === "domestic") {
+  if (effectiveFlightType === "domestic") {
     if (
       (origin && origin !== "TR") ||
       (destination && destination !== "TR") ||
@@ -704,13 +738,13 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
 
   if (inScope === false) {
     const ecnDomesticNote =
-      input.flightType === "domestic" && (originIsEcn || destIsEcn)
+      effectiveFlightType === "domestic" && (originIsEcn || destIsEcn)
         ? " Ercan (ECN / LCEN, CY) is not a domestic Türkiye airport — re-evaluate Türkiye–ECN flights under SHY-YOLCU with flightType: 'international'."
         : "";
     return {
       regime: "none",
       inScope: false,
-      flightType: input.flightType,
+      flightType: effectiveFlightType,
       distanceBand,
       eligible: false,
       unconditionallyEligible: false,
@@ -840,7 +874,14 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
   } else {
     const notice = input.noticeDaysBeforeDeparture;
     const earlierDep = input.reroutedDepartureEarlierMinutes;
-    if (notice === undefined) {
+    const unconditionallyExemptReroute =
+      notice === undefined &&
+      rerouted &&
+      earlierDep !== undefined &&
+      earlierDep <= 60 &&
+      input.arrivalDelayMinutes <= 120;
+
+    if (notice === undefined && !unconditionallyExemptReroute) {
       missingInputs.push("noticeDaysBeforeDeparture");
       assumptions.push(
         "noticeDaysBeforeDeparture was omitted; assumes cancellation notice was under 14 days.",
@@ -851,6 +892,11 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
       eligibilityStatus = "ineligible";
       amountEur = 0;
       reason = `Not eligible for cash compensation because cancellation notice (${notice} days) was at least 14 days before departure (SHY-YOLCU Art. 6(1)(c)).`;
+    } else if (unconditionallyExemptReroute) {
+      eligible = false;
+      eligibilityStatus = "ineligible";
+      amountEur = 0;
+      reason = `Not eligible for cash compensation under SHY-YOLCU Art. 6(1)(c): even though noticeDaysBeforeDeparture was omitted, rerouting departed <=1h earlier (${earlierDep} min) and arrived <=2h later (${input.arrivalDelayMinutes} min, en fazla 2 saat), satisfying the strictest (<7 days) exemption window and therefore exempt under all possible notice periods (>=14 days, 7–13 days, and <7 days).`;
     } else if (reroutedExplicit === undefined) {
       missingInputs.push("rerouted");
       const windowDesc =
@@ -938,7 +984,7 @@ export function evaluateShyYolcu(input: ShyYolcuInput): ShyYolcuEvaluation {
   return {
     regime: "TR-SHY-YOLCU",
     inScope,
-    flightType: input.flightType,
+    flightType: effectiveFlightType,
     distanceBand,
     eligible,
     ...verificationFlags,

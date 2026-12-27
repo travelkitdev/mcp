@@ -1,8 +1,8 @@
 # Data Licence & Provenance — `@travelkit/airports-mcp`
 
 ## Embedded Airport & Metropolitan Area Reference Table
-`@travelkit/airports-mcp` embeds a compact, independently curated reference table of 134 major
-commercial airports, 27 IATA metropolitan area groups, and EU261 jurisdiction country codes
+`@travelkit/airports-mcp` embeds a compact, independently curated reference table of 206 major
+global and regional commercial airports, 27 IATA metropolitan area groups, and EU261 jurisdiction country codes
 (`src/data.ts` / `dist/data.js` and `EU261_COUNTRIES` in `dist/index.js`).
 
 TravelKit's compilation, schema, and structured reference table are licensed under the **Creative

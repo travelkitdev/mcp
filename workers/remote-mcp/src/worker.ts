@@ -104,7 +104,7 @@ const SUPPORTED_VERSIONS = [MODERN_VERSION, ...LEGACY_VERSIONS] as const;
 const META_VERSION = "io.modelcontextprotocol/protocolVersion";
 const META_SERVER_INFO = "io.modelcontextprotocol/serverInfo";
 
-const UNIFIED_SERVER_INFO = { name: "travelkit-mcp", version: "0.2.2" } as const;
+const UNIFIED_SERVER_INFO = { name: "travelkit-mcp", version: "0.2.4" } as const;
 const UNIFIED_CAPABILITIES = {
   tools: { listChanged: false },
   resources: { subscribe: false, listChanged: false },
@@ -769,8 +769,8 @@ function healthPayload(origin: string, env: McpWorkerEnv = {}) {
     name: "TravelKit Remote MCP",
     status: "ok",
     version: UNIFIED_SERVER_INFO.version,
-    buildSha: (env.BUILD_SHA ?? env.CF_VERSION_METADATA?.id ?? "dev").trim(),
-    buildTimestamp: (env.BUILD_TIMESTAMP ?? env.CF_VERSION_METADATA?.timestamp ?? "").trim() || null,
+    buildSha: env.BUILD_SHA?.trim() || env.CF_VERSION_METADATA?.id?.trim() || "dev",
+    buildTimestamp: env.BUILD_TIMESTAMP?.trim() || env.CF_VERSION_METADATA?.timestamp?.trim() || null,
     catalogSnapshotDate: snap.snapshotDate ?? null,
     catalogRecordCount: Array.isArray(snap.records) ? snap.records.length : null,
     transport: "streamable-http",
@@ -790,8 +790,8 @@ function discoveryIndex(origin: string, env: McpWorkerEnv = {}) {
     name: "TravelKit Remote MCP",
     status: "ok",
     version: UNIFIED_SERVER_INFO.version,
-    buildSha: (env.BUILD_SHA ?? env.CF_VERSION_METADATA?.id ?? "dev").trim(),
-    buildTimestamp: (env.BUILD_TIMESTAMP ?? env.CF_VERSION_METADATA?.timestamp ?? "").trim() || null,
+    buildSha: env.BUILD_SHA?.trim() || env.CF_VERSION_METADATA?.id?.trim() || "dev",
+    buildTimestamp: env.BUILD_TIMESTAMP?.trim() || env.CF_VERSION_METADATA?.timestamp?.trim() || null,
     catalogSnapshotDate: snap.snapshotDate ?? null,
     catalogRecordCount: Array.isArray(snap.records) ? snap.records.length : null,
     transport: "streamable-http",

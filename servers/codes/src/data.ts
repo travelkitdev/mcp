@@ -282,61 +282,79 @@ export interface CodeSystemSummary {
   readonly name: string;
   readonly description: string;
   readonly count: number;
+  readonly entryCount: number;
   readonly tool: "decode_acriss" | "lookup_travel_code";
+  readonly examples: readonly string[];
 }
+
+const ACRISS_COMBINATION_COUNT =
+  Object.keys(ACRISS_CATEGORY).length *
+  Object.keys(ACRISS_TYPE).length *
+  Object.keys(ACRISS_TRANSMISSION_DRIVE).length *
+  Object.keys(ACRISS_FUEL_AC).length;
 
 export const CODE_SYSTEM_META: readonly CodeSystemSummary[] = [
   {
     id: "acriss",
     name: "ACRISS / SIPP Car Rental Codes",
     description: "4-character car classification matrix (Category, Type, Transmission/Drive, Fuel/AC).",
-    count:
-      Object.keys(ACRISS_CATEGORY).length *
-      Object.keys(ACRISS_TYPE).length *
-      Object.keys(ACRISS_TRANSMISSION_DRIVE).length *
-      Object.keys(ACRISS_FUEL_AC).length,
+    count: ACRISS_COMBINATION_COUNT,
+    entryCount: ACRISS_COMBINATION_COUNT,
     tool: "decode_acriss",
+    examples: ["ECMR", "CDAR", "SFAR", "IFAE"],
   },
   {
     id: "meals",
     name: "IATA Special Meal Codes",
     description: "4-letter IATA dietary meal codes (VGML, KSML, MOML, GFML, etc.).",
     count: MEAL_CODES.length,
+    entryCount: MEAL_CODES.length,
     tool: "lookup_travel_code",
+    examples: ["VGML", "KSML", "MOML", "GFML"],
   },
   {
     id: "ssr",
     name: "IATA SSR Codes",
     description: "4-letter Special Service Request codes (WCHR, PETC, UMNR, BSCT, etc.).",
     count: SSR_CODES.length,
+    entryCount: SSR_CODES.length,
     tool: "lookup_travel_code",
+    examples: ["WCHR", "PETC", "UMNR", "BSCT"],
   },
   {
     id: "board-types",
     name: "Hotel Board / Meal Plan Codes",
     description: "Hotel meal plan abbreviations (RO, BB, HB, FB, AI, UAI, etc.).",
     count: BOARD_TYPE_CODES.length,
+    entryCount: BOARD_TYPE_CODES.length,
     tool: "lookup_travel_code",
+    examples: ["RO", "BB", "HB", "AI"],
   },
   {
     id: "cabin-classes",
     name: "Airline Cabin Class Codes",
     description: "Standard single-letter airline cabin designators (Y, W, J, C, F, P, etc.).",
     count: CABIN_CLASS_CODES.length,
+    entryCount: CABIN_CLASS_CODES.length,
     tool: "lookup_travel_code",
+    examples: ["Y", "W", "J", "F"],
   },
   {
     id: "hotel-chains",
     name: "GDS Hotel Chain Codes",
     description: "2-letter GDS hospitality chain codes (MC, HH, HI, HY, RT, IC, AR, etc.).",
     count: HOTEL_CHAIN_CODES.length,
+    entryCount: HOTEL_CHAIN_CODES.length,
     tool: "lookup_travel_code",
+    examples: ["MC", "HH", "HI", "HY"],
   },
   {
     id: "airlines",
     name: "IATA Airline Codes",
     description: "2-letter IATA designators for major global airlines with ICAO and alliance info.",
     count: AIRLINE_CODES.length,
+    entryCount: AIRLINE_CODES.length,
     tool: "lookup_travel_code",
+    examples: ["TK", "LH", "BA", "SQ"],
   },
 ] as const;

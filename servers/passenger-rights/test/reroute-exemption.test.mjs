@@ -245,3 +245,75 @@ test("Omitting rerouted on <14d cancellation returns conditional (NEVER uncondit
   assert.equal(shyHalf.amountEur, 125);
   assert.match(shyHalf.reductionReason ?? "", /Art\. 8\(3\)/);
 });
+
+test("EU261 & SHY-YOLCU return ineligible (€0) when noticeDaysBeforeDeparture is omitted but rerouting satisfies the strictest (<7d) exemption window", () => {
+  // EU261: notice omitted, rerouted <=60m early and <120m late -> exempt under ALL notice periods
+  const euExempt = evaluateEu261({
+    originCountry: "DE",
+    destinationCountry: "ES",
+    operatingCarrierRegion: "eu",
+    distanceKm: 1800,
+    arrivalDelayMinutes: 90,
+    disruptionType: "cancellation",
+    rerouted: true,
+    reroutedDepartureEarlierMinutes: 45,
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(euExempt.eligible, false);
+  assert.equal(euExempt.eligibilityStatus, "ineligible");
+  assert.equal(euExempt.amount, 0);
+  assert.equal(euExempt.reductionApplied, false);
+  assert.equal(euExempt.requiresVerification, false);
+  assert.ok(!euExempt.missingInputs.includes("noticeDaysBeforeDeparture"));
+  assert.match(euExempt.reason, /all possible notice periods/i);
+
+  // EU261 boundary: exact 120 min is NOT <120 min (exempt only for 7-13d, not <7d) -> remains conditional
+  const euBoundary120 = evaluateEu261({
+    originCountry: "DE",
+    destinationCountry: "ES",
+    operatingCarrierRegion: "eu",
+    distanceKm: 1800,
+    arrivalDelayMinutes: 120,
+    disruptionType: "cancellation",
+    rerouted: true,
+    reroutedDepartureEarlierMinutes: 45,
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(euBoundary120.eligibilityStatus, "conditional");
+  assert.ok(euBoundary120.missingInputs.includes("noticeDaysBeforeDeparture"));
+
+  // SHY-YOLCU: notice omitted, rerouted <=60m early and <=120m late (inclusive 120m!) -> exempt under ALL notice periods
+  const shyExempt = evaluateShyYolcu({
+    flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "DE",
+    distanceKm: 1800,
+    arrivalDelayMinutes: 120,
+    disruptionType: "cancellation",
+    rerouted: true,
+    reroutedDepartureEarlierMinutes: 60,
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(shyExempt.eligible, false);
+  assert.equal(shyExempt.eligibilityStatus, "ineligible");
+  assert.equal(shyExempt.amountEur, 0);
+  assert.equal(shyExempt.reductionApplied, false);
+  assert.equal(shyExempt.requiresVerification, false);
+  assert.ok(!shyExempt.missingInputs.includes("noticeDaysBeforeDeparture"));
+  assert.match(shyExempt.reason, /all possible notice periods/i);
+
+  // SHY-YOLCU boundary: 121 min is NOT <=120 min -> remains conditional
+  const shyBoundary121 = evaluateShyYolcu({
+    flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "DE",
+    distanceKm: 1800,
+    arrivalDelayMinutes: 121,
+    disruptionType: "cancellation",
+    rerouted: true,
+    reroutedDepartureEarlierMinutes: 60,
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(shyBoundary121.eligibilityStatus, "conditional");
+  assert.ok(shyBoundary121.missingInputs.includes("noticeDaysBeforeDeparture"));
+});

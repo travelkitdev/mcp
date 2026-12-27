@@ -1047,3 +1047,99 @@ test("evaluate_eu261 validates Cyprus airport codes and rejects airport/country 
     assert.equal(rpcRes.result.isError, true, `TR->CY with ${badAirport} must return isError: true`);
   }
 });
+
+test("evaluate_shy_yolcu detects domestic TR->TR routes even when flightType: 'international' is passed", () => {
+  // Case 1: flightType: "international" with explicit TR->TR countries and IST->ESB airports -> €100 domestic
+  const withCountries = evaluateShyYolcu({
+    flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "TR",
+    originAirport: "IST",
+    destinationAirport: "ESB",
+    distanceKm: 365,
+    arrivalDelayMinutes: 210,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(withCountries.regime, "TR-SHY-YOLCU");
+  assert.equal(withCountries.inScope, true);
+  assert.equal(withCountries.flightType, "domestic");
+  assert.equal(withCountries.distanceBand, "domestic");
+  assert.equal(withCountries.baseAmountEur, 100);
+  assert.equal(withCountries.amountEur, 100);
+  assert.equal(withCountries.formattedAmount, "€100");
+  assert.equal(withCountries.eligible, true);
+  assert.equal(withCountries.eligibilityStatus, "eligible");
+  assert.ok(
+    withCountries.assumptions.some((a) => /overridden to "domestic"/i.test(a) && /IST–ESB/.test(a)),
+  );
+
+  // Case 2: flightType: "international" with ONLY IST->ESB airports (no originCountry/destinationCountry) -> €100 domestic
+  const airportsOnly = evaluateShyYolcu({
+    flightType: "international",
+    originAirport: "IST",
+    destinationAirport: "ESB",
+    distanceKm: 365,
+    arrivalDelayMinutes: 210,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(airportsOnly.inScope, true);
+  assert.equal(airportsOnly.flightType, "domestic");
+  assert.equal(airportsOnly.distanceBand, "domestic");
+  assert.equal(airportsOnly.baseAmountEur, 100);
+  assert.equal(airportsOnly.amountEur, 100);
+  assert.ok(airportsOnly.assumptions.some((a) => /overridden to "domestic"/i.test(a)));
+
+  // Case 3: Regional DHMI Turkish airports (RZV -> YKO) and ICAO codes (LTFM -> LTAC) also detected as domestic
+  const regional = evaluateShyYolcu({
+    flightType: "international",
+    originAirport: "RZV",
+    destinationAirport: "YKO",
+    distanceKm: 520,
+    arrivalDelayMinutes: 200,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(regional.flightType, "domestic");
+  assert.equal(regional.amountEur, 100);
+
+  const icaoTr = evaluateShyYolcu({
+    flightType: "international",
+    originAirport: "LTFM",
+    destinationAirport: "LTAC",
+    distanceKm: 365,
+    arrivalDelayMinutes: 200,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(icaoTr.flightType, "domestic");
+  assert.equal(icaoTr.amountEur, 100);
+
+  // Case 4: Countries TR->TR without airport codes -> €100 domestic
+  const countriesOnly = evaluateShyYolcu({
+    flightType: "international",
+    originCountry: "TR",
+    destinationCountry: "TR",
+    distanceKm: 450,
+    arrivalDelayMinutes: 200,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(countriesOnly.flightType, "domestic");
+  assert.equal(countriesOnly.amountEur, 100);
+
+  // Case 5: IST -> ECN (Northern Cyprus) MUST remain international (€250), NEVER overridden to domestic
+  const istEcn = evaluateShyYolcu({
+    flightType: "international",
+    originAirport: "IST",
+    destinationAirport: "ECN",
+    distanceKm: 797,
+    arrivalDelayMinutes: 210,
+    disruptionType: "delay",
+    extraordinaryCircumstances: false,
+  });
+  assert.equal(istEcn.flightType, "international");
+  assert.equal(istEcn.distanceBand, "<=1500km");
+  assert.equal(istEcn.amountEur, 250);
+});

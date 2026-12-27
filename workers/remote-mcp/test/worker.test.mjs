@@ -88,7 +88,7 @@ test("GET / returns discovery index for JSON clients and HTML landing page for b
   assert.ok(healthRes.headers.get("Content-Type")?.includes("application/json"));
   const health = await healthRes.json();
   assert.equal(health.status, "ok");
-  assert.equal(health.version, "0.2.2");
+  assert.equal(health.version, "0.2.4");
   assert.equal(typeof health.buildSha, "string");
   assert.equal(typeof health.catalogRecordCount, "number");
   assert.equal(health.unifiedEndpoint, `${BASE}/mcp`);
@@ -754,7 +754,7 @@ test("Unified GET/POST /mcp exposes all 18 tools, 50 skill resources & prompts a
   assert.equal(discJson.result.resultType, "complete");
   assert.deepEqual(discJson.result._meta["io.modelcontextprotocol/serverInfo"], {
     name: "travelkit-mcp",
-    version: "0.2.2",
+    version: "0.2.4",
   });
   assert.ok(discJson.result.capabilities.tools);
   assert.ok(discJson.result.capabilities.resources);
@@ -832,7 +832,7 @@ test("Unified GET/POST /mcp exposes all 18 tools, 50 skill resources & prompts a
     assert.ok(c.check(json.result.structuredContent), `${c.name} structuredContent check failed`);
     assert.deepEqual(json.result._meta["io.modelcontextprotocol/serverInfo"], {
       name: "travelkit-mcp",
-      version: "0.2.2",
+      version: "0.2.4",
     });
   }
 
