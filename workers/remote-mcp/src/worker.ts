@@ -9,6 +9,7 @@
  *   GET/HEAD /health                           -> Slim operational health JSON
  *   GET/HEAD /index.json                       -> Full JSON discovery index (endpoints, sandboxEndpoint, rateLimit, usageGuidance, selfHost)
  *   GET/HEAD /.well-known/mcp/server-card.json -> Well-known MCP Server Card
+ *   GET/HEAD /.well-known/glama.json           -> Glama remote MCP connector ownership claim manifest
  *   GET/HEAD /.well-known/openai-apps-challenge -> Optional OpenAI ChatGPT Apps domain verification token (env.OPENAI_APPS_CHALLENGE)
  *   GET/HEAD /llms.txt                         -> Machine-readable LLM discovery guide
  *   GET/HEAD /robots.txt                       -> Crawler rules
@@ -87,6 +88,7 @@ export interface AnalyticsEngineDataset {
 export interface McpWorkerEnv {
   MCP_IP_LIMITER?: RateLimitBinding;
   OPENAI_APPS_CHALLENGE?: string;
+  GLAMA_CLAIM_TOKEN?: string;
   MOCK_API?: ServiceBindingFetcher;
   MOCK_API_BASE_URL?: string;
   MCP_ANALYTICS?: AnalyticsEngineDataset;
@@ -96,6 +98,7 @@ export interface McpWorkerEnv {
 }
 
 const MODERN_VERSION = "2026-07-28";
+const DEFAULT_GLAMA_CLAIM_TOKEN = "glama_claim_9Qb0GeblO7r047w1KBtRFGYnYBZbHHdu";
 const LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"] as const;
 const SUPPORTED_VERSIONS = [MODERN_VERSION, ...LEGACY_VERSIONS] as const;
 const META_VERSION = "io.modelcontextprotocol/protocolVersion";
@@ -392,6 +395,7 @@ const KNOWN_ANALYTICS_ENDPOINTS = new Set<string>([
   "/copy.js",
   "/.well-known/mcp/server-card.json",
   "/.well-known/mcp.json",
+  "/.well-known/glama.json",
   "/.well-known/openai-apps-challenge",
   SANDBOX_PATH,
   ...ALL_ROUTES.map((r) => r.path),
@@ -1697,6 +1701,23 @@ async function handleRequestInner(
     }
     if (pathname === "/.well-known/mcp/server-card.json" || pathname === "/.well-known/mcp.json") {
       return finalize(jsonResponse(serverCard(url.origin)));
+    }
+    if (pathname === "/.well-known/glama.json") {
+      const claim = env.GLAMA_CLAIM_TOKEN?.trim() || DEFAULT_GLAMA_CLAIM_TOKEN;
+      return finalize(
+        jsonResponse(
+          {
+            $schema: "https://glama.ai/mcp/schemas/connector.json",
+            claim,
+          },
+          200,
+          {
+            "Cache-Control": "public, max-age=300, s-maxage=3600",
+            "X-Content-Type-Options": "nosniff",
+            "X-Robots-Tag": "noindex, follow",
+          },
+        ),
+      );
     }
     if (pathname === "/.well-known/openai-apps-challenge") {
       const challenge = env.OPENAI_APPS_CHALLENGE?.trim();

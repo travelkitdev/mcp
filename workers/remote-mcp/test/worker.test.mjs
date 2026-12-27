@@ -1400,3 +1400,28 @@ test("MCP 2026-07-28 spec compliance: rejects missing required headers and accep
     assert.equal((await legacyCall.json()).result.isError, false);
   }
 });
+
+test("GET/HEAD /.well-known/glama.json serves valid Glama connector ownership manifest", async () => {
+  const res = await worker.fetch(new Request(`${BASE}/.well-known/glama.json`, { method: "GET" }));
+  assert.equal(res.status, 200);
+  assert.ok(res.headers.get("Content-Type")?.includes("application/json"));
+  assert.equal(res.headers.get("Access-Control-Allow-Origin"), "*");
+  assert.equal(res.headers.get("X-Robots-Tag"), "noindex, follow");
+  assert.ok(res.headers.get("Cache-Control")?.includes("public"));
+  const body = await res.json();
+  assert.equal(body.$schema, "https://glama.ai/mcp/schemas/connector.json");
+  assert.match(body.claim, /^glama_claim_[A-Za-z0-9_-]{32}$/);
+
+  const headRes = await worker.fetch(
+    new Request(`${BASE}/.well-known/glama.json`, { method: "HEAD" }),
+  );
+  assert.equal(headRes.status, 200);
+  assert.equal(await headRes.text(), "");
+
+  const overrideRes = await worker.fetch(
+    new Request(`${BASE}/.well-known/glama.json`, { method: "GET" }),
+    { GLAMA_CLAIM_TOKEN: "glama_claim_12345678901234567890123456789012" },
+  );
+  assert.equal(overrideRes.status, 200);
+  assert.equal((await overrideRes.json()).claim, "glama_claim_12345678901234567890123456789012");
+});
