@@ -4,6 +4,8 @@
 [![Glama MCP Server](https://glama.ai/mcp/servers/travelkitdev/mcp/badges/score.svg)](https://glama.ai/mcp/servers/travelkitdev/mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f766e.svg)](./LICENSE)
 [![Node.js >= 22](https://img.shields.io/badge/Node.js-%3E%3D22-339933.svg)](https://nodejs.org/)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-travelkitdev-mcp-8aa9e1f1/badge.svg)](https://www.tensorblock.co/mcp/servers/github-travelkitdev-mcp-8aa9e1f1)
+
 
 Open-source travel integration hub & deterministic **Model Context Protocol (MCP)** servers maintained by **[TravelKit.dev](https://travelkit.dev)** — **not a booking broker or OTA**.
 
