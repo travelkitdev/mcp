@@ -521,6 +521,7 @@ function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string,
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
+      "X-Robots-Tag": "noindex, follow",
       ...CORS_HEADERS,
       ...extraHeaders,
     },
@@ -852,7 +853,31 @@ function escapeHtml(value: string): string {
 }
 
 function renderRobotsTxt(origin: string): string {
-  return `User-agent: *\nAllow: /\n\n# Machine-readable discovery\n# ${origin}/llms.txt\n# ${origin}/.well-known/mcp/server-card.json\n`;
+  return [
+    "User-agent: *",
+    "Allow: /",
+    "",
+    "User-agent: Googlebot",
+    "Allow: /$",
+    "Allow: /og.png",
+    "Allow: /favicon.ico",
+    "Allow: /favicon.svg",
+    "Allow: /copy.js",
+    "Disallow: /",
+    "",
+    "User-agent: Bingbot",
+    "Allow: /$",
+    "Allow: /og.png",
+    "Allow: /favicon.ico",
+    "Allow: /favicon.svg",
+    "Allow: /copy.js",
+    "Disallow: /",
+    "",
+    "# Machine-readable discovery",
+    `# ${origin}/llms.txt`,
+    `# ${origin}/.well-known/mcp/server-card.json`,
+    "",
+  ].join("\n");
 }
 
 function renderLlmsTxt(origin: string): string {
@@ -1694,6 +1719,7 @@ async function handleRequestInner(
           headers: {
             "Content-Type": "text/plain; charset=utf-8",
             "X-Content-Type-Options": "nosniff",
+            "X-Robots-Tag": "noindex, follow",
             ...CORS_HEADERS,
           },
         }),

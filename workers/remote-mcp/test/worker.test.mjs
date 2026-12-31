@@ -682,9 +682,19 @@ test("MCP protocol conformance: MCP-Protocol-Version header, server/discover, ba
   assert.equal(cardJson.servers.length, 6);
   const llmsRes = await worker.fetch(new Request(`${BASE}/llms.txt`));
   assert.equal(llmsRes.status, 200);
+  assert.equal(llmsRes.headers.get("X-Robots-Tag"), "noindex, follow");
   assert.ok((await llmsRes.text()).includes(`${BASE}/mcp`));
   const robotsRes = await worker.fetch(new Request(`${BASE}/robots.txt`));
   assert.equal(robotsRes.status, 200);
+  const robotsText = await robotsRes.text();
+  assert.ok(robotsText.includes("User-agent: Googlebot\nAllow: /$\n"));
+  assert.ok(robotsText.includes("Disallow: /"));
+  assert.equal(cardRes.headers.get("X-Robots-Tag"), "noindex, follow");
+  const htmlRoot = await worker.fetch(
+    new Request(`${BASE}/`, { headers: { Accept: "text/html" } }),
+  );
+  assert.equal(htmlRoot.status, 200);
+  assert.equal(htmlRoot.headers.get("X-Robots-Tag"), null);
 });
 
 test("Legacy MCP protocol version 2024-11-05 succeeds on initialize and subsequent HTTP calls", async () => {
