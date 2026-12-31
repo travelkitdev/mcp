@@ -695,6 +695,31 @@ test("MCP protocol conformance: MCP-Protocol-Version header, server/discover, ba
   );
   assert.equal(htmlRoot.status, 200);
   assert.equal(htmlRoot.headers.get("X-Robots-Tag"), null);
+
+  // 8. Search for Agents endpoint (/.well-known/search)
+  const searchRes = await worker.fetch(
+    new Request("https://travelkit.dev/.well-known/search?q=duffel"),
+  );
+  assert.equal(searchRes.status, 200);
+  assert.equal(searchRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.equal(searchRes.headers.get("Accept-Query"), "q");
+  assert.equal(searchRes.headers.get("X-Robots-Tag"), "noindex, follow");
+  const searchBody = await searchRes.text();
+  assert.ok(searchBody.startsWith("# Search results"));
+  assert.ok(searchBody.toLowerCase().includes("duffel"));
+
+  const emptySearch = await worker.fetch(
+    new Request("https://travelkit.dev/.well-known/search"),
+  );
+  assert.equal(emptySearch.status, 200);
+  assert.ok((await emptySearch.text()).startsWith("# Search results"));
+
+  const headSearch = await worker.fetch(
+    new Request("https://travelkit.dev/.well-known/search?q=flights", { method: "HEAD" }),
+  );
+  assert.equal(headSearch.status, 200);
+  assert.equal(headSearch.headers.get("Accept-Query"), "q");
+  assert.equal(await headSearch.text(), "");
 });
 
 test("Legacy MCP protocol version 2024-11-05 succeeds on initialize and subsequent HTTP calls", async () => {

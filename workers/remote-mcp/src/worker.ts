@@ -397,6 +397,7 @@ const KNOWN_ANALYTICS_ENDPOINTS = new Set<string>([
   "/.well-known/mcp.json",
   "/.well-known/glama.json",
   "/.well-known/openai-apps-challenge",
+  "/.well-known/search",
   SANDBOX_PATH,
   ...ALL_ROUTES.map((r) => r.path),
 ]);
@@ -878,6 +879,147 @@ function renderRobotsTxt(origin: string): string {
     `# ${origin}/.well-known/mcp/server-card.json`,
     "",
   ].join("\n");
+}
+
+function renderAgentSearchMarkdown(rawQuery: string, rawLimit?: string | null): string {
+  const query = rawQuery.trim().slice(0, 256);
+  const parsedLimit = rawLimit ? Number.parseInt(rawLimit, 10) : 12;
+  const limit = Number.isFinite(parsedLimit) ? Math.min(25, Math.max(1, parsedLimit)) : 12;
+
+  const coreHubs: ReadonlyArray<{
+    title: string;
+    url: string;
+    summary: string;
+    keywords: string;
+  }> = [
+    {
+      title: "TravelKit Remote MCP Server (18 read-only tools + 50 skills)",
+      url: "https://mcp.travelkit.dev/",
+      summary:
+        "Keyless Streamable HTTP MCP endpoints at https://mcp.travelkit.dev/mcp (read-only) and https://mcp.travelkit.dev/sandbox (20 stateful synthetic booking tools).",
+      keywords: "mcp remote server keyless tools sandbox playground skills",
+    },
+    {
+      title: "TravelKit Mock Platform (13 Stateful Travel API Sandboxes)",
+      url: "https://travelkit.dev/mock",
+      summary:
+        "Contract-shaped stateful mock APIs at https://mock.travelkit.dev for Expedia Rapid, Duffel, Hotelbeds, Booking.com, GetYourGuide, Apaleo, Airwallex, Rail Europe, Avis Budget, Amadeus Self-Service, OCTO, RateHawk and Airalo.",
+      keywords: "mock sandbox simulator webhook expedia duffel hotelbeds booking apaleo airwallex rail octo ratehawk airalo",
+    },
+    {
+      title: "Bookable Travel MCP Servers Matrix",
+      url: "https://travelkit.dev/bookable-mcps",
+      summary:
+        "Source-verified breakdown of which travel MCP servers are read-only, checkout-handoff, direct booking or payment-capable.",
+      keywords: "bookable booking payments checkout handoff read-only mcp",
+    },
+    {
+      title: "EU261 / UK261 / Turkey SHY-YOLCU Passenger Rights Calculator",
+      url: "https://travelkit.dev/tools/passenger-rights",
+      summary:
+        "Interactive deterministic passenger compensation calculator for flight delays, cancellations and denied boarding across EU261, UK261, SHY-YOLCU and US DOT.",
+      keywords: "eu261 uk261 shy-yolcu passenger rights flight delay cancellation compensation",
+    },
+    {
+      title: "Travel API AI-Agent Terms Matrix",
+      url: "https://travelkit.dev/ai-terms",
+      summary:
+        "Side-by-side commercial use, caching, scraping and AI/ML terms across published travel APIs.",
+      keywords: "ai terms legal tos caching scraping llm agent policy",
+    },
+    {
+      title: "MCP Server Tester & Risk Explorer",
+      url: "https://travelkit.dev/tools/mcp-tester",
+      summary:
+        "Live browser probe for any public Streamable HTTP MCP server plus tool-level risk audit across travel MCPs.",
+      keywords: "mcp tester probe risk explorer audit tools security",
+    },
+    {
+      title: "TravelKit Reference Datasets (24 CC BY 4.0 JSON Tables)",
+      url: "https://travelkit.dev/datasets/reference",
+      summary:
+        "Downloadable airports, airlines, ACRISS car codes, IATA meal/SSR codes, currencies and travel error codes at https://travelkit.dev/datasets/v1/index.json.",
+      keywords: "datasets reference json airports airlines acriss iata codes",
+    },
+  ];
+
+  const lines: string[] = ["# Search results", ""];
+
+  if (!query) {
+    lines.push(
+      "Query TravelKit's source-verified catalog of travel MCP servers, travel APIs, agent skills, providers and tools using `GET https://travelkit.dev/.well-known/search?q={query}`.",
+      "",
+      "## Top TravelKit Hubs",
+      "",
+      ...coreHubs.map((h) => `- **[${h.title}](${h.url})** — ${h.summary}`),
+      "",
+      "## Catalog Snapshot",
+      "",
+      `- Published records indexed: ${catalogInstance.records.length} (MCP servers, travel APIs, skills, providers)`,
+      "- Machine discovery: [llms.txt](https://travelkit.dev/llms.txt) · [API Catalog](https://travelkit.dev/.well-known/api-catalog) · [ARD Manifest](https://travelkit.dev/.well-known/ai-catalog.json) · [Catalog API v1](https://travelkit.dev/catalog/v1/index.json)",
+      "",
+    );
+    return lines.join("\n");
+  }
+
+  const hits = catalogInstance.search(query, { limit });
+  const qTerms = query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((t) => t.length >= 2);
+  const matchingHubs = coreHubs
+    .filter((h) => {
+      const hay = `${h.title} ${h.summary} ${h.keywords}`.toLowerCase();
+      return qTerms.some((t) => hay.includes(t));
+    })
+    .slice(0, 3);
+
+  lines.push(
+    `Query: \`${query.replace(/`/g, "")}\` · Matched ${hits.length} catalog record(s)${matchingHubs.length ? ` and ${matchingHubs.length} site hub(s)` : ""}.`,
+    "",
+  );
+
+  if (hits.length === 0 && matchingHubs.length === 0) {
+    lines.push(
+      "No matching records found. Try broader travel keywords such as `flights`, `hotels`, `duffel`, `esim`, `rail`, `eu261`, `mcp`, or browse [https://travelkit.dev/llms.txt](https://travelkit.dev/llms.txt).",
+      "",
+    );
+    return lines.join("\n");
+  }
+
+  for (const hit of hits) {
+    const rec = hit.record;
+    const links = catalogInstance.links(rec);
+    const pageUrl = links?.page ?? `https://travelkit.dev/${rec.type}/${rec.slug}`;
+    const mdUrl = `${pageUrl}.md`;
+    const metaParts: string[] = [`type: ${rec.type}`];
+    if ("origin" in rec && rec.origin) metaParts.push(`origin: ${rec.origin}`);
+    if ("auth" in rec && rec.auth && typeof rec.auth === "object" && "type" in rec.auth && rec.auth.type) {
+      metaParts.push(`auth: ${String(rec.auth.type)}`);
+    }
+    if ("endpoint" in rec && typeof rec.endpoint === "string" && rec.endpoint) {
+      metaParts.push(`endpoint: \`${rec.endpoint}\``);
+    }
+    lines.push(
+      `## [${rec.name}](${pageUrl})`,
+      "",
+      `${rec.summary}`,
+      "",
+      `- **Metadata:** ${metaParts.join(" · ")}`,
+      `- **URL:** ${pageUrl} · **Markdown:** ${mdUrl}`,
+      "",
+    );
+  }
+
+  if (matchingHubs.length > 0) {
+    lines.push("## Related TravelKit Hubs", "");
+    for (const h of matchingHubs) {
+      lines.push(`- **[${h.title}](${h.url})** — ${h.summary}`);
+    }
+    lines.push("");
+  }
+
+  return lines.join("\n");
 }
 
 function renderLlmsTxt(origin: string): string {
@@ -1725,6 +1867,23 @@ async function handleRequestInner(
         }),
       );
     }
+    if (pathname === "/.well-known/search") {
+      const q = url.searchParams.get("q") ?? url.searchParams.get("query") ?? "";
+      const limit = url.searchParams.get("limit");
+      return finalize(
+        new Response(isHead ? null : renderAgentSearchMarkdown(q, limit), {
+          status: 200,
+          headers: {
+            "Content-Type": "text/markdown; charset=utf-8",
+            "Accept-Query": "q",
+            "Cache-Control": "public, max-age=300",
+            "X-Content-Type-Options": "nosniff",
+            "X-Robots-Tag": "noindex, follow",
+            ...CORS_HEADERS,
+          },
+        }),
+      );
+    }
     if (pathname === "/.well-known/mcp/server-card.json" || pathname === "/.well-known/mcp.json") {
       return finalize(jsonResponse(serverCard(url.origin)));
     }
@@ -1869,6 +2028,36 @@ async function handleRequestInner(
         404,
       ),
     );
+  }
+
+  if (request.method === "QUERY" && pathname === "/.well-known/search") {
+    let q = url.searchParams.get("q") ?? url.searchParams.get("query") ?? "";
+    const limit = url.searchParams.get("limit");
+    if (!q) {
+      const readRes = await readBodyTextWithLimit(request, 2048);
+      if (readRes.ok && readRes.text.trim()) {
+        const raw = readRes.text.trim();
+        try {
+          const parsed = JSON.parse(raw) as { q?: unknown; query?: unknown };
+          if (typeof parsed.q === "string") q = parsed.q;
+          else if (typeof parsed.query === "string") q = parsed.query;
+          else q = raw;
+        } catch {
+          q = raw;
+        }
+      }
+    }
+    return new Response(renderAgentSearchMarkdown(q, limit), {
+      status: 200,
+      headers: {
+        "Content-Type": "text/markdown; charset=utf-8",
+        "Accept-Query": "q",
+        "Cache-Control": "public, max-age=300",
+        "X-Content-Type-Options": "nosniff",
+        "X-Robots-Tag": "noindex, follow",
+        ...CORS_HEADERS,
+      },
+    });
   }
 
   if (request.method !== "POST") {

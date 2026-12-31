@@ -8,11 +8,16 @@
   "compatibility_date": "2026-07-01",
   "workers_dev": false,
   "preview_urls": false,
-  // Production custom domain route (requires travelkit.dev zone in your Cloudflare account).
+  // Production custom domain route (requires travelkit.dev zone in your Cloudflare account)
+  // plus site-wide Search for Agents endpoint mounted on travelkit.dev/.well-known/search.
   "routes": [
     {
       "pattern": "mcp.travelkit.dev",
       "custom_domain": true
+    },
+    {
+      "pattern": "travelkit.dev/.well-known/search*",
+      "zone_name": "travelkit.dev"
     }
   ],
   "ratelimits": [
