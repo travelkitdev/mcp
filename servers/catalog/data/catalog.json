@@ -1,18 +1,18 @@
 {
   "format": 1,
   "catalogVersion": "v1",
-  "snapshotDate": "2026-12-28",
+  "snapshotDate": "2026-12-31",
   "source": "https://travelkit.dev/catalog/v1/index.json",
   "siteUrl": "https://travelkit.dev",
   "license": "CC-BY-4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
   "attribution": "TravelKit (https://travelkit.dev), CC BY 4.0",
   "counts": {
-    "total": 602,
-    "mcp": 166,
+    "total": 608,
+    "mcp": 169,
     "skill": 64,
     "api": 153,
-    "provider": 214,
+    "provider": 217,
     "agent": 5
   },
   "categories": [
@@ -21923,6 +21923,313 @@
     },
     {
       "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
+      "id": "mcp:frontdesko-mcp",
+      "slug": "frontdesko-mcp",
+      "type": "mcp",
+      "name": "FrontDesko MCP Server",
+      "summary": "Official keyless read-only hotel PMS MCP server: live demo-hotel room availability, OTA commission savings math, PMS comparisons and hotel software guides.",
+      "description": "Official hosted, read-only Streamable HTTP Model Context Protocol server maintained by FrontDesko (`frontdesko` v1.0.0, MIT-licensed source at `anmols/frontdesko-mcp`) at `https://mcp.frontdesko.app/mcp`. Exposes 6 verified read-only tools (`readOnlyHint: true` on all 6 tools) with no sign-in or API key: pricing and packaging lookup (`get_pricing_and_packaging`), feature comparisons against Cloudbeds, eZee Absolute, Hotelogix, Little Hotelier and Mews (`compare_pms`), annual OTA commission savings calculator (`calculate_ota_commission_savings`), property-specific plan recommendations (`recommend_software`), full-text documentation search (`search_frontdesko_docs`), and live room availability queries against a public FrontDesko demo hotel (`check_demo_availability`). No bookings or payments are made.",
+      "categories": [
+        "lodging"
+      ],
+      "tags": [
+        "pms",
+        "hotels",
+        "hospitality",
+        "lodging",
+        "official",
+        "keyless",
+        "hosted",
+        "read-only",
+        "open-source"
+      ],
+      "providerId": "provider:frontdesko",
+      "sources": [
+        {
+          "url": "https://frontdesko.app/mcp",
+          "label": "FrontDesko MCP server documentation",
+          "kind": "official-docs",
+          "accessedAt": "2026-12-31"
+        },
+        {
+          "url": "https://github.com/anmols/frontdesko-mcp",
+          "label": "FrontDesko MCP GitHub repository (MIT)",
+          "kind": "repository",
+          "accessedAt": "2026-12-31"
+        }
+      ],
+      "repositoryUrl": "https://github.com/anmols/frontdesko-mcp",
+      "license": "MIT",
+      "status": "active",
+      "publication": "published",
+      "verification": {
+        "status": "source-verified",
+        "lastVerifiedAt": "2026-12-31",
+        "verifiedBy": "travelkit-maintainers",
+        "evidence": [
+          {
+            "kind": "source-check",
+            "url": "https://frontdesko.app/mcp",
+            "date": "2026-12-31"
+          },
+          {
+            "kind": "source-check",
+            "url": "https://github.com/anmols/frontdesko-mcp",
+            "date": "2026-12-31"
+          }
+        ],
+        "notes": "Submitted by FrontDesko maintainer (@anmols) in travelkitdev/awesome-travel-mcp#9. Live-verified on 2026-12-31 via Streamable HTTP initialize + tools/list on https://mcp.frontdesko.app/mcp (frontdesko v1.0.0, protocol 2025-03-26, 6 tools all declaring readOnlyHint: true)."
+      },
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31",
+      "relatedIds": [
+        "provider:frontdesko",
+        "mcp:cloudbeds-developers-mcp",
+        "mcp:apaleo-mcp"
+      ],
+      "faq": [
+        {
+          "question": "Can FrontDesko MCP create hotel bookings or modify PMS data?",
+          "answer": "No. All 6 tools declare readOnlyHint: true. check_demo_availability queries live room availability on a public demo property only and never creates reservations or charges cards.",
+          "source": "https://frontdesko.app/mcp"
+        },
+        {
+          "question": "Does FrontDesko MCP require an API key or login?",
+          "answer": "No. The hosted Streamable HTTP endpoint at https://mcp.frontdesko.app/mcp is public, free and keyless.",
+          "source": "https://github.com/anmols/frontdesko-mcp"
+        }
+      ],
+      "seo": null,
+      "origin": "official",
+      "officialRegistry": null,
+      "transports": [
+        "streamable-http"
+      ],
+      "hosting": "hosted",
+      "endpoint": "https://mcp.frontdesko.app/mcp",
+      "auth": {
+        "type": "none",
+        "notes": "No sign-in or API key required for https://mcp.frontdesko.app/mcp.",
+        "source": "https://frontdesko.app/mcp"
+      },
+      "tools": [
+        {
+          "name": "get_pricing_and_packaging",
+          "description": "Call this for FrontDesko's plans and what each includes. Free forever (unlimited rooms): PMS, direct booking engine, guest app, POS. Paid plans add the channel manager and AI assistant.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {}
+          },
+          "source": "https://frontdesko.app/mcp"
+        },
+        {
+          "name": "compare_pms",
+          "description": "Call this when someone weighs FrontDesko against Cloudbeds, eZee Absolute, Hotelogix, Little Hotelier, or Mews. Returns the published feature-by-feature table and the full comparison URL.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "competitor": {
+                "type": "string",
+                "enum": [
+                  "cloudbeds",
+                  "ezee",
+                  "hotelogix",
+                  "little-hotelier",
+                  "mews"
+                ]
+              }
+            },
+            "required": [
+              "competitor"
+            ]
+          },
+          "source": "https://frontdesko.app/mcp"
+        },
+        {
+          "name": "calculate_ota_commission_savings",
+          "description": "Call this to quantify what a hotel pays OTAs per year and what shifting 30% of those bookings to commission-free direct bookings would recover. Same formula as frontdesko.app/ota-commission-calculator.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "rooms": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 500,
+                "description": "Number of rooms"
+              },
+              "adr": {
+                "type": "number",
+                "minimum": 1,
+                "description": "Average daily rate (per room-night)"
+              },
+              "occupancy_pct": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "Occupancy percentage"
+              },
+              "ota_share_pct": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "Share of bookings arriving via OTAs, %"
+              },
+              "commission_pct": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 50,
+                "description": "Average OTA commission rate, %"
+              },
+              "currency": {
+                "description": "ISO currency code for display (default USD)",
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 3
+              }
+            },
+            "required": [
+              "rooms",
+              "adr",
+              "occupancy_pct",
+              "ota_share_pct",
+              "commission_pct"
+            ]
+          },
+          "source": "https://frontdesko.app/mcp"
+        },
+        {
+          "name": "recommend_software",
+          "description": "Call this to recommend the right FrontDesko plan and the most relevant guides for a property. Accepts free-text property type (hotel, B&B, hostel, villa…) and optionally a country.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "property_type": {
+                "type": "string",
+                "minLength": 2,
+                "description": "e.g. small hotel, B&B, hostel, villa, resort"
+              },
+              "rooms": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 1000
+              },
+              "country": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "property_type",
+              "rooms"
+            ]
+          },
+          "source": "https://frontdesko.app/mcp"
+        },
+        {
+          "name": "search_frontdesko_docs",
+          "description": "Call this to answer any question about FrontDesko (features, setup, security, integrations, OTA costs…). Searches the site's full-text export and returns excerpts with source URLs.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "query"
+            ]
+          },
+          "source": "https://frontdesko.app/mcp"
+        },
+        {
+          "name": "check_demo_availability",
+          "description": "Call this to query LIVE room availability on the public FrontDesko demo property — real data from the same booking engine every FrontDesko hotel gets free. Read-only; no bookings are created.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "checkin_date": {
+                "type": "string",
+                "description": "YYYY-MM-DD"
+              },
+              "checkout_date": {
+                "type": "string",
+                "description": "YYYY-MM-DD"
+              },
+              "adults": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "children": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              }
+            },
+            "required": [
+              "checkin_date",
+              "checkout_date",
+              "adults"
+            ]
+          },
+          "source": "https://frontdesko.app/mcp"
+        }
+      ],
+      "install": [
+        {
+          "client": "claude-code",
+          "method": "command",
+          "snippet": "claude mcp add --transport http frontdesko https://mcp.frontdesko.app/mcp",
+          "source": "https://github.com/anmols/frontdesko-mcp",
+          "verifiedAt": "2026-12-31"
+        },
+        {
+          "client": "cursor",
+          "method": "config-json",
+          "snippet": "{\n  \"mcpServers\": {\n    \"frontdesko\": {\n      \"url\": \"https://mcp.frontdesko.app/mcp\"\n    }\n  }\n}",
+          "source": "https://github.com/anmols/frontdesko-mcp",
+          "verifiedAt": "2026-12-31"
+        },
+        {
+          "client": "generic",
+          "method": "url",
+          "snippet": "https://mcp.frontdesko.app/mcp",
+          "source": "https://frontdesko.app/mcp",
+          "verifiedAt": "2026-12-31"
+        }
+      ],
+      "capabilities": {
+        "search": true,
+        "booking": false,
+        "payments": false,
+        "affiliateLinks": false
+      },
+      "pricing": {
+        "model": "free",
+        "notes": "Free public MCP server; FrontDesko's core PMS, direct booking engine, guest app and POS are free forever with optional paid channel manager tiers starting from $35/month.",
+        "source": "https://github.com/anmols/frontdesko-mcp"
+      },
+      "rateLimits": null,
+      "security": {
+        "notes": "All 6 tools explicitly declare readOnlyHint: true. check_demo_availability queries a public demo property and makes no bookings or state changes. Server source is public under MIT.",
+        "scopes": null
+      },
+      "dataSource": "official-api",
+      "alternatives": [
+        "mcp:cloudbeds-developers-mcp",
+        "mcp:apaleo-mcp",
+        "mcp:guesty-mcp"
+      ]
+    },
+    {
+      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:gangwaze-mcp",
       "slug": "gangwaze-mcp",
       "type": "mcp",
@@ -26397,6 +26704,435 @@
         "scopes": null
       },
       "alternatives": []
+    },
+    {
+      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
+      "id": "mcp:hemmabo-mcp",
+      "slug": "hemmabo-mcp",
+      "type": "mcp",
+      "name": "HemmaBo MCP Server",
+      "summary": "Official keyless remote MCP server for independent vacation rentals: search stays, check dates and verify Ed25519-signed VRP offers for direct host booking.",
+      "description": "Official hosted Streamable HTTP Model Context Protocol server maintained by HemmaBo (`hemmabo-mcp-server` v7.1.9, Apache-2.0, Official MCP Registry `com.hemmabo/hemmabo-mcp-server`) at `https://www.hemmabo.com/mcp`. Implements the open Vacation Rental Protocol (VRP) so AI assistants can search published independent vacation rentals by place, dates and guests, check property availability, evaluate host onboarding readiness, verify a host domain's VRP node, and request a fresh Ed25519-signed stay offer with the host's direct booking URL. No API key is required for the 6 public tools (rate limits apply). Five tools declare `readOnlyHint: true`; `vrp_get_verified_stay_offer` declares `readOnlyHint: false` because a verified quote may be temporarily persisted until expiry without holding dates, creating a reservation or moving funds — guests always book and pay on the host's own website.",
+      "categories": [
+        "lodging"
+      ],
+      "tags": [
+        "vacation-rentals",
+        "vrp",
+        "direct-booking",
+        "lodging",
+        "official",
+        "keyless",
+        "hosted",
+        "checkout-handoff",
+        "open-source"
+      ],
+      "providerId": "provider:hemmabo",
+      "sources": [
+        {
+          "url": "https://www.hemmabo.com/developers",
+          "label": "HemmaBo developers",
+          "kind": "official-docs",
+          "accessedAt": "2026-12-31"
+        },
+        {
+          "url": "https://github.com/HemmaBo-se/hemmabo-mcp-server",
+          "label": "HemmaBo MCP Server GitHub repository",
+          "kind": "repository",
+          "accessedAt": "2026-12-31"
+        },
+        {
+          "url": "https://registry.modelcontextprotocol.io/v0.1/servers/com.hemmabo%2Fhemmabo-mcp-server/versions/latest",
+          "label": "Official MCP Registry record (com.hemmabo/hemmabo-mcp-server)",
+          "kind": "official-registry",
+          "accessedAt": "2026-12-31"
+        },
+        {
+          "url": "https://vacationrentalprotocol.com/spec/v0.1",
+          "label": "Vacation Rental Protocol (VRP) v0.1 specification",
+          "kind": "official-docs",
+          "accessedAt": "2026-12-31"
+        }
+      ],
+      "repositoryUrl": "https://github.com/HemmaBo-se/hemmabo-mcp-server",
+      "license": "Apache-2.0",
+      "status": "active",
+      "publication": "published",
+      "verification": {
+        "status": "source-verified",
+        "lastVerifiedAt": "2026-12-31",
+        "verifiedBy": "travelkit-maintainers",
+        "evidence": [
+          {
+            "kind": "source-check",
+            "url": "https://github.com/HemmaBo-se/hemmabo-mcp-server",
+            "date": "2026-12-31"
+          },
+          {
+            "kind": "source-check",
+            "url": "https://registry.modelcontextprotocol.io/v0.1/servers/com.hemmabo%2Fhemmabo-mcp-server/versions/latest",
+            "date": "2026-12-31"
+          }
+        ],
+        "notes": "Submitted in travelkitdev/community#6 (affiliated maintainer @HemmaBo-se). Live-verified on 2026-12-31 via Streamable HTTP initialize + tools/list on https://www.hemmabo.com/mcp (hemmabo-mcp-server v7.1.9, protocol 2025-03-26, 6 tools with explicit annotations)."
+      },
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31",
+      "relatedIds": [
+        "provider:hemmabo",
+        "mcp:the-ocho-villas-mcp",
+        "mcp:guesty-mcp"
+      ],
+      "faq": [
+        {
+          "question": "Can HemmaBo MCP book a vacation rental or process payments?",
+          "answer": "No. None of the 6 tools create, cancel or modify bookings or move funds. Calling vrp_get_verified_stay_offer returns an Ed25519-signed quote and the host's direct booking URL (the quote may be temporarily cached until expiry without holding dates), and the guest completes booking and payment directly on the host's website.",
+          "source": "https://github.com/HemmaBo-se/hemmabo-mcp-server"
+        },
+        {
+          "question": "Does HemmaBo MCP require an API key?",
+          "answer": "No API key or account is required to call the hosted Streamable HTTP endpoint at https://www.hemmabo.com/mcp; public rate limits apply.",
+          "source": "https://www.hemmabo.com/developers"
+        }
+      ],
+      "seo": null,
+      "origin": "official",
+      "officialRegistry": {
+        "name": "com.hemmabo/hemmabo-mcp-server",
+        "version": "7.1.9",
+        "remotes": [
+          {
+            "type": "streamable-http",
+            "url": "https://www.hemmabo.com/mcp"
+          }
+        ],
+        "packages": [],
+        "retrievedAt": "2026-12-31"
+      },
+      "transports": [
+        "streamable-http"
+      ],
+      "hosting": "hosted",
+      "endpoint": "https://www.hemmabo.com/mcp",
+      "auth": {
+        "type": "none",
+        "notes": "No API key or authentication required for public discovery and VRP verification tools on https://www.hemmabo.com/mcp; rate limits apply.",
+        "source": "https://www.hemmabo.com/developers"
+      },
+      "tools": [
+        {
+          "name": "hemmabo_search_properties",
+          "description": "Use this when a guest wants a vacation rental by place, dates and guests, booked directly with the host. Searches available vacation rental properties by location and travel dates, also when the guest only wants to browse places to stay. Discovery only, and price-free: call vrp_get_verified_stay_offer with the host domain and same dates before the final answer so the client can render the verified stay offer widget; the price and the signed booking link come only from that offer. Do NOT use when the user already has a propertyId or host domain. Returns propertyId, host domain, the host's booking_url, live availability and capacity. Parameters combine as one filter with guests and the checkIn/checkOut range (checkIn strictly before checkOut): region matches broadly against region, city, and country names, while country matches the country field alone — omit both and the search spans every published property. Required amenities (amenities) are a match condition decided by the host's own declaration: only a declared yes matches, and each result then carries amenityFacts for exactly those amenities. Capacity misses are excluded; date-unavailable matches return separately in unavailableMatches with up to three alternative windows. Booking and payment happen only on the host's own domain, at the signed direct_booking_url. The agent never books, pays, cancels or changes a booking.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "region": {
+                "type": "string",
+                "description": "Region, area, or destination to search within (e.g. 'Skåne', 'Kävlinge', 'Toscana', 'Bavaria'). Partial case-insensitive match against region, city, and country. Optional — omit both region and country and the search spans every published property."
+              },
+              "country": {
+                "type": "string",
+                "description": "Country name to filter by (e.g. 'Sweden', 'Italy', 'Morocco'). Partial case-insensitive match against the country field. Optional — omit both region and country and the search spans every published property."
+              },
+              "guests": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Total guest count as a positive integer (e.g. 2, 4, 6). Used for capacity filtering and staircase pricing tiers. Properties with maxGuests below this value are excluded from search results."
+              },
+              "checkIn": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "Arrival date in ISO 8601 calendar format YYYY-MM-DD (e.g. '2026-07-15'). Must be today or later in the property's timezone. Must be strictly before checkOut; together they define the stay length used for pricing and availability."
+              },
+              "checkOut": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "Departure date in ISO 8601 calendar format YYYY-MM-DD (e.g. '2026-07-22'). Must be strictly after checkIn on the same calendar. The guest does not stay the departure night."
+              },
+              "amenities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Optional. Amenities the guest REQUIRES, as canonical names, e.g. ['hot_tub'] for 'with a hot tub' / 'med spabad', ['sauna'], ['pool'], ['wifi'], ['fireplace'], ['ev_charging']. A property matches only when its host has declared every one of them (affirmed); a host's no or an unanswered amenity is not a match. Put an amenity here only when the guest wants it — 'without a hot tub' / 'utan spabad' is NOT a hot-tub requirement (see excludedAmenities), and 'sauna or pool' is not a requirement for both: ask which. Policy and topic names are accepted too and decided by the host's own answers: 'allows_pets', 'allows_dogs' (or 'pets_dogs'), 'outdoor_smoking_only', 'allows_parties', 'remote_work_friendly' (wifi and a workspace, no speed), 'near_golf_course' or 'golf'. Every name returned in a result's signals can be sent back here unchanged. Omit for no amenity requirement."
+              },
+              "excludedAmenities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Optional. Amenities the stay MUST BE WITHOUT, as canonical names, e.g. ['hot_tub'] for 'it must not have a hot tub'. A property matches only when its host has declared the amenity absent (negated); an unanswered amenity is not a match, because no answer does not prove absence. Use only when the guest requires the absence. 'A hot tub is not needed' / 'spabad är inget krav' is NO condition at all: leave the amenity out of both lists. If the guest's wording is ambiguous, ask before filtering."
+              }
+            },
+            "required": [
+              "guests",
+              "checkIn",
+              "checkOut"
+            ],
+            "additionalProperties": false
+          },
+          "source": "https://github.com/HemmaBo-se/hemmabo-mcp-server"
+        },
+        {
+          "name": "hemmabo_check_availability",
+          "description": "Use this tool to answer \"is it free these dates?\" for one known propertyId — a yes/no with conflict details, no signed price. For the final quoted price and booking link, use vrp_get_verified_stay_offer with the host domain instead. Never present this tool's numbers as the final price. Check whether a specific property is available for the requested dates. Use this tool after the user has selected a property from hemmabo_search_properties and wants to confirm availability before getting a quote. Do NOT use for general browsing — use hemmabo_search_properties instead. Read-only, open to anonymous callers (no Bearer token), and rate-limited: checking availability never places a hold or reserves dates. Returns available=true/false with conflict details and, when unavailable, the host node's own next available window (alternativeDates, at most one entry — the same window the node's /api/availability reports, never a platform-invented date); a stale inbound calendar sync blocks an available answer (fails closed with calendar_freshness) instead of guessing. Omit guests to check dates only; pass it to price the alternative windows and to gate capacity — counts above the property's maximum return available=false (guests_exceed_max) with no alternatives. Stays shorter than the host's effective minimum nights return available=false with reasonCode min_nights_violation — extend the stay rather than shifting dates. The verdict always matches the host node's own availability API. Booking and payment happen only on the host's own domain, at the signed direct_booking_url. The agent never books, pays, cancels or changes a booking.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "propertyId": {
+                "type": "string",
+                "format": "uuid",
+                "description": "Stable property UUID from hemmabo_search_properties (e.g. '550e8400-e29b-41d4-a716-446655440000'). Pass the exact UUID string — never a property name, host domain, or booking URL."
+              },
+              "checkIn": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "Arrival date in ISO 8601 calendar format YYYY-MM-DD (e.g. '2026-07-15'). Must be today or later in the property's timezone. Must be strictly before checkOut; together they define the stay length used for pricing and availability."
+              },
+              "checkOut": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "Departure date in ISO 8601 calendar format YYYY-MM-DD (e.g. '2026-07-22'). Must be strictly after checkIn on the same calendar. The guest does not stay the departure night."
+              },
+              "guests": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Optional guest count (e.g. 4). Omit when only checking date availability without pricing. When provided, alternative date windows in the response include live host-source totals for that guest count."
+              }
+            },
+            "required": [
+              "propertyId",
+              "checkIn",
+              "checkOut"
+            ],
+            "additionalProperties": false
+          },
+          "source": "https://github.com/HemmaBo-se/hemmabo-mcp-server"
+        },
+        {
+          "name": "hemmabo_check_host_readiness",
+          "description": "Use this tool when a host is still EVALUATING whether HemmaBo fits; use hemmabo_get_host_onboarding_link only when the host has decided and wants to start. Never call both in the same turn — this tool's next_step already contains the same onboarding URL. Read-only fit check for a vacation-rental host evaluating HemmaBo for their own booking website or booking engine. Use when the user is a host or property owner, not a guest booking a stay; guests should use hemmabo_search_properties instead. Returns a fit verdict, what the host gets, the setup inputs to prepare, and a safe onboarding next step. Does not create an account, buy a domain, configure Stripe, store host data, or provision a website. When the host is ready to start, follow up with hemmabo_get_host_onboarding_link. Only five inputs sharpen the fit verdict: a domain (hasOwnDomain or domain), currentChannels, one location signal (city/region/country), and the wants* booleans, which count unless explicitly false — omitting them never lowers the verdict; propertyName and preferredLanguage only prefill the onboarding URL, and with no inputs the summary is generic. Booking and payment happen only on the host's own domain, at the signed direct_booking_url. The agent never books, pays, cancels or changes a booking.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "propertyName": {
+                "type": "string",
+                "description": "Property or business display name (e.g. 'Villa Åkerlyckan'). Optional; carried into onboarding URL when provided."
+              },
+              "propertyType": {
+                "type": "string",
+                "enum": [
+                  "villa",
+                  "apartment",
+                  "cabin",
+                  "cottage",
+                  "holiday_home",
+                  "bnb",
+                  "hotel",
+                  "other"
+                ],
+                "description": "Property category enum. Optional; omit when unknown. 'villa'/'holiday_home' fit best; 'hotel' may indicate a poor HemmaBo fit for large chains."
+              },
+              "country": {
+                "type": "string",
+                "description": "Country where the property operates (e.g. 'Sweden', 'Italy', 'Morocco'). Optional; improves onboarding URL locale and fit assessment."
+              },
+              "region": {
+                "type": "string",
+                "description": "Region or area (e.g. 'Skåne', 'Toscana', 'Marrakech-Safi'). Optional; narrows onboarding handoff and proof examples."
+              },
+              "city": {
+                "type": "string",
+                "description": "City or municipality (e.g. 'Kävlinge', 'Florence'). Optional; used in onboarding URL prefill when provided."
+              },
+              "domain": {
+                "type": "string",
+                "pattern": "^(?!-)(?:[a-zA-Z0-9-]{1,63}\\.)+[a-zA-Z]{2,63}$",
+                "description": "Host-owned domain without protocol or path (e.g. 'villaakerlyckan.se', 'myvilla.it'). Optional; omit when the host has not chosen a domain yet. Invalid: 'https://...', paths, ports, or booking URLs."
+              },
+              "currentChannels": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                  "type": "string",
+                  "description": "Single distribution channel name (e.g. 'Airbnb', 'Booking.com', 'Vrbo', 'own website'). Up to 8 entries."
+                },
+                "description": "Optional list of channels the host uses today. Omit when unknown. Helps assess migration fit from OTAs to their own booking website."
+              },
+              "hasOwnDomain": {
+                "type": "boolean",
+                "description": "True if the host already owns a domain or explicitly wants one (e.g. true for 'I have villaakerlyckan.se'). False or omit when still undecided."
+              },
+              "wantsDirectPayments": {
+                "type": "boolean",
+                "description": "True if the host wants Stripe Connect payouts direct to their account. False or omit when they expect HemmaBo to be merchant of record (not supported)."
+              },
+              "wantsAiAgentBooking": {
+                "type": "boolean",
+                "description": "True if the host wants AI agents (ChatGPT, Claude, Cursor) to discover and book via their own official website. False or omit when they only want a guest website."
+              },
+              "preferredLanguage": {
+                "type": "string",
+                "description": "ISO 639-1 language hint for onboarding copy (e.g. 'sv', 'en', 'de', 'fr'). Optional; omit to default to English."
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "source": "https://github.com/HemmaBo-se/hemmabo-mcp-server"
+        },
+        {
+          "name": "hemmabo_get_host_onboarding_link",
+          "description": "Use this tool only when the host has already decided to start; if the host is still evaluating, use hemmabo_check_host_readiness instead — it returns the same onboarding URL in next_step. Never call both in the same turn. Return a safe HemmaBo onboarding handoff URL for a vacation-rental host who wants their own booking website or booking engine. Not for guests — guests should use hemmabo_search_properties instead. Use after explaining the fit or when the host asks to start; if the host is still evaluating whether HemmaBo fits, run hemmabo_check_host_readiness first — it already returns the same prefilled URL in its next_step. This tool is read-only and does not create a HemmaBo account, buy a domain, configure Stripe, write to Supabase, or provision a booking site. It returns the URL, the category sentence, the host's price atom, the agent's role, and what the host should prepare. All parameters are optional prefill: they never change where the host lands — the URL always opens the same onboarding page with the passed details filled in; blank values are simply left out, and nothing is stored server-side. Booking and payment happen only on the host's own domain, at the signed direct_booking_url. The agent never books, pays, cancels or changes a booking.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "propertyName": {
+                "type": "string",
+                "description": "Property or business display name (e.g. 'Villa Åkerlyckan'). Optional; carried into onboarding URL when provided."
+              },
+              "country": {
+                "type": "string",
+                "description": "Country where the property operates (e.g. 'Sweden', 'Italy', 'Morocco'). Optional; improves onboarding URL locale and fit assessment."
+              },
+              "region": {
+                "type": "string",
+                "description": "Region or area (e.g. 'Skåne', 'Toscana', 'Marrakech-Safi'). Optional; narrows onboarding handoff and proof examples."
+              },
+              "city": {
+                "type": "string",
+                "description": "City or municipality (e.g. 'Kävlinge', 'Florence'). Optional; used in onboarding URL prefill when provided."
+              },
+              "domain": {
+                "type": "string",
+                "pattern": "^(?!-)(?:[a-zA-Z0-9-]{1,63}\\.)+[a-zA-Z]{2,63}$",
+                "description": "Host-owned domain without protocol or path (e.g. 'villaakerlyckan.se', 'myvilla.it'). Optional; omit when the host has not chosen a domain yet. Invalid: 'https://...', paths, ports, or booking URLs."
+              },
+              "language": {
+                "type": "string",
+                "description": "ISO 639-1 language hint for onboarding copy (e.g. 'sv', 'en', 'de', 'fr'). Optional; omit to default to English."
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "source": "https://github.com/HemmaBo-se/hemmabo-mcp-server"
+        },
+        {
+          "name": "vrp_verify_node",
+          "description": "Verify that a vacation-rental host domain is a valid Vacation Rental Protocol (VRP) node before trusting it. Reads the domain's .well-known/vacation-rental.json and JWKS. Read-only trust check: no availability, pricing, booking, or payment — do NOT use it to answer those questions. Use when a host domain arrives from outside search (user-typed or third-party); domains returned by hemmabo_search_properties can go straight to vrp_get_verified_stay_offer. On success, call vrp_get_verified_stay_offer with the same domain and stay dates. The single input is the host domain as a bare hostname (no scheme or path); public domains only — IPs, ports, and local/private hostnames are refused. Pass the node's canonical domain exactly — www and apex are distinct identities, and verification fails when the domain's declared canonical_domain differs from the one you passed. Verification reads that domain's own .well-known and JWKS, so the result is only as trustworthy as the exact domain you pass. Booking and payment happen only on the host's own domain, at the signed direct_booking_url. The agent never books, pays, cancels or changes a booking.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "domain": {
+                "type": "string",
+                "pattern": "^(?!-)(?:[a-zA-Z0-9-]{1,63}\\.)+[a-zA-Z]{2,63}$",
+                "description": "Host-owned domain without protocol or path (e.g. 'villaakerlyckan.se', 'myvilla.it'). Invalid: 'https://...', paths, ports, or booking URLs."
+              }
+            },
+            "required": [
+              "domain"
+            ],
+            "additionalProperties": false
+          },
+          "source": "https://github.com/HemmaBo-se/hemmabo-mcp-server"
+        },
+        {
+          "name": "vrp_get_verified_stay_offer",
+          "description": "Use this tool for the final, host-signed price and booking link for exact dates — the only numbers an agent may quote. For a bare availability yes/no on a propertyId, hemmabo_check_availability is lighter and sufficient. Fetch, verify, and render a live host-domain signed VRP stay offer for exact dates and guest count. Verifies Ed25519 JWS against domain JWKS. Call after hemmabo_search_properties returns a host domain, or after vrp_verify_node confirms a domain from outside search, always before quoting final price or a booking link. The host's system may store the quoted price and keep it for a booking on the host's own site until the offer's valid_until; this does not reserve the dates, create a booking or take payment, and the agent must not collect guest details. Route booking only to the signed direct_booking_url. The parameters work as a set: pass the same domain, checkIn, checkOut and guests the guest used at search; checkIn must be strictly before checkOut, and the resulting night count — not the dates themselves — drives the signed price and the host capacity check, so changing either date re-prices the offer. Always pass language as the guest's actual conversation language so the rendered widget matches the guest; it never affects the signed price or availability, only formatting. Booking and payment happen only on the host's own domain, at the signed direct_booking_url. The agent never books, pays, cancels or changes a booking.",
+          "readOnly": false,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "domain": {
+                "type": "string",
+                "pattern": "^(?!-)(?:[a-zA-Z0-9-]{1,63}\\.)+[a-zA-Z]{2,63}$",
+                "description": "Host-owned domain without protocol or path (e.g. 'villaakerlyckan.se', 'myvilla.it'). Invalid: 'https://...', paths, ports, or booking URLs."
+              },
+              "checkIn": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "Requested arrival date in YYYY-MM-DD format (e.g. '2026-11-14'). Must be strictly before checkOut. Use the same dates the guest requested in search."
+              },
+              "checkOut": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "Requested departure date in YYYY-MM-DD format (e.g. '2026-11-17'). Must be strictly after checkIn. Guest does not stay the departure night."
+              },
+              "guests": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Total guest count as positive integer (e.g. 2, 4). Used by the host node for capacity validation and guest-tier pricing on the signed offer."
+              },
+              "language": {
+                "type": "string",
+                "description": "The guest's conversation language, as a BCP-47 tag (e.g. 'en', 'sv', 'de', 'sv-SE') — ALWAYS pass this, matching the language the guest is chatting in, so the rendered widget's labels, dates and currency formatting match the guest instead of falling back to the rendering client's own locale (which can silently disagree with the conversation). Never changes the signed price value or availability — only how it is displayed."
+              }
+            },
+            "required": [
+              "domain",
+              "checkIn",
+              "checkOut",
+              "guests"
+            ],
+            "additionalProperties": false
+          },
+          "source": "https://github.com/HemmaBo-se/hemmabo-mcp-server"
+        }
+      ],
+      "install": [
+        {
+          "client": "claude-code",
+          "method": "command",
+          "snippet": "claude mcp add --transport http hemmabo https://www.hemmabo.com/mcp",
+          "source": "https://github.com/HemmaBo-se/hemmabo-mcp-server",
+          "verifiedAt": "2026-12-31"
+        },
+        {
+          "client": "cursor",
+          "method": "config-json",
+          "snippet": "{\n  \"mcpServers\": {\n    \"hemmabo\": {\n      \"url\": \"https://www.hemmabo.com/mcp\"\n    }\n  }\n}",
+          "source": "https://github.com/HemmaBo-se/hemmabo-mcp-server",
+          "verifiedAt": "2026-12-31"
+        },
+        {
+          "client": "generic",
+          "method": "url",
+          "snippet": "https://www.hemmabo.com/mcp",
+          "source": "https://www.hemmabo.com/developers",
+          "verifiedAt": "2026-12-31"
+        }
+      ],
+      "capabilities": {
+        "search": true,
+        "booking": false,
+        "payments": false,
+        "affiliateLinks": false
+      },
+      "pricing": {
+        "model": "free",
+        "notes": "Free keyless public MCP endpoint; HemmaBo charges 0% booking commission on direct host bookings.",
+        "source": "https://www.hemmabo.com/developers"
+      },
+      "rateLimits": {
+        "notes": "Public endpoint rate limits apply; exact numeric caps are not published.",
+        "source": "https://github.com/HemmaBo-se/hemmabo-mcp-server"
+      },
+      "security": {
+        "notes": "Five tools declare readOnlyHint: true and destructiveHint: false; vrp_get_verified_stay_offer declares readOnlyHint: false, destructiveHint: false because a verified stay offer may be temporarily persisted until expiry without holding dates or moving funds. VRP signature verification establishes the offer's signed origin and integrity, not property ownership or legal authority to rent.",
+        "scopes": null
+      },
+      "dataSource": "official-api",
+      "alternatives": [
+        "mcp:the-ocho-villas-mcp",
+        "mcp:guesty-mcp",
+        "mcp:apaleo-mcp"
+      ]
     },
     {
       "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
@@ -42976,6 +43712,566 @@
         "mcp:booking-com-demand-mcp"
       ],
       "officialOriginJustification": "Published under the official github.com/serpapi organization and hosted on mcp.serpapi.com."
+    },
+    {
+      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
+      "id": "mcp:shelf-travel-mcp",
+      "slug": "shelf-travel-mcp",
+      "type": "mcp",
+      "name": "Shelf Travel MCP Server",
+      "summary": "Official keyless remote MCP server with 7 tools for Korea and 21-country day-by-day trip itineraries, duty-free/tax-refund rules and booking handoff links.",
+      "description": "Official keyless Streamable HTTP Model Context Protocol server hosted by Shelfmaker at `https://tripshelf.pages.dev/mcp/all` (`shelf-travel`, Official MCP Registry `io.github.CYSCYS14/shelf-travel`). Exposes 7 tools in 9 languages covering 270 ready-made day-by-day itineraries across 24 regions in South Korea (`seoulshelf_search_courses`, `seoulshelf_get_course_detail`), 650+ itineraries across 73 cities in 21 other countries (`tripshelf_search_courses`, `tripshelf_get_course_detail`), duty-free allowances and tax-refund rules across 17 countries and regions (`get_duty_free_rules`), third-party booking links with affiliate labelling (`get_booking_links`), and shareable edited-itinerary short links (`build_itinerary_link`). Six tools declare `readOnlyHint: true`; `build_itinerary_link` declares `readOnlyHint: false, destructiveHint: false, idempotentHint: true` because it saves the customized plan behind a short link. No bookings or payments occur inside MCP. Note: `CYSCYS14/seoulshelf-mcp` contains MIT-licensed documentation and client examples; the hosted server source code is not public.",
+      "categories": [
+        "destinations",
+        "visa-and-entry"
+      ],
+      "tags": [
+        "itineraries",
+        "korea",
+        "duty-free",
+        "customs",
+        "trip-planning",
+        "official",
+        "keyless",
+        "hosted",
+        "checkout-handoff"
+      ],
+      "providerId": "provider:shelfmaker",
+      "sources": [
+        {
+          "url": "https://tripshelf.pages.dev/connect/?lang=en",
+          "label": "Shelf Travel / TripShelf connection guide",
+          "kind": "official-docs",
+          "accessedAt": "2026-12-31"
+        },
+        {
+          "url": "https://github.com/CYSCYS14/seoulshelf-mcp",
+          "label": "Shelf Travel / SeoulShelf MCP docs & client examples",
+          "kind": "repository",
+          "accessedAt": "2026-12-31"
+        },
+        {
+          "url": "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.CYSCYS14/shelf-travel",
+          "label": "Official MCP Registry record (io.github.CYSCYS14/shelf-travel)",
+          "kind": "official-registry",
+          "accessedAt": "2026-12-31"
+        }
+      ],
+      "repositoryUrl": "https://github.com/CYSCYS14/seoulshelf-mcp",
+      "license": "MIT",
+      "status": "active",
+      "publication": "published",
+      "verification": {
+        "status": "source-verified",
+        "lastVerifiedAt": "2026-12-31",
+        "verifiedBy": "travelkit-maintainers",
+        "evidence": [
+          {
+            "kind": "source-check",
+            "url": "https://tripshelf.pages.dev/connect/?lang=en",
+            "date": "2026-12-31"
+          },
+          {
+            "kind": "source-check",
+            "url": "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.CYSCYS14/shelf-travel",
+            "date": "2026-12-31"
+          }
+        ],
+        "notes": "Submitted by the author (@CYSCYS14) in travelkitdev/community#7 and travelkitdev/awesome-travel-mcp#8. Live-verified on 2026-12-31 via Streamable HTTP initialize + tools/list on https://tripshelf.pages.dev/mcp/all (shelf-travel v1.0.0, protocol 2025-03-26, 7 tools with explicit annotations)."
+      },
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31",
+      "relatedIds": [
+        "provider:shelfmaker",
+        "mcp:travelkit-itinerary-mcp",
+        "mcp:visamundi-mcp"
+      ],
+      "faq": [
+        {
+          "question": "Does Shelf Travel MCP make bookings or require an API key?",
+          "answer": "No. The endpoint at https://tripshelf.pages.dev/mcp/all is free and keyless. It never books or processes payments; get_booking_links returns third-party booking URLs (with affiliate links explicitly labelled), and build_itinerary_link only creates a short share link for an edited itinerary.",
+          "source": "https://tripshelf.pages.dev/connect/?lang=en"
+        },
+        {
+          "question": "Which destinations and duty-free rules does Shelf Travel cover?",
+          "answer": "It covers 270 day-by-day itineraries across 24 regions in South Korea, 650+ itineraries across 73 cities in 21 other countries, and duty-free allowances, customs declarations and tax-refund rules across 17 countries and regions in 9 languages.",
+          "source": "https://github.com/CYSCYS14/seoulshelf-mcp"
+        }
+      ],
+      "seo": null,
+      "origin": "official",
+      "officialRegistry": {
+        "name": "io.github.CYSCYS14/shelf-travel",
+        "version": "1.1.0",
+        "remotes": [
+          {
+            "type": "streamable-http",
+            "url": "https://tripshelf.pages.dev/mcp/all"
+          }
+        ],
+        "packages": [],
+        "retrievedAt": "2026-12-31"
+      },
+      "transports": [
+        "streamable-http"
+      ],
+      "hosting": "hosted",
+      "endpoint": "https://tripshelf.pages.dev/mcp/all",
+      "auth": {
+        "type": "none",
+        "notes": "No sign-up, account or API key required for https://tripshelf.pages.dev/mcp/all.",
+        "source": "https://tripshelf.pages.dev/connect/?lang=en"
+      },
+      "tools": [
+        {
+          "name": "seoulshelf_search_courses",
+          "description": "Find ready-made day-by-day travel itineraries in South Korea (270 courses). Give a place, a theme, or both. Returns up to 8 courses with length, estimated cost per person and in total, and a link that opens the same plan in the free Seoul Shelf planner. Covered: Seoul, Busan, Jeju, Gyeongju, Andong, Jeonju, Gangneung, Sokcho, Suwon, Incheon and Ganghwa, Daejeon, Daegu, Yeosu, Tongyeong, Geoje, Mokpo, Chuncheon, Danyang, Gunsan, Damyang, Pohang, Yangyang, Pyeongchang, Ulleungdo. Costs are estimates. Costs are always worked out for 2 travellers sharing 1 room. If the user has not said how many people are going, ask before quoting a cost. For any other group size, say that the figures are for 2, do not multiply or divide them, and tell the user to change the group size in the app for a new total. Dietary needs and allergies are not checked here: tell the user to set them in the app.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "place": {
+                "type": "string",
+                "maxLength": 60,
+                "description": "Korean city or region. Example: Busan. Any of the supported languages works."
+              },
+              "theme": {
+                "type": "string",
+                "enum": [
+                  "art",
+                  "beach",
+                  "budget",
+                  "culture",
+                  "family",
+                  "first_time",
+                  "food",
+                  "kpop",
+                  "local",
+                  "nature",
+                  "night",
+                  "photo",
+                  "rainy_day",
+                  "shopping",
+                  "slow",
+                  "solo"
+                ],
+                "description": "Kind of trip. family = with children, rainy_day = mostly indoors, slow = relaxed pace."
+              },
+              "days": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 14,
+                "description": "Length of the trip in days. 1 = day trip."
+              },
+              "max_krw_per_person": {
+                "type": "integer",
+                "minimum": 10000,
+                "maximum": 100000000,
+                "description": "Budget per person for the whole trip in South Korean won, without flights. Compared with the per-person cost for 2 travellers sharing 1 room."
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8,
+                "description": "How many courses to return. Default 5."
+              },
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "ko",
+                  "ja",
+                  "zh-CN",
+                  "zh-TW",
+                  "es",
+                  "ar",
+                  "fr",
+                  "pt"
+                ],
+                "description": "Language of names and links. Default en."
+              }
+            },
+            "additionalProperties": false
+          },
+          "source": "https://tripshelf.pages.dev/connect/?lang=en"
+        },
+        {
+          "name": "seoulshelf_get_course_detail",
+          "description": "Get one itinerary returned by seoulshelf_search_courses: every stop with start and end times, travel mode and minutes between stops, opening hours, official links and a page with affiliate booking links, where to stay, and an estimated cost breakdown. Costs are always worked out for 2 travellers sharing 1 room. If the user has not said how many people are going, ask before quoting a cost. For any other group size, say that the figures are for 2, do not multiply or divide them, and tell the user to change the group size in the app for a new total. Share the open_in_app link so the user can edit the plan.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "course_id": {
+                "type": "string",
+                "maxLength": 60,
+                "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                "description": "course_id from seoulshelf_search_courses"
+              },
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "ko",
+                  "ja",
+                  "zh-CN",
+                  "zh-TW",
+                  "es",
+                  "ar",
+                  "fr",
+                  "pt"
+                ],
+                "description": "Language of names and links. Default en."
+              }
+            },
+            "required": [
+              "course_id"
+            ],
+            "additionalProperties": false
+          },
+          "source": "https://tripshelf.pages.dev/connect/?lang=en"
+        },
+        {
+          "name": "tripshelf_search_courses",
+          "description": "Find ready-made day-by-day travel itineraries outside Korea (more than 650 courses). Give a place, a theme, or both. Returns up to 8 courses with length, estimated cost per person and in total, and a link that opens the same plan in the free TripShelf planner. Covered countries and cities: Vietnam (Da Nang, Nha Trang, Phu Quoc, Hanoi, Ho Chi Minh City); Japan (Tokyo, Osaka & Kyoto, Fukuoka, Sapporo, Okinawa, Shizuoka); China (Shanghai, Beijing, Chengdu, Zhangjiajie, Qingdao); Taiwan (Taipei, Kaohsiung, Taichung, Hualien, Tainan); Philippines (Manila, Cebu, Boracay, Palawan·El Nido, Bohol); Laos (Luang Prabang, Vang Vieng, Vientiane, Pakse, Si Phan Don 4000 Islands); Thailand (Bangkok, Chiang Mai, Phuket); Singapore (Singapore); Hong Kong (Hong Kong); France (Paris, Nice); Italy (Rome, Florence, Venice); Spain (Barcelona, Madrid); Czech Republic (Prague, Český Krumlov); Germany (Munich, Berlin); Switzerland (Interlaken, Lucerne); Austria (Vienna, Salzburg & Hallstatt); Portugal (Lisbon, Porto); Europe (multi-country) (Paris, Rome, Barcelona, Prague, London); USA (New York, Los Angeles, San Francisco, Las Vegas, Hawaii); Canada (Vancouver, Banff & Rockies, Toronto, Quebec City, Montreal); United Kingdom (London, Edinburgh, Highlands & Isle of Skye, Glasgow, Oxford · Bath · Cotswolds); Australia (Sydney, Melbourne, Gold Coast & Brisbane, Cairns, Perth). Costs are estimates. Costs are always worked out for 2 travellers sharing 1 room. If the user has not said how many people are going, ask before quoting a cost. For any other group size, say that the figures are for 2, do not multiply or divide them, and tell the user to change the group size in the app for a new total. Dietary needs and allergies are not checked here: tell the user to set them in the app.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "place": {
+                "type": "string",
+                "maxLength": 60,
+                "description": "Country or city. Example: Tokyo, Vietnam. Any of the supported languages works."
+              },
+              "theme": {
+                "type": "string",
+                "enum": [
+                  "art",
+                  "beach",
+                  "budget",
+                  "culture",
+                  "family",
+                  "first_time",
+                  "food",
+                  "golf",
+                  "hot_spring",
+                  "local",
+                  "nature",
+                  "night",
+                  "photo",
+                  "rainy_day",
+                  "shopping",
+                  "slow",
+                  "solo"
+                ],
+                "description": "Kind of trip. family = with children, rainy_day = mostly indoors, slow = relaxed pace."
+              },
+              "days": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 14,
+                "description": "Length of the trip in days. 1 = day trip."
+              },
+              "max_krw_per_person": {
+                "type": "integer",
+                "minimum": 10000,
+                "maximum": 100000000,
+                "description": "Budget per person for the whole trip in South Korean won, without flights. Compared with the per-person cost for 2 travellers sharing 1 room."
+              },
+              "no_rental_car": {
+                "type": "boolean",
+                "description": "true to leave out courses with rental-car days."
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8,
+                "description": "How many courses to return. Default 5."
+              },
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "ko",
+                  "ja",
+                  "zh-CN",
+                  "zh-TW",
+                  "es",
+                  "ar",
+                  "fr",
+                  "pt"
+                ],
+                "description": "Language of names and links. Default en."
+              }
+            },
+            "additionalProperties": false
+          },
+          "source": "https://tripshelf.pages.dev/connect/?lang=en"
+        },
+        {
+          "name": "tripshelf_get_course_detail",
+          "description": "Get one itinerary returned by tripshelf_search_courses: every stop with start and end times, travel mode and minutes between stops, opening hours, official links and a page with affiliate booking links, where to stay, and an estimated cost breakdown. Costs are always worked out for 2 travellers sharing 1 room. If the user has not said how many people are going, ask before quoting a cost. For any other group size, say that the figures are for 2, do not multiply or divide them, and tell the user to change the group size in the app for a new total. Share the open_in_app link so the user can edit the plan.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "course_id": {
+                "type": "string",
+                "maxLength": 60,
+                "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                "description": "course_id from tripshelf_search_courses"
+              },
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "ko",
+                  "ja",
+                  "zh-CN",
+                  "zh-TW",
+                  "es",
+                  "ar",
+                  "fr",
+                  "pt"
+                ],
+                "description": "Language of names and links. Default en."
+              }
+            },
+            "required": [
+              "course_id"
+            ],
+            "additionalProperties": false
+          },
+          "source": "https://tripshelf.pages.dev/connect/?lang=en"
+        },
+        {
+          "name": "get_duty_free_rules",
+          "description": "Get duty-free limits for a trip between two countries: what a visitor may bring into the destination, what a resident may bring back home, alcohol and tobacco limits, banned items, the arrival or customs form, what happens over the limit, and VAT refund rules for shopping. Covered: Korea, Japan, China, Taiwan, Hong Kong, Thailand, Vietnam, Singapore, Philippines, Laos, European Union, France, Switzerland, United States, Canada, United Kingdom, Australia. Other EU members use the general EU rules. Text comes from official customs guidance, with links.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "to": {
+                "type": "string",
+                "maxLength": 40,
+                "description": "Country the traveller visits. Name in any of the supported languages, or a code such as JP."
+              },
+              "from": {
+                "type": "string",
+                "maxLength": 40,
+                "description": "Country the traveller lives in and goes back to. Leave out to get only the arrival rules."
+              },
+              "item": {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "goods",
+                  "alcohol",
+                  "tobacco",
+                  "restricted",
+                  "entry_form",
+                  "tax_refund"
+                ],
+                "description": "Limit the answer to one topic. Default all."
+              },
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "ko",
+                  "ja",
+                  "zh-CN",
+                  "zh-TW",
+                  "es",
+                  "ar",
+                  "fr",
+                  "pt"
+                ],
+                "description": "Language of the rules. Default en."
+              }
+            },
+            "required": [
+              "to"
+            ],
+            "additionalProperties": false
+          },
+          "source": "https://tripshelf.pages.dev/connect/?lang=en"
+        },
+        {
+          "name": "get_booking_links",
+          "description": "Get the booking links for the places to stay, tours and tickets in one itinerary, in Korea or abroad. Use it when the user wants to book or compare prices for a course returned by seoulshelf_search_courses or tripshelf_search_courses. Each row has the place, the days it is used, a page that lists the sellers, and the official link when there is one. Live prices and availability are not included, and this tool does not know which seller is cheapest. Open booking_page to see the listed sellers, and official_booking_url or official_url to check the official price. booking_page has affiliate links: say so when you share it.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "course_id": {
+                "type": "string",
+                "maxLength": 60,
+                "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                "description": "course_id from seoulshelf_search_courses or tripshelf_search_courses"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "stay",
+                  "activity"
+                ],
+                "description": "stay = accommodation only, activity = tours, tickets and restaurants only. Leave out for both."
+              },
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "ko",
+                  "ja",
+                  "zh-CN",
+                  "zh-TW",
+                  "es",
+                  "ar",
+                  "fr",
+                  "pt"
+                ],
+                "description": "Language of names and links. Default en."
+              }
+            },
+            "required": [
+              "course_id"
+            ],
+            "additionalProperties": false
+          },
+          "source": "https://tripshelf.pages.dev/connect/?lang=en"
+        },
+        {
+          "name": "build_itinerary_link",
+          "description": "Make a short link that opens the itinerary you and the user settled on: the start date, the number of travellers, the language, and the places of each day in order. The answer has the estimated cost per person and in total for that plan and group size, the same as the app shows. Start from a course returned by seoulshelf_search_courses or tripshelf_search_courses and send only the days that changed. Call it when the user has changed a course, wants the cost for their own group size or dates, or wants a link to keep or share. If the user has not said how many people are travelling, ask before calling. Places must be ones the app knows (names from the get_course_detail results work, in any supported language). Do not put names, contacts or other personal details in any field. The link can be opened by anyone who has it.",
+          "readOnly": false,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "course_id": {
+                "type": "string",
+                "maxLength": 60,
+                "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                "description": "The course the plan is based on: course_id from seoulshelf_search_courses or tripshelf_search_courses"
+              },
+              "party_size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9,
+                "description": "Number of travellers. Ask the user if they have not said."
+              },
+              "start_date": {
+                "type": "string",
+                "maxLength": 10,
+                "pattern": "^20\\d\\d-\\d\\d-\\d\\d$",
+                "description": "First day of the trip, YYYY-MM-DD. Without it the example date of the course is used."
+              },
+              "trip_days": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 14,
+                "description": "Length of the trip in days, when it differs from the course. A shorter trip drops the last days. For a longer trip, send days for the added ones."
+              },
+              "days": {
+                "type": "array",
+                "maxItems": 14,
+                "description": "Only the days that changed. Each one replaces the whole day. Days left out stay as in the course.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "day",
+                    "places"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "day": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 14,
+                      "description": "1 = first day"
+                    },
+                    "places": {
+                      "type": "array",
+                      "maxItems": 4,
+                      "items": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "description": "Every place of that day in visiting order, meals included, up to 4. All in one city."
+                    }
+                  }
+                }
+              },
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "ko",
+                  "ja",
+                  "zh-CN",
+                  "zh-TW",
+                  "es",
+                  "ar",
+                  "fr",
+                  "pt"
+                ],
+                "description": "Language the link opens in. Use the language of the conversation. Default en."
+              }
+            },
+            "required": [
+              "course_id",
+              "party_size"
+            ],
+            "additionalProperties": false
+          },
+          "source": "https://tripshelf.pages.dev/connect/?lang=en"
+        }
+      ],
+      "install": [
+        {
+          "client": "claude-code",
+          "method": "command",
+          "snippet": "claude mcp add --transport http shelf-travel https://tripshelf.pages.dev/mcp/all",
+          "source": "https://tripshelf.pages.dev/connect/?lang=en",
+          "verifiedAt": "2026-12-31"
+        },
+        {
+          "client": "cursor",
+          "method": "config-json",
+          "snippet": "{\n  \"mcpServers\": {\n    \"shelf-travel\": {\n      \"url\": \"https://tripshelf.pages.dev/mcp/all\"\n    }\n  }\n}",
+          "source": "https://tripshelf.pages.dev/connect/?lang=en",
+          "verifiedAt": "2026-12-31"
+        },
+        {
+          "client": "generic",
+          "method": "url",
+          "snippet": "https://tripshelf.pages.dev/mcp/all",
+          "source": "https://tripshelf.pages.dev/connect/?lang=en",
+          "verifiedAt": "2026-12-31"
+        }
+      ],
+      "capabilities": {
+        "search": true,
+        "booking": false,
+        "payments": false,
+        "affiliateLinks": true
+      },
+      "pricing": {
+        "model": "free",
+        "notes": "Free hosted MCP server with no account or payment required; get_booking_links includes clearly labelled affiliate links to third-party booking sites.",
+        "source": "https://tripshelf.pages.dev/connect/?lang=en"
+      },
+      "rateLimits": null,
+      "security": {
+        "notes": "Six of seven tools declare readOnlyHint: true, destructiveHint: false, idempotentHint: true; build_itinerary_link declares readOnlyHint: false, destructiveHint: false, idempotentHint: true because it stores the edited plan behind a short share link. No reservations, account changes or payments are performed. Hosted server source code is closed; the GitHub repository holds MIT-licensed docs and client examples.",
+        "scopes": null
+      },
+      "dataSource": "official-api",
+      "alternatives": [
+        "mcp:travelkit-itinerary-mcp",
+        "mcp:visamundi-mcp",
+        "mcp:tripsy-mcp"
+      ]
     },
     {
       "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
@@ -102975,6 +104271,86 @@
     },
     {
       "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
+      "id": "provider:frontdesko",
+      "slug": "frontdesko",
+      "type": "provider",
+      "name": "FrontDesko",
+      "summary": "Free hotel PMS and direct booking software for independent hotels, B&Bs and hostels, with an official read-only keyless remote MCP server.",
+      "description": "FrontDesko (https://frontdesko.app) provides a free-forever property management system (PMS), direct booking engine, guest app and POS for independent hotels, B&Bs, guest houses, hostels and small chains, with optional paid channel manager and AI assistant tiers. Operates an official MIT-licensed, keyless read-only Streamable HTTP MCP server at `https://mcp.frontdesko.app/mcp` exposing OTA commission calculators, PMS comparisons, documentation search and live room availability queries against a public demo hotel.",
+      "categories": [
+        "lodging"
+      ],
+      "tags": [
+        "pms",
+        "hotels",
+        "hospitality",
+        "direct-booking",
+        "lodging",
+        "keyless",
+        "mcp",
+        "open-source"
+      ],
+      "providerId": null,
+      "sources": [
+        {
+          "url": "https://frontdesko.app/",
+          "label": "FrontDesko official website",
+          "kind": "official-docs",
+          "accessedAt": "2026-12-31"
+        },
+        {
+          "url": "https://frontdesko.app/mcp",
+          "label": "FrontDesko MCP server page",
+          "kind": "official-docs",
+          "accessedAt": "2026-12-31"
+        },
+        {
+          "url": "https://github.com/anmols/frontdesko-mcp",
+          "label": "FrontDesko MCP GitHub repository",
+          "kind": "repository",
+          "accessedAt": "2026-12-31"
+        }
+      ],
+      "repositoryUrl": "https://github.com/anmols/frontdesko-mcp",
+      "license": "MIT",
+      "status": "active",
+      "publication": "published",
+      "verification": {
+        "status": "source-verified",
+        "lastVerifiedAt": "2026-12-31",
+        "verifiedBy": "travelkit-maintainers",
+        "evidence": [
+          {
+            "kind": "source-check",
+            "url": "https://frontdesko.app/mcp",
+            "date": "2026-12-31"
+          },
+          {
+            "kind": "source-check",
+            "url": "https://github.com/anmols/frontdesko-mcp",
+            "date": "2026-12-31"
+          }
+        ],
+        "notes": "Submitted by FrontDesko maintainer (@anmols) in travelkitdev/awesome-travel-mcp#9 and verified against https://frontdesko.app/mcp, https://github.com/anmols/frontdesko-mcp, and live Streamable HTTP initialize + tools/list on https://mcp.frontdesko.app/mcp."
+      },
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31",
+      "relatedIds": [
+        "mcp:frontdesko-mcp"
+      ],
+      "faq": null,
+      "seo": null,
+      "officialWebsite": "https://frontdesko.app",
+      "aliases": [
+        "FrontDesko PMS",
+        "frontdesko.app"
+      ],
+      "kind": "other",
+      "relationships": [],
+      "logo": null
+    },
+    {
+      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:gangwaze",
       "slug": "gangwaze",
       "type": "provider",
@@ -103870,6 +105246,91 @@
       "officialWebsite": "https://www.headout.com",
       "aliases": [],
       "kind": "activities",
+      "relationships": [],
+      "logo": null
+    },
+    {
+      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
+      "id": "provider:hemmabo",
+      "slug": "hemmabo",
+      "type": "provider",
+      "name": "HemmaBo",
+      "summary": "Direct-booking vacation rental software for hosts implementing the open Vacation Rental Protocol (VRP) with a keyless remote MCP server.",
+      "description": "HemmaBo (https://www.hemmabo.com) provides direct-booking software for independent vacation rental hosts with 0% booking commission (not an OTA or marketplace). Hosts publish cryptographically Ed25519-signed stay offers on their own domains under the open Vacation Rental Protocol (VRP, https://vacationrentalprotocol.com/spec/v0.1), and HemmaBo operates an official keyless remote Streamable HTTP MCP server (`https://www.hemmabo.com/mcp`, Apache-2.0 source on GitHub) so AI agents can search properties, check dates, verify host-domain signed offers and hand guests off to book directly on the host's site.",
+      "categories": [
+        "lodging"
+      ],
+      "tags": [
+        "vacation-rentals",
+        "vrp",
+        "direct-booking",
+        "lodging",
+        "keyless",
+        "mcp",
+        "open-source"
+      ],
+      "providerId": null,
+      "sources": [
+        {
+          "url": "https://www.hemmabo.com/",
+          "label": "HemmaBo official website",
+          "kind": "official-docs",
+          "accessedAt": "2026-12-31"
+        },
+        {
+          "url": "https://www.hemmabo.com/developers",
+          "label": "HemmaBo developers",
+          "kind": "official-docs",
+          "accessedAt": "2026-12-31"
+        },
+        {
+          "url": "https://github.com/HemmaBo-se/hemmabo-mcp-server",
+          "label": "HemmaBo MCP Server GitHub repository",
+          "kind": "repository",
+          "accessedAt": "2026-12-31"
+        },
+        {
+          "url": "https://vacationrentalprotocol.com/spec/v0.1",
+          "label": "Vacation Rental Protocol (VRP) v0.1 specification",
+          "kind": "official-docs",
+          "accessedAt": "2026-12-31"
+        }
+      ],
+      "repositoryUrl": "https://github.com/HemmaBo-se/hemmabo-mcp-server",
+      "license": "Apache-2.0",
+      "status": "active",
+      "publication": "published",
+      "verification": {
+        "status": "source-verified",
+        "lastVerifiedAt": "2026-12-31",
+        "verifiedBy": "travelkit-maintainers",
+        "evidence": [
+          {
+            "kind": "source-check",
+            "url": "https://www.hemmabo.com/developers",
+            "date": "2026-12-31"
+          },
+          {
+            "kind": "source-check",
+            "url": "https://github.com/HemmaBo-se/hemmabo-mcp-server",
+            "date": "2026-12-31"
+          }
+        ],
+        "notes": "Submitted by HemmaBo maintainer (@HemmaBo-se) in travelkitdev/community#6 and verified against https://www.hemmabo.com/developers, https://github.com/HemmaBo-se/hemmabo-mcp-server, Official MCP Registry (com.hemmabo/hemmabo-mcp-server v7.1.9), and live Streamable HTTP initialize + tools/list on https://www.hemmabo.com/mcp."
+      },
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31",
+      "relatedIds": [
+        "mcp:hemmabo-mcp"
+      ],
+      "faq": null,
+      "seo": null,
+      "officialWebsite": "https://www.hemmabo.com",
+      "aliases": [
+        "HemmaBo Host Booking Engine",
+        "hemmabo.com"
+      ],
+      "kind": "other",
       "relationships": [],
       "logo": null
     },
@@ -108086,6 +109547,81 @@
         "SevenRooms Hospitality"
       ],
       "kind": "other",
+      "relationships": [],
+      "logo": null
+    },
+    {
+      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
+      "id": "provider:shelfmaker",
+      "slug": "shelfmaker",
+      "type": "provider",
+      "name": "Shelfmaker",
+      "summary": "Creator of SeoulShelf, TripShelf and the Entry & Duty-Free Guide free trip planning apps and the keyless Shelf Travel MCP server.",
+      "description": "Shelfmaker operates three free multilingual trip planning web apps — SeoulShelf (270 day-by-day itineraries across 24 South Korea regions), TripShelf (650+ itineraries across 73 cities in 21 other countries) and the Entry & Duty-Free Guide (duty-free allowances, customs declarations and tax refund rules across 17 countries and regions) — unified behind the keyless remote Shelf Travel MCP server at `https://tripshelf.pages.dev/mcp/all`.",
+      "categories": [
+        "destinations",
+        "visa-and-entry"
+      ],
+      "tags": [
+        "itineraries",
+        "korea",
+        "duty-free",
+        "customs",
+        "trip-planning",
+        "keyless",
+        "mcp"
+      ],
+      "providerId": null,
+      "sources": [
+        {
+          "url": "https://tripshelf.pages.dev/connect/?lang=en",
+          "label": "TripShelf AI connection guide",
+          "kind": "official-docs",
+          "accessedAt": "2026-12-31"
+        },
+        {
+          "url": "https://github.com/CYSCYS14/seoulshelf-mcp",
+          "label": "SeoulShelf / Shelf Travel MCP documentation repository",
+          "kind": "repository",
+          "accessedAt": "2026-12-31"
+        }
+      ],
+      "repositoryUrl": "https://github.com/CYSCYS14/seoulshelf-mcp",
+      "license": "MIT",
+      "status": "active",
+      "publication": "published",
+      "verification": {
+        "status": "source-verified",
+        "lastVerifiedAt": "2026-12-31",
+        "verifiedBy": "travelkit-maintainers",
+        "evidence": [
+          {
+            "kind": "source-check",
+            "url": "https://tripshelf.pages.dev/connect/?lang=en",
+            "date": "2026-12-31"
+          },
+          {
+            "kind": "source-check",
+            "url": "https://github.com/CYSCYS14/seoulshelf-mcp",
+            "date": "2026-12-31"
+          }
+        ],
+        "notes": "Submitted by the author (@CYSCYS14) in travelkitdev/community#7 and travelkitdev/awesome-travel-mcp#8, verified against https://tripshelf.pages.dev/connect/?lang=en, https://github.com/CYSCYS14/seoulshelf-mcp, Official MCP Registry (io.github.CYSCYS14/shelf-travel), and live Streamable HTTP initialize + tools/list on https://tripshelf.pages.dev/mcp/all."
+      },
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31",
+      "relatedIds": [
+        "mcp:shelf-travel-mcp"
+      ],
+      "faq": null,
+      "seo": null,
+      "officialWebsite": "https://tripshelf.pages.dev",
+      "aliases": [
+        "Shelf Travel",
+        "SeoulShelf",
+        "TripShelf"
+      ],
+      "kind": "data",
       "relationships": [],
       "logo": null
     },
@@ -112745,6 +114281,10 @@
       "page": "https://travelkit.dev/mcp/frankfurter-mcp",
       "json": "https://travelkit.dev/catalog/v1/mcp/frankfurter-mcp.json"
     },
+    "mcp:frontdesko-mcp": {
+      "page": "https://travelkit.dev/mcp/frontdesko-mcp",
+      "json": "https://travelkit.dev/catalog/v1/mcp/frontdesko-mcp.json"
+    },
     "mcp:gangwaze-mcp": {
       "page": "https://travelkit.dev/mcp/gangwaze-mcp",
       "json": "https://travelkit.dev/catalog/v1/mcp/gangwaze-mcp.json"
@@ -112800,6 +114340,10 @@
     "mcp:guruwalk-mcp": {
       "page": "https://travelkit.dev/mcp/guruwalk-mcp",
       "json": "https://travelkit.dev/catalog/v1/mcp/guruwalk-mcp.json"
+    },
+    "mcp:hemmabo-mcp": {
+      "page": "https://travelkit.dev/mcp/hemmabo-mcp",
+      "json": "https://travelkit.dev/catalog/v1/mcp/hemmabo-mcp.json"
     },
     "mcp:here-location-reasoning-mcp": {
       "page": "https://travelkit.dev/mcp/here-location-reasoning-mcp",
@@ -113012,6 +114556,10 @@
     "mcp:serpapi-mcp": {
       "page": "https://travelkit.dev/mcp/serpapi-mcp",
       "json": "https://travelkit.dev/catalog/v1/mcp/serpapi-mcp.json"
+    },
+    "mcp:shelf-travel-mcp": {
+      "page": "https://travelkit.dev/mcp/shelf-travel-mcp",
+      "json": "https://travelkit.dev/catalog/v1/mcp/shelf-travel-mcp.json"
     },
     "mcp:sitata-developer-mcp": {
       "page": "https://travelkit.dev/mcp/sitata-developer-mcp",
@@ -114353,6 +115901,10 @@
       "page": "https://travelkit.dev/providers/frankfurter",
       "json": "https://travelkit.dev/catalog/v1/provider/frankfurter.json"
     },
+    "provider:frontdesko": {
+      "page": "https://travelkit.dev/providers/frontdesko",
+      "json": "https://travelkit.dev/catalog/v1/provider/frontdesko.json"
+    },
     "provider:gangwaze": {
       "page": "https://travelkit.dev/providers/gangwaze",
       "json": "https://travelkit.dev/catalog/v1/provider/gangwaze.json"
@@ -114408,6 +115960,10 @@
     "provider:headout": {
       "page": "https://travelkit.dev/providers/headout",
       "json": "https://travelkit.dev/catalog/v1/provider/headout.json"
+    },
+    "provider:hemmabo": {
+      "page": "https://travelkit.dev/providers/hemmabo",
+      "json": "https://travelkit.dev/catalog/v1/provider/hemmabo.json"
     },
     "provider:here-technologies": {
       "page": "https://travelkit.dev/providers/here-technologies",
@@ -114684,6 +116240,10 @@
     "provider:sevenrooms": {
       "page": "https://travelkit.dev/providers/sevenrooms",
       "json": "https://travelkit.dev/catalog/v1/provider/sevenrooms.json"
+    },
+    "provider:shelfmaker": {
+      "page": "https://travelkit.dev/providers/shelfmaker",
+      "json": "https://travelkit.dev/catalog/v1/provider/shelfmaker.json"
     },
     "provider:sherpa": {
       "page": "https://travelkit.dev/providers/sherpa",

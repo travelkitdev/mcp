@@ -9,12 +9,12 @@
     "source": "github",
     "subfolder": "servers/catalog"
   },
-  "version": "0.2.6",
+  "version": "0.2.7",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@travelkit/catalog",
-      "version": "0.2.6",
+      "version": "0.2.7",
       "transport": {
         "type": "stdio"
       }
