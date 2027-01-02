@@ -8,11 +8,11 @@
   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
   "attribution": "TravelKit (https://travelkit.dev), CC BY 4.0",
   "counts": {
-    "total": 614,
-    "mcp": 172,
+    "total": 616,
+    "mcp": 173,
     "skill": 64,
     "api": 153,
-    "provider": 220,
+    "provider": 221,
     "agent": 5
   },
   "categories": [
@@ -61863,6 +61863,345 @@
     },
     {
       "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
+      "id": "mcp:uyo-esim-mcp",
+      "slug": "uyo-esim-mcp",
+      "type": "mcp",
+      "name": "UYO eSIM MCP Server",
+      "summary": "Official keyless Streamable HTTP MCP server to search 2,388 prepaid 5G/4G travel eSIM plans across 136 countries and build hosted guest checkout links.",
+      "description": "Official public Streamable HTTP Model Context Protocol server maintained by UYO LLC (`com.uyosim/uyo-esim` v1.3.0, live `uyo-esim-mcp` v1.3.0) at `https://www.uyosim.com/api/mcp`, paired with an MCP server card (`/.well-known/mcp/server-card.json`) and ARD AI catalog (`/.well-known/ai-catalog.json`). Requires no API key or sign-in and exposes 5 read-only tools (`readOnlyHint: true`, `destructiveHint: false` on all 5): `search_esim_plans`, `recommend_trip_esim`, `list_destinations`, `create_checkout_link` (stateless guest checkout URL builder — creates no orders and accepts no buyer PII) and `get_uyo_provider_info`.",
+      "categories": [
+        "travel-data"
+      ],
+      "tags": [
+        "esim",
+        "connectivity",
+        "roaming",
+        "official",
+        "keyless",
+        "hosted",
+        "checkout-handoff",
+        "read-only"
+      ],
+      "providerId": "provider:uyosim",
+      "sources": [
+        {
+          "url": "https://www.uyosim.com/en/developers",
+          "label": "UYO eSIM developer and MCP documentation",
+          "kind": "official-docs",
+          "accessedAt": "2027-01-01"
+        },
+        {
+          "url": "https://www.uyosim.com/.well-known/mcp/server-card.json",
+          "label": "UYO eSIM MCP server card",
+          "kind": "official-docs",
+          "accessedAt": "2027-01-01"
+        },
+        {
+          "url": "https://www.uyosim.com/.well-known/ai-catalog.json",
+          "label": "UYO eSIM ARD AI catalog",
+          "kind": "official-docs",
+          "accessedAt": "2027-01-01"
+        },
+        {
+          "url": "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.uyosim",
+          "label": "Official MCP Registry: com.uyosim/uyo-esim",
+          "kind": "official-registry",
+          "accessedAt": "2027-01-01"
+        }
+      ],
+      "repositoryUrl": null,
+      "license": null,
+      "status": "active",
+      "publication": "published",
+      "verification": {
+        "status": "source-verified",
+        "lastVerifiedAt": "2027-01-01",
+        "verifiedBy": "travelkit-maintainers",
+        "evidence": [
+          {
+            "kind": "source-check",
+            "url": "https://www.uyosim.com/.well-known/mcp/server-card.json",
+            "date": "2027-01-01"
+          },
+          {
+            "kind": "source-check",
+            "url": "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.uyosim",
+            "date": "2027-01-01"
+          }
+        ],
+        "notes": "Submitted by UYO LLC founder (@kyrenc348-code) in travelkitdev/awesome-travel-mcp#13. Live-verified on 2027-01-01 via Streamable HTTP initialize + tools/list on https://www.uyosim.com/api/mcp (uyo-esim-mcp v1.3.0, protocol 2025-03-26, 5 tools all declaring readOnlyHint: true and destructiveHint: false)."
+      },
+      "createdAt": "2027-01-01",
+      "updatedAt": "2027-01-01",
+      "relatedIds": [
+        "provider:uyosim",
+        "skill:travel-esim-selector",
+        "mcp:goafk-esim-mcp",
+        "mcp:noidesim-mcp",
+        "mcp:sunsy-esim-mcp"
+      ],
+      "faq": [
+        {
+          "question": "Does UYO eSIM MCP require an API key or account?",
+          "answer": "No. The hosted Streamable HTTP endpoint at https://www.uyosim.com/api/mcp is keyless and requires no account, login or API key.",
+          "source": "https://www.uyosim.com/.well-known/mcp/server-card.json"
+        },
+        {
+          "question": "Does create_checkout_link create an order or charge a card inside MCP?",
+          "answer": "No. All 5 tools declare readOnlyHint: true and destructiveHint: false. create_checkout_link constructs a stateless hosted guest checkout URL without writing to a database or accepting buyer PII.",
+          "source": "https://www.uyosim.com/api/mcp"
+        }
+      ],
+      "seo": null,
+      "origin": "official",
+      "officialRegistry": {
+        "name": "com.uyosim/uyo-esim",
+        "version": "1.3.0",
+        "remotes": [
+          {
+            "type": "streamable-http",
+            "url": "https://www.uyosim.com/api/mcp"
+          }
+        ],
+        "packages": [],
+        "retrievedAt": "2027-01-01"
+      },
+      "transports": [
+        "streamable-http"
+      ],
+      "hosting": "hosted",
+      "endpoint": "https://www.uyosim.com/api/mcp",
+      "auth": {
+        "type": "none",
+        "notes": "Keyless public Streamable HTTP endpoint (no API key or account required).",
+        "source": "https://www.uyosim.com/.well-known/mcp/server-card.json"
+      },
+      "tools": [
+        {
+          "name": "search_esim_plans",
+          "description": "Search UYO eSIM prepaid travel data and Voice+SMS plans by destination country or region, data allowance (GB), validity duration (1 to 365 days), maximum USD price, 5G availability, phone number inclusion, or hotspot support. Returns matching plans with USD and estimated local prices, local carrier networks, overseas data-exit region, reloadability and refund terms, plan URLs, and hosted checkout URLs.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "country": {
+                "type": "string",
+                "description": "Destination country name, city, ISO-2 code, or region (e.g. \"Japan\", \"Europe\", \"USA\", \"UK\", \"Thailand\", \"South Korea\", \"China\", \"Asia\", \"Global\"). Supports English, Chinese, Japanese, Korean, Thai, and major European names."
+              },
+              "minDataGb": {
+                "type": "number",
+                "description": "Minimum data allowance in GB (e.g. 5, 10, 20, 50)."
+              },
+              "minDays": {
+                "type": "number",
+                "description": "Minimum validity duration in days (e.g. 7, 15, 30, 90, 180, 365)."
+              },
+              "maxPriceUsd": {
+                "type": "number",
+                "description": "Maximum plan price in USD."
+              },
+              "fiveGOnly": {
+                "type": "boolean",
+                "description": "If true, only return 5G-capable plans."
+              },
+              "includesPhoneNumber": {
+                "type": "boolean",
+                "description": "If true, only return plans that include a phone number with voice and SMS (UK +44, US +1, Canada +1, Australia +61, Europe +33). If false, only return data-only plans."
+              },
+              "hotspotOnly": {
+                "type": "boolean",
+                "description": "If true, only return plans that support personal hotspot tethering."
+              },
+              "locale": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "zh-Hans",
+                  "zh-Hant",
+                  "ja",
+                  "ko",
+                  "th",
+                  "de",
+                  "fr",
+                  "es"
+                ],
+                "description": "Optional storefront language for returned URLs: en, zh-Hans, zh-Hant, ja, ko, th, de, fr, es. Auto-detected from non-Latin country names when omitted."
+              },
+              "limit": {
+                "type": "number",
+                "description": "Maximum number of plans to return (default 5, max 20)."
+              }
+            }
+          },
+          "source": "https://www.uyosim.com/api/mcp"
+        },
+        {
+          "name": "recommend_trip_esim",
+          "description": "Recommend up to 3 UYO eSIM prepaid travel plans for a destination and trip length (1 to 365 days), given estimated data needs in GB and optional phone number or hotspot requirements. Returns ranked fixed-GB, daily unlimited, and numbered Voice+SMS options with local carrier networks, overseas data-exit region, duration coverage notes, and hosted checkout URLs.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "required": [
+              "country",
+              "tripDays"
+            ],
+            "properties": {
+              "country": {
+                "type": "string",
+                "description": "Destination country, city, ISO-2 code, or region (e.g. \"Japan\", \"Europe\", \"USA\", \"UK\", \"Thailand\", \"China\", \"Asia\", \"Global\")."
+              },
+              "tripDays": {
+                "type": "number",
+                "description": "Trip length in days (e.g. 7, 14, 30, 90, 180, 365)."
+              },
+              "estimatedGb": {
+                "type": "number",
+                "description": "Estimated data usage in GB (default 10)."
+              },
+              "includesPhoneNumber": {
+                "type": "boolean",
+                "description": "If true, filter for plans that include a phone number with voice and SMS."
+              },
+              "hotspotOnly": {
+                "type": "boolean",
+                "description": "If true, filter for plans that support personal hotspot tethering."
+              },
+              "locale": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "zh-Hans",
+                  "zh-Hant",
+                  "ja",
+                  "ko",
+                  "th",
+                  "de",
+                  "fr",
+                  "es"
+                ],
+                "description": "Optional storefront language for returned URLs: en, zh-Hans, zh-Hant, ja, ko, th, de, fr, es."
+              }
+            }
+          },
+          "source": "https://www.uyosim.com/api/mcp"
+        },
+        {
+          "name": "list_destinations",
+          "description": "List countries and territories covered by UYO eSIM with ISO-2 country codes, active plan counts, and starting USD prices.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "limit": {
+                "type": "number",
+                "description": "Maximum destinations to return (default 50, max 200)."
+              }
+            }
+          },
+          "source": "https://www.uyosim.com/api/mcp"
+        },
+        {
+          "name": "create_checkout_link",
+          "description": "Construct a stateless hosted guest checkout URL for a UYO eSIM plan slug, quantity (1 to 5), optional promo code, and storefront language. Performs no database writes, creates no order, and does not accept or embed buyer email in the URL. Returns the direct checkout URL, price breakdown, estimated local currency total, and plan specifications.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "required": [
+              "slug"
+            ],
+            "properties": {
+              "slug": {
+                "type": "string",
+                "description": "Exact plan slug from search_esim_plans or recommend_trip_esim (e.g. \"china-20gb-30-days\", \"japan-10gb-15-days\")."
+              },
+              "quantity": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 5,
+                "description": "Number of eSIMs for the checkout link (1 to 5, default 1)."
+              },
+              "promoCode": {
+                "type": "string",
+                "description": "Optional promo code to prefill on the checkout page."
+              },
+              "locale": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "zh-Hans",
+                  "zh-Hant",
+                  "ja",
+                  "ko",
+                  "th",
+                  "de",
+                  "fr",
+                  "es"
+                ],
+                "description": "Optional checkout UI language code: en, zh-Hans, zh-Hant, ja, ko, th, de, fr, es (default \"en\")."
+              }
+            }
+          },
+          "source": "https://www.uyosim.com/api/mcp"
+        },
+        {
+          "name": "get_uyo_provider_info",
+          "description": "Retrieve structured UYO eSIM provider metadata (UYO LLC, Missouri, USA), including covered country count, active plan count, overseas data-exit routing policy, supported checkout currencies, refund policy, support email, official URLs, and public machine-readable catalog feeds.",
+          "readOnly": true,
+          "inputSchema": {
+            "type": "object",
+            "properties": {}
+          },
+          "source": "https://www.uyosim.com/api/mcp"
+        }
+      ],
+      "install": [
+        {
+          "client": "claude-code",
+          "method": "command",
+          "snippet": "claude mcp add --transport http uyo-esim https://www.uyosim.com/api/mcp",
+          "source": "https://www.uyosim.com/en/developers",
+          "verifiedAt": "2027-01-01"
+        },
+        {
+          "client": "cursor",
+          "method": "config-json",
+          "snippet": "{\n  \"mcpServers\": {\n    \"uyo-esim\": {\n      \"url\": \"https://www.uyosim.com/api/mcp\"\n    }\n  }\n}",
+          "source": "https://www.uyosim.com/en/developers",
+          "verifiedAt": "2027-01-01"
+        },
+        {
+          "client": "generic",
+          "method": "url",
+          "snippet": "https://www.uyosim.com/api/mcp",
+          "source": "https://www.uyosim.com/.well-known/mcp/server-card.json",
+          "verifiedAt": "2027-01-01"
+        }
+      ],
+      "capabilities": {
+        "search": true,
+        "booking": false,
+        "payments": false,
+        "affiliateLinks": true
+      },
+      "pricing": {
+        "model": "free",
+        "notes": "Free public MCP server and JSON catalog; prepaid travel eSIM plans start from $2.99 with 16 native settlement currencies and 30-day refunds on unused data-only plans.",
+        "source": "https://www.uyosim.com/llms.txt"
+      },
+      "rateLimits": null,
+      "security": {
+        "notes": "All 5 tools explicitly declare readOnlyHint: true, destructiveHint: false and idempotentHint: true. create_checkout_link builds a stateless checkout URL and never accepts email or payment data.",
+        "scopes": null
+      },
+      "dataSource": "official-api",
+      "alternatives": [
+        "mcp:goafk-esim-mcp",
+        "mcp:noidesim-mcp",
+        "mcp:sunsy-esim-mcp"
+      ]
+    },
+    {
+      "$schema": "https://travelkit.dev/catalog/v1/schema/mcp.json",
       "id": "mcp:variflight-mcp",
       "slug": "variflight-mcp",
       "type": "mcp",
@@ -114167,6 +114506,84 @@
     },
     {
       "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
+      "id": "provider:uyosim",
+      "slug": "uyosim",
+      "type": "provider",
+      "name": "UYO eSIM",
+      "summary": "US-based prepaid 5G/4G travel eSIM provider (UYO LLC) with 2,388 plans across 136 countries, public catalog API and a keyless MCP server.",
+      "description": "UYO eSIM (https://www.uyosim.com), operated by US-based UYO LLC, offers 2,388 prepaid 5G/4G travel eSIM plans across 136 countries and territories (including 90–365 day reloadable passes and local Voice+SMS plans) with guest web checkout, 16 settlement currencies, no app or KYC upload, and disclosed overseas data-exit routing. Publishes a keyless read-only Streamable HTTP MCP server (`com.uyosim/uyo-esim`), MCP server card, ARD AI catalog and public OpenAPI catalog feed.",
+      "categories": [
+        "travel-data"
+      ],
+      "tags": [
+        "esim",
+        "connectivity",
+        "roaming",
+        "keyless",
+        "mcp",
+        "checkout-handoff"
+      ],
+      "providerId": null,
+      "sources": [
+        {
+          "url": "https://www.uyosim.com/en/developers",
+          "label": "UYO eSIM developer and MCP documentation",
+          "kind": "official-docs",
+          "accessedAt": "2027-01-01"
+        },
+        {
+          "url": "https://www.uyosim.com/.well-known/mcp/server-card.json",
+          "label": "UYO eSIM MCP server card",
+          "kind": "official-docs",
+          "accessedAt": "2027-01-01"
+        },
+        {
+          "url": "https://www.uyosim.com/llms.txt",
+          "label": "UYO eSIM llms.txt documentation",
+          "kind": "official-docs",
+          "accessedAt": "2027-01-01"
+        }
+      ],
+      "repositoryUrl": null,
+      "license": null,
+      "status": "active",
+      "publication": "published",
+      "verification": {
+        "status": "source-verified",
+        "lastVerifiedAt": "2027-01-01",
+        "verifiedBy": "travelkit-maintainers",
+        "evidence": [
+          {
+            "kind": "source-check",
+            "url": "https://www.uyosim.com/en/developers",
+            "date": "2027-01-01"
+          },
+          {
+            "kind": "source-check",
+            "url": "https://www.uyosim.com/.well-known/mcp/server-card.json",
+            "date": "2027-01-01"
+          }
+        ],
+        "notes": "Submitted by UYO LLC founder (@kyrenc348-code) in travelkitdev/awesome-travel-mcp#13 and verified against https://www.uyosim.com/.well-known/mcp/server-card.json, https://www.uyosim.com/llms.txt, Official MCP Registry (com.uyosim/uyo-esim v1.3.0), and live Streamable HTTP initialize + tools/list on https://www.uyosim.com/api/mcp."
+      },
+      "createdAt": "2027-01-01",
+      "updatedAt": "2027-01-01",
+      "relatedIds": [
+        "mcp:uyo-esim-mcp"
+      ],
+      "faq": null,
+      "seo": null,
+      "officialWebsite": "https://www.uyosim.com",
+      "aliases": [
+        "UYO LLC",
+        "uyosim.com"
+      ],
+      "kind": "other",
+      "relationships": [],
+      "logo": null
+    },
+    {
+      "$schema": "https://travelkit.dev/catalog/v1/schema/provider.json",
       "id": "provider:variflight",
       "slug": "variflight",
       "type": "provider",
@@ -116582,6 +116999,10 @@
       "page": "https://travelkit.dev/mcp/turo-mcp",
       "json": "https://travelkit.dev/catalog/v1/mcp/turo-mcp.json"
     },
+    "mcp:uyo-esim-mcp": {
+      "page": "https://travelkit.dev/mcp/uyo-esim-mcp",
+      "json": "https://travelkit.dev/catalog/v1/mcp/uyo-esim-mcp.json"
+    },
     "mcp:variflight-mcp": {
       "page": "https://travelkit.dev/mcp/variflight-mcp",
       "json": "https://travelkit.dev/catalog/v1/mcp/variflight-mcp.json"
@@ -118305,6 +118726,10 @@
     "provider:uber": {
       "page": "https://travelkit.dev/providers/uber",
       "json": "https://travelkit.dev/catalog/v1/provider/uber.json"
+    },
+    "provider:uyosim": {
+      "page": "https://travelkit.dev/providers/uyosim",
+      "json": "https://travelkit.dev/catalog/v1/provider/uyosim.json"
     },
     "provider:variflight": {
       "page": "https://travelkit.dev/providers/variflight",
